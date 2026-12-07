@@ -1,0 +1,426 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>S6 Dashboard Mockup</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/geist-sans@5/400.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/geist-sans@5/500.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/geist-sans@5/600.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/geist-mono@5/400.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/ibm-plex-sans-thai@5/400.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/ibm-plex-sans-thai@5/500.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/ibm-plex-sans-thai@5/600.css">
+<style>
+/* token ทั้งหมดคัดจาก docs/progress.md หัวข้อ S6 (palette ที่ผู้ใช้ยืนยันแล้ว) ยกเว้น --stale ที่เป็น finding UX-5 */
+:root{
+  --bg:#111318; --surface:#1C2028; --elevated:#252A33; --line:#2C313B; --line2:#363C47;
+  --text:#F4F4F5; --mute:#9CA3AF; --faint:#6B7280;
+  --accent:#A78BFA; --success:#34D399; --warning:#FBBF24; --error:#F87171; --stale:#FB923C;
+  --sans:'Geist Sans','IBM Plex Sans Thai',system-ui,sans-serif;
+  --mono:'Geist Mono',ui-monospace,monospace;
+  --r1:6px; --r2:10px;
+}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;background:#0B0C10;color:var(--text);font-family:var(--sans);font-size:14px;line-height:1.5}
+button,select{font:inherit;color:inherit}
+code,.mono{font-family:var(--mono);font-size:12px}
+
+/* ---------- เปลือก mockup ---------- */
+.draft{background:#3A2E10;color:#FDE68A;padding:8px 24px;font-size:13px;display:flex;gap:16px;align-items:center;flex-wrap:wrap}
+.draft b{font-weight:600}
+.draft label{margin-left:auto;display:flex;gap:8px;align-items:center;cursor:pointer}
+.tabs{display:flex;gap:4px;padding:12px 24px 0;border-bottom:1px solid var(--line);background:#0B0C10;position:sticky;top:0;z-index:5}
+.tabs a{color:var(--mute);text-decoration:none;padding:8px 12px;border-bottom:2px solid transparent;font-weight:500}
+.tabs a.on{color:var(--text);border-color:var(--accent)}
+.page{display:none;padding:24px;max-width:1440px;margin:0 auto}
+.page.on{display:block}
+.intro{max-width:880px;color:var(--mute);margin-bottom:24px}
+.intro h2{color:var(--text);font-size:20px;font-weight:600;margin:0 0 8px}
+.intro h3{color:var(--text);font-size:16px;font-weight:600;margin:24px 0 8px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r2);padding:16px;font-size:13px;color:var(--mute);margin:12px 0}
+.card pre{margin:0;white-space:pre-wrap;font-family:var(--sans);line-height:1.6}
+.find{display:grid;grid-template-columns:64px 1fr;gap:4px 12px;font-size:13px}
+.find b{color:var(--text);font-weight:500}
+.board-t{font-size:13px;color:var(--mute);margin:32px 0 8px;font-weight:500}
+.board-t b{color:var(--text);font-weight:600}
+.board{width:1392px;height:860px;border:1px solid var(--line2);border-radius:var(--r2);overflow:hidden;background:var(--bg);position:relative}
+.extra{display:none!important}
+body.ex .extra{display:revert!important}
+body.ex .extra-tag{display:inline-flex!important}
+.extra-tag{display:none!important;font-size:11px;color:#FDE68A;border:1px dashed #A16207;border-radius:4px;padding:0 4px;margin-left:4px}
+
+/* ---------- ชิ้นส่วนร่วม ---------- */
+.dot{width:8px;height:8px;border-radius:50%;flex:none;display:inline-block;background:var(--faint)}
+.st{display:inline-flex;align-items:center;gap:6px;font-family:var(--mono);font-size:11px;letter-spacing:.02em;color:var(--mute);white-space:nowrap}
+.st.working{color:var(--success)} .st.working .dot{background:var(--success)}
+.st.waiting{color:var(--warning)} .st.waiting .dot{background:var(--warning)}
+.st.blocked{color:var(--error)} .st.blocked .dot{background:var(--error)}
+.st.stale{color:var(--stale)} .st.stale .dot{background:var(--stale)}
+.st.done .dot{background:var(--mute)}
+.st.idle .dot{background:transparent;box-shadow:inset 0 0 0 1.5px var(--faint)}
+.btn{background:var(--elevated);border:1px solid var(--line2);border-radius:var(--r1);padding:4px 12px;cursor:pointer;font-size:13px;transition:background .15s,border-color .15s}
+.btn:hover{border-color:var(--faint)}
+.btn:focus-visible,select:focus-visible,a:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.btn.ghost{background:transparent;border-color:transparent;color:var(--mute)}
+.btn.ghost:hover{color:var(--text);background:var(--elevated)}
+.sel{background:var(--surface);border:1px solid var(--line2);border-radius:var(--r1);padding:6px 12px;font-weight:500;min-height:36px;display:inline-flex;align-items:center;gap:8px}
+.sel::after{content:'';width:6px;height:6px;border-right:1.5px solid var(--mute);border-bottom:1.5px solid var(--mute);transform:rotate(45deg) translateY(-2px);margin-left:4px}
+.mode{font-family:var(--mono);font-size:11px;padding:2px 8px;border-radius:4px;border:1px solid}
+.mode.live{color:var(--success);border-color:#065F46}
+.mode.demo{color:var(--warning);border-color:#854D0E}
+.sum{display:flex;gap:16px;align-items:center;color:var(--mute);font-size:13px}
+.sum span{display:inline-flex;gap:6px;align-items:center}
+.sum b{color:var(--text);font-weight:600;font-variant-numeric:tabular-nums}
+.empty{color:var(--mute);font-size:13px;padding:16px;line-height:1.6}
+.empty code{color:var(--text)}
+.sk{background:linear-gradient(90deg,var(--elevated),#2E343F,var(--elevated));border-radius:4px;height:12px}
+.banner{display:flex;gap:12px;align-items:center;padding:8px 16px;font-size:13px;background:#2A220F;color:#FDE68A;border-bottom:1px solid #4A3B12}
+.banner.err{background:#2A1416;color:#FECACA;border-color:#4C1D1F}
+
+/* รายชื่อ */
+.grp{display:flex;justify-content:space-between;align-items:center;padding:16px 16px 4px;font-size:12px;color:var(--mute);font-weight:500}
+.grp code{color:var(--faint);font-size:11px}
+.person{display:grid;grid-template-columns:28px 1fr auto;gap:2px 12px;align-items:center;padding:8px 16px;cursor:pointer;border-left:2px solid transparent}
+.person:hover{background:var(--surface)}
+.person.on{background:var(--elevated);border-left-color:var(--accent)}
+.person.dim{opacity:.55}
+.av{width:28px;height:28px;border-radius:6px;grid-row:span 2;display:grid;place-items:center;font-size:11px;font-weight:600;color:#111318}
+.person .n{font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.person .s{grid-column:2/4;color:var(--mute);font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fold{padding:8px 16px;color:var(--mute);font-size:12px;display:flex;justify-content:space-between;cursor:pointer}
+.fold:hover{color:var(--text)}
+
+/* งาน */
+.qrow{display:grid;grid-template-columns:44px minmax(0,1fr) 150px 96px 72px;gap:12px;align-items:center;height:40px;padding:0 16px;border-bottom:1px solid var(--line);font-size:13px;cursor:pointer}
+.qrow:hover{background:var(--surface)} .qrow.on{background:var(--elevated)}
+.qrow.old{opacity:.5}
+.qrow .id{font-family:var(--mono);color:var(--mute);font-size:12px}
+.qrow .t{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.qrow .m{color:var(--mute);font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.qrow .r{color:var(--mute);font-size:12px;text-align:right;font-variant-numeric:tabular-nums}
+.qhead{color:var(--faint);font-size:12px;font-weight:500;height:32px;cursor:default}
+.qhead:hover{background:none}
+.sep{padding:12px 16px 4px;font-size:12px;color:var(--faint)}
+
+/* รายละเอียด */
+.dt{padding:16px;display:flex;flex-direction:column;gap:16px;font-size:13px}
+.dt h4{margin:0;font-size:16px;font-weight:600;line-height:1.35}
+.dt .kv{display:grid;grid-template-columns:96px 1fr;gap:8px 12px}
+.dt .kv span:nth-child(odd){color:var(--mute)}
+.dt .kv span{font-variant-numeric:tabular-nums}
+.cmd{display:flex;gap:8px;align-items:center;background:#0E1014;border:1px solid var(--line);border-radius:var(--r1);padding:4px 4px 4px 12px}
+.cmd code{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--text)}
+.box{background:#0E1014;border:1px solid var(--line);border-radius:var(--r1);padding:12px;color:var(--mute);line-height:1.6}
+.box.err{border-color:#5B2326;color:#FECACA}
+.lbl{font-size:12px;color:var(--mute);margin-bottom:4px}
+
+/* ช่องงาน / กิจกรรม */
+.lane{display:grid;grid-template-columns:1.2fr 1fr 1fr;gap:12px;padding:8px 16px;border-bottom:1px solid var(--line);font-size:13px;align-items:start}
+.lane .w{display:flex;gap:8px;align-items:baseline;color:var(--mute)}
+.lane .w .dot{transform:translateY(-1px)}
+.lane .warn{color:var(--warning);font-size:12px}
+.ev{display:grid;grid-template-columns:48px 1fr;gap:12px;padding:6px 16px;font-size:13px;border-bottom:1px solid var(--line)}
+.ev .tm{font-family:var(--mono);font-size:11px;color:var(--faint);padding-top:2px}
+.ev b{font-weight:500}
+.ev code{color:var(--mute)}
+
+/* ฉาก */
+.scene{position:relative;background:radial-gradient(120% 90% at 50% 40%,#1A1D24 0%,#111318 70%);overflow:hidden}
+.scene svg{width:100%;height:100%;display:block}
+.scene .ph{position:absolute;left:16px;bottom:12px;font-size:11px;color:var(--faint)}
+.tag{position:absolute;transform:translate(-50%,-100%);background:rgba(17,19,24,.88);border:1px solid var(--line2);border-radius:4px;padding:0 6px;font-size:11px;white-space:nowrap;pointer-events:none}
+.tag.on{border-color:var(--accent);color:var(--text)}
+.tag .st{font-size:10px;margin-left:4px}
+
+/* ===== ทิศทาง A ===== */
+.A{display:grid;grid-template-rows:56px 1fr;height:100%}
+.A .top{display:flex;align-items:center;gap:16px;padding:0 16px;border-bottom:1px solid var(--line);background:var(--bg)}
+.A .logo{font-weight:600;font-size:15px;letter-spacing:.01em}
+.A .logo i{font-style:normal;color:var(--faint);font-weight:400;margin-left:4px}
+.A .body{display:grid;grid-template-columns:272px 1fr 352px;min-height:0}
+.A .body.noDetail{grid-template-columns:272px 1fr 0}
+.A .rail{border-right:1px solid var(--line);overflow:auto}
+.A .center{display:grid;grid-template-rows:1fr 272px;min-height:0}
+.A .center.dockMin{grid-template-rows:1fr 40px}
+.A .dock{border-top:1px solid var(--line);display:flex;flex-direction:column;min-height:0;background:var(--bg)}
+.A .dtabs{display:flex;align-items:center;gap:4px;padding:0 8px;height:40px;border-bottom:1px solid var(--line);flex:none}
+.A .dtabs button{background:none;border:0;padding:8px 12px;color:var(--mute);cursor:pointer;border-bottom:2px solid transparent;height:40px;font-weight:500}
+.A .dtabs button.on{color:var(--text);border-color:var(--accent)}
+.A .dtabs small{color:var(--faint);font-weight:400;margin-left:4px;font-variant-numeric:tabular-nums}
+.A .dbody{overflow:auto;min-height:0}
+.A .side{border-left:1px solid var(--line);overflow:auto;background:var(--bg)}
+.A .sidehead{display:flex;justify-content:space-between;align-items:center;padding:12px 16px;border-bottom:1px solid var(--line);font-size:12px;color:var(--mute)}
+
+/* ===== ทิศทาง B ===== */
+.B{position:relative;height:100%}
+.B .scene{position:absolute;inset:0}
+.B .hud{position:absolute;background:rgba(28,32,40,.92);border:1px solid var(--line2);border-radius:var(--r2);backdrop-filter:blur(6px);box-shadow:0 8px 24px rgba(0,0,0,.35)}
+.B .tl{top:16px;left:16px;display:flex;gap:12px;align-items:center;padding:8px 8px 8px 16px}
+.B .tr{top:16px;right:16px;padding:8px 16px}
+.B .people{top:88px;left:16px;width:248px;padding:8px 0}
+.B .people .person{padding:6px 12px}
+.B .strip{left:16px;right:16px;bottom:16px;display:flex;gap:8px;padding:8px;align-items:stretch}
+.B .qc{flex:0 0 224px;background:var(--elevated);border:1px solid var(--line);border-radius:8px;padding:8px 12px;font-size:12px;cursor:pointer;display:flex;flex-direction:column;gap:4px}
+.B .qc.on{border-color:var(--accent)}
+.B .qc .t{font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.B .qc .m{color:var(--mute);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.B .qc.old{opacity:.5}
+.B .stripnav{display:flex;flex-direction:column;justify-content:center;gap:4px;padding:0 4px;border-left:1px solid var(--line);margin-left:auto}
+.B .drawer{top:88px;right:16px;width:360px;bottom:152px;overflow:auto}
+.B .banner{position:absolute;top:72px;left:50%;transform:translateX(-50%);border-radius:var(--r1);border:1px solid #4A3B12}
+
+/* ===== มือถือ 390 ===== */
+.phone{width:390px;height:844px;border:1px solid var(--line2);border-radius:24px;overflow:hidden;background:var(--bg);display:grid;grid-template-rows:52px 220px 44px 1fr}
+.phone .top{display:flex;align-items:center;gap:8px;padding:0 16px;border-bottom:1px solid var(--line)}
+.phone .seg{display:flex;border-bottom:1px solid var(--line)}
+.phone .seg button{flex:1;background:none;border:0;color:var(--mute);border-bottom:2px solid transparent;font-weight:500}
+.phone .seg button.on{color:var(--text);border-color:var(--accent)}
+.phone .list{overflow:hidden;position:relative}
+.phone .sheet{position:absolute;left:0;right:0;bottom:0;height:400px;background:var(--surface);border-top:1px solid var(--line2);border-radius:16px 16px 0 0;box-shadow:0 -8px 24px rgba(0,0,0,.4)}
+.phone .sheet::before{content:'';display:block;width:36px;height:4px;background:var(--line2);border-radius:2px;margin:8px auto 0}
+.phones{display:flex;gap:32px;flex-wrap:wrap}
+.notes li{margin:4px 0}
+</style>
+</head>
+<body>
+<div class="draft"><b>DRAFT</b> ข้อเสนอ ยังไม่ใช่ข้อตกลง · S6 โครง dashboard ใหม่ · ฉาก 3D ในภาพเป็นแบบร่างแทนที่ (ของจริงมาใน S7)
+  <label><input type="checkbox" id="exToggle"> แสดงข้อเสนอเสริม</label></div>
+<nav class="tabs"><a href="#now">ปัจจุบัน + finding</a><a href="#A">A · ฉากกลาง + แถบข้าง (แนะนำ)</a><a href="#B">B · ฉากเต็มจอ + HUD</a><a href="#extra">ข้อเสนอเสริม</a></nav>
+
+<!-- ================= ปัจจุบัน ================= -->
+<section class="page" id="p-now">
+  <div class="intro">
+    <h2>หน้าปัจจุบัน</h2>
+    <p><b style="color:var(--text)">ผู้ใช้:</b> คุณคนเดียว เปิดไว้ข้างจอขณะสั่งงาน Claude Code / Codex / agy ทั้งวัน ·
+      <b style="color:var(--text)">งานหลัก:</b> (1) ดูว่าใครทำงาน ใครรอ ใครติด (2) คลิกงานที่ติดแล้วคัดลอกคำสั่ง resume (3) สลับโปรเจกต์ ·
+      <b style="color:var(--text)">สถานะ:</b> WORKING, WAIT ×n, YOUR TURN, APPROVE?, IDLE, NO LOG, RUNNING, DONE, LIMIT, FAILED, DENIED, STALE?, RESUME?, STOPPED · LIVE / DEMO ·
+      <b style="color:var(--text)">คำสั่งบนหน้า:</b> เลือกโปรเจกต์, คลิกคน/งาน/ตัวละคร, Copy คำสั่ง resume</p>
+    <h3>flow ที่ใช้ (ยึดตามหน้าปัจจุบัน ทุกทิศทางเดินตามนี้)</h3>
+    <ol>
+      <li>เปิด <code>localhost:4317</code> → โปรเจกต์ "อัตโนมัติ" ถูกเลือกไว้</li>
+      <li>มองภาพรวม: ฉาก + สรุปจำนวน ทำงาน / รอคุณ / ติด</li>
+      <li>คลิกคนในรายชื่อ ตัวละครในฉาก หรือแถวงาน</li>
+      <li>เห็นรายละเอียด: model, tokens, error, ข้อความสรุป, คำสั่ง resume</li>
+      <li>กด Copy แล้วไปวางใน terminal · จบ</li>
+    </ol>
+    <h3>finding</h3>
+    <div class="find">
+      <span>🟠 UX-1</span><span><b>UI</b> การ์ดตัวเลข 4 ใบบนสุดกินแถวเต็ม แต่ตัวเลขที่ใช้ตัดสินใจจริงมีแค่ "ติด LIMIT / ล้ม" กับ "กำลังทำงาน" · ย่อเป็นสรุปบรรทัดเดียวบนแถบหัวได้</span>
+      <span>🟠 UX-2</span><span><b>UI+</b> DETAIL อยู่ใต้ฉาก ต้อง scroll ลงไป ~900 px หลังคลิกคนในฉาก จึงจะเห็นคำสั่ง resume (ขั้น 3→4 ของ flow ขาดตอน)</span>
+      <span>🟠 UX-3</span><span><b>UI+</b> ฉากถูกล็อกสัดส่วน 400:240 และอยู่กลางหน้า ฉาก 3D ต้องการพื้นที่หลักตาม decision ของ S6</span>
+      <span>🟡 UX-4</span><span><b>UI</b> ป้ายสถานะใช้ฟอนต์ pixel 7 px อ่านยาก · palette ใหม่ใช้ Geist Mono 11 px ได้ (ยังเป็นตัวอังกฤษตามเดิม)</span>
+      <span>🟡 UX-5</span><span><b>UI</b> palette S6 มีแค่ success / warning / error แต่ระบบมี 6 สถานะ · เสนอ: done = จุดเทา, idle = จุดกลวง, stale = <code>#FB923C</code> (เพิ่ม 1 สี เพราะ STALE?/RESUME? ต้องแยกจาก LIMIT)</span>
+      <span>🟡 UX-6</span><span><b>UI</b> ทีมกลาง 9 ตัวที่ READY ทั้งหมดดันรายชื่อยาว ทำให้คนที่ทำงานอยู่หลุดจอ · พับกลุ่มที่ไม่มีใครทำงานได้</span>
+    </div>
+  </div>
+  <div class="board-t"><b>ภาพหน้าปัจจุบัน</b> (DEMO, 1440 px, ส่วนบน)</div>
+  <img src="s6-current.png" alt="หน้าปัจจุบัน" style="width:1392px;border:1px solid var(--line2);border-radius:10px;display:block">
+</section>
+
+<!-- ================= A ================= -->
+<section class="page" id="p-A">
+  <div class="intro">
+    <h2>A · ฉากกลาง + แถบข้าง (แนะนำ)</h2>
+    <div class="card"><pre>งานหลักของหน้า: เห็นว่าใครติด แล้วได้คำสั่ง resume ใน 1 คลิก
+คนใช้ / ใช้ที่ไหน: คุณ เปิดค้างข้างจอทั้งวัน 1280–1920 px
+ความแน่น: แน่น
+token ที่ใช้: palette S6 ใน docs/progress.md + --stale (UX-5)
+จุดเด่น 1 อย่าง: ฉาก 3D กลางจอ ทุกอย่างอื่นเป็นเทาเรียบ
+สิ่งที่ตั้งใจไม่ใส่: การ์ด KPI, กราฟ tokens, เกจโควตา (ยังไม่มีข้อมูล)</pre></div>
+    <p>รายชื่ออยู่ซ้ายตลอด ฉากกลาง แถบล่างมี 3 tab (งาน / ช่องงาน / กิจกรรม) พับได้ รายละเอียดเปิดเป็นแถบขวาเมื่อเลือกคนหรืองาน (ปิดได้ ฉากจะขยาย) · ตัวเลขสรุปย่อเหลือบรรทัดเดียวบนแถบหัว</p>
+    <p><b style="color:var(--text)">ทำไมแนะนำ:</b> ทุกขั้นของ flow อยู่ในจอเดียวโดยไม่ต้อง scroll ข้อมูลเดิมครบทุกส่วนและอยู่ตำแหน่งคาดเดาได้ ใช้ทั้งวันไม่ล้า และต่อกับโค้ด render เดิมได้ตรง (แค่ย้ายที่ panel) ·
+      <b style="color:var(--text)">ข้อเสีย:</b> ฉากได้พื้นที่ ~55% ของจอ (B ได้ 100%) ที่ 1280 px ฉากจะแคบลงเหลือ ~650 px ถ้าเปิดแถบขวา และหน้าตา "แอปทำงาน" มากกว่า "โชว์ฉาก"</p>
+  </div>
+  <div class="board-t"><b>A1 · มีข้อมูล</b> เลือก Codex T1 อยู่ (ตามข้อมูล DEMO เดิม)</div><div class="board" data-a="full"></div>
+  <div class="board-t"><b>A2 · ว่าง</b> โปรเจกต์ใหม่ ไม่มีทีม ไม่มีงาน ไม่ได้เลือกอะไร</div><div class="board" data-a="empty"></div>
+  <div class="board-t"><b>A3 · ผิดพลาด</b> ต่อ server ไม่ได้ → สลับเป็น DEMO (ตามพฤติกรรมเดิม) + งานที่ FAILED เปิดอยู่</div><div class="board" data-a="error"></div>
+  <div class="board-t"><b>A4 · กำลังโหลด</b> ครั้งแรกที่เปิด ก่อน api/state ตอบ</div><div class="board" data-a="loading"></div>
+  <div class="board-t"><b>A5 · จอ 390</b> แท็บ "งาน" และเมื่อแตะงานแล้วรายละเอียดเปิดเป็น sheet</div>
+  <div class="phones"><div class="phone" data-p="list"></div><div class="phone" data-p="sheet"></div></div>
+</section>
+
+<!-- ================= B ================= -->
+<section class="page" id="p-B">
+  <div class="intro">
+    <h2>B · ฉากเต็มจอ + HUD ลอย</h2>
+    <div class="card"><pre>งานหลักของหน้า: ดูภาพรวมทีมเหมือนมองเข้าไปในออฟฟิศจริง
+คนใช้ / ใช้ที่ไหน: คุณ เปิดบนจอที่สองหรือจอใหญ่ ดูเป็นระยะ
+ความแน่น: โล่ง
+token ที่ใช้: palette S6 ใน docs/progress.md + --stale (UX-5)
+จุดเด่น 1 อย่าง: ฉากเต็มจอ ข้อมูลลอยเป็นชั้นบาง
+สิ่งที่ตั้งใจไม่ใส่: ตารางเต็ม, การ์ด KPI</pre></div>
+    <p>ฉากกินทั้งจอ แผงลอยมุมบนซ้าย (โปรเจกต์), บนขวา (สรุป), ซ้าย (เฉพาะคนที่มีสถานะ), ล่าง (การ์ดงานรอบนี้เลื่อนแนวนอน) · รายละเอียด ช่องงาน กิจกรรม และรายชื่อทั้งทีม เปิดเป็น drawer ขวา</p>
+    <p><b style="color:var(--text)">ข้อเสีย:</b> ช่องงานและกิจกรรมถูกซ่อนหลังปุ่ม (ต้องคลิกเพิ่ม 1 ครั้ง) · แผงลอยบังฉากบางส่วน ต้องเขียนกล้องให้หลบ · ข้อความยาว (สรุปงาน, error) อ่านใน drawer แคบ · งานมากกว่า 5 ชิ้นต้องเลื่อนแถบล่าง</p>
+  </div>
+  <div class="board-t"><b>B1 · มีข้อมูล</b> เลือก Codex T1 อยู่</div><div class="board" data-b="full"></div>
+  <div class="board-t"><b>B2 · ว่าง</b></div><div class="board" data-b="empty"></div>
+  <div class="board-t"><b>B3 · ผิดพลาด</b> ต่อ server ไม่ได้ → DEMO + งานที่ FAILED</div><div class="board" data-b="error"></div>
+</section>
+
+<!-- ================= เสริม ================= -->
+<section class="page" id="p-extra">
+  <div class="intro">
+    <h2>ข้อเสนอเสริม (ไม่อยู่ใน flow เดิม · ซ่อนอยู่จนกว่าจะเปิดสวิตช์ด้านบน)</h2>
+    <ul class="notes">
+      <li><b style="color:var(--text)">[เสริม] ตัวกรองรายชื่อ "เฉพาะที่มีสถานะ"</b> · ทีมกลาง 9 ตัวที่ READY ไม่ต้องเห็นตลอด ช่วยแก้ UX-6 ได้มากกว่าการพับกลุ่ม</li>
+      <li><b style="color:var(--text)">[เสริม] ปุ่ม "ไปที่ตัวละคร"</b> ในแถบรายละเอียด · กล้องหมุนไปหาคนที่เลือกในฉาก 3D (S8 มีกล้อง pan/zoom อยู่แล้ว)</li>
+      <li><b style="color:var(--text)">[เสริม] ปุ่มลัดคีย์บอร์ด</b> J/K เลื่อนแถวงาน, Enter เปิดรายละเอียด, C คัดลอกคำสั่ง resume, Esc ปิดแถบ · ใช้ทั้งวันจึงคุ้ม</li>
+      <li><b style="color:var(--text)">[เสริม] ตัวเลขบนแท็บเบราว์เซอร์</b> เช่น <code>(1) Agent Office</code> เมื่อมีงานติดหรือรอคุณ · เห็นได้แม้แท็บถูกซ่อน</li>
+    </ul>
+    <p>นอกขอบเขต S6: เกจโควตา (ไม่มีแหล่งข้อมูล), ปุ่มสั่ง resume จากหน้าเว็บ (งานถัดไปใน AGENTS.md ต้องถามก่อน)</p>
+  </div>
+</section>
+
+<script>
+const D={ // คัดจาก makeDemo() ใน dashboard.html (ข้อมูล DEMO เดิม)
+  people:[
+    {g:'หัวหน้างาน',c:'Claude Code',n:'ปรับหน้า checkout',s:'feature/checkout-ui · opus-5-5 · 3.0M tok',st:'waiting',l:'WAIT ×2',col:'#C96F4E',z:'mgr'},
+    {g:'หัวหน้างาน',n:'แก้ยอดรวมในตะกร้า',s:'fix/cart-total · opus-5-5 · 612K tok',st:'waiting',l:'YOUR TURN',col:'#C96F4E',z:'mgr'},
+    {g:'ภายนอก',n:'Codex',s:'gpt-6.2-sol · high · T1-coupon',st:'working',l:'RUNNING',col:'#2F4A6D',z:'dev',on:1},
+    {g:'ภายนอก',n:'agy (Antigravity)',s:'gemini-4-hydrogen-high · T2-address-form',st:'working',l:'RUNNING',col:'#6E8B74',z:'dev'},
+    {g:'ทีมโปรเจกต์',n:'rules-reviewer',s:'sonnet · medium · ตรวจ diff fix/cart-total',st:'working',l:'WORKING',col:'#8A8F98',z:'qa'},
+    {g:'ทีมโปรเจกต์',n:'catalog-scout',s:'sonnet · low · หาที่คำนวณราคา · 12 นาที',st:'done',l:'DONE',col:'#B49A6A',z:'lounge'},
+    {g:'ทีมโปรเจกต์',n:'checkout-dev',s:'sonnet · medium · ยังไม่ถูกเรียกใช้',st:'idle',l:'READY',col:'#5E7C8A',z:'lounge'},
+    {g:'ทีมโปรเจกต์',n:'payment-safety-reviewer',s:'opus · high · อ่านอย่างเดียว',st:'idle',l:'READY',col:'#8A8F98',z:'lounge'},
+    {g:'ทีมโปรเจกต์',n:'api-dev',s:'sonnet · medium',st:'idle',l:'READY',col:'#9C6B5A',z:'lounge'},
+  ],
+  quests:[
+    {id:'T1',t:'ตัวอย่าง: ใส่โค้ดส่วนลดในหน้า checkout',m:'Codex · gpt-6.2-sol · high',st:'working',l:'RUNNING',tok:'848K',a:'1 นาที',on:1},
+    {id:'T2',t:'ตัวอย่าง: ฟอร์มที่อยู่แสดง error ครบ 4 สถานะ',m:'agy · gemini-4-hydrogen-high',st:'working',l:'RUNNING',tok:'0',a:'1 นาที'},
+    {id:'T4',t:'Round A2: refunds in the order API + admin',m:'Codex · retry 9:10 PM',st:'stale',l:'RESUME?',tok:'0',a:'4 วัน',old:1},
+    {id:'T5',t:'Storefront checkout, round A2 + review fixes',m:'Codex · retry 9:10 PM',st:'stale',l:'RESUME?',tok:'0',a:'4 วัน',old:1},
+    {id:'R1',t:'Review only the round A order changes',m:'Codex',st:'done',l:'DONE',tok:'4.6M',a:'70 นาที',old:1},
+    {id:'T3',t:'Storefront product page follows the round A API',m:'Codex',st:'done',l:'DONE',tok:'15M',a:'80 นาที',old:1},
+    {id:'T2',t:'Admin order table + CSV export for round A',m:'Codex',st:'done',l:'DONE',tok:'3.9M',a:'88 นาที',old:1},
+  ],
+  lanes:[
+    ['ค้นโค้ด สินค้า / ราคา / สต็อก','done','catalog-scout (sonnet · low)','working','agy gemini-4-hydrogen-low'],
+    ['เขียน API / query / test ตาม spec','working','Codex gpt-6.2-sol · medium','working','agy gemini-4-hydrogen-medium → api-dev'],
+    ['เขียน UI / i18n / ฟอร์ม ฝั่ง web','working','agy gemini-4-hydrogen-medium','working','Codex gpt-6.2-sol · medium → checkout-dev'],
+    ['logic ยาก / bug ข้ามชั้น','blocked','Codex gpt-6.2-sol · high','working','agy gemini-4-neon-high',1],
+    ['ตรวจกฎ repo','working','rules-reviewer (sonnet · medium)','working','agy gemini-4-carbon-high'],
+    ['ตรวจความปลอดภัยการจ่ายเงิน','idle','payment-safety-reviewer (opus · high)','working','agy gemini-4-neon-high แบบ --mode plan'],
+  ],
+  events:[['20:41','rules-reviewer','Bash git diff --stat'],['20:40','Codex','Edit CouponField.tsx'],['20:40','agy','แจกงานเบื้องหลัง → agy gemini-4-hydrogen-high'],['20:40','Codex','แจกงานเบื้องหลัง → Codex gpt-6.2-sol · high'],['20:35','แก้ยอดรวมในตะกร้า','ตอบเสร็จ · รอคุณ'],['20:29','catalog-scout','ส่งผลกลับหัวหน้างาน ✓']],
+};
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const st=(s,l)=>`<span class="st ${s}"><span class="dot"></span>${esc(l)}</span>`;
+const ini=n=>n.replace(/[^A-Za-z฀-๿]/g,'').slice(0,2).toUpperCase();
+
+/* ---------- ฉากแบบร่าง: แผนผังตาม asset-spec ข้อ 9 วาดแบบ isometric ---------- */
+const ZONES=[['Manager',0,0,7,5,'#2A2A2E'],['Meeting',7,0,6,5,'#26282D'],['Pantry',13,0,3,5,'#2A2A2E'],['Server',18,0,6,6,'#232529'],
+  ['Dev Studio',0,6,12,10,'#2B2A28'],['Review & QA',12,7,6,9,'#28292C'],['Lounge',18,7,6,9,'#2C2A27']];
+const ZPOS={mgr:[[3,2.5],[5,3]],dev:[[2,8],[4,8],[6,8],[8,8]],qa:[[14,9],[16,9]],lounge:[[20,10],[22,10],[20,12.5],[22,12.5],[21,14]]};
+function scene(people,opt={}){
+  const S=22,cx=0.866;
+  const P=(x,z,y=0)=>[((x-z)*cx*S).toFixed(1),(((x+z)*0.5-y)*S).toFixed(1)];
+  const poly=(pts,f,st='')=>`<polygon points="${pts.map(p=>P(...p).join(',')).join(' ')}" fill="${f}" ${st}/>`;
+  const box=(x,z,w,d,h,y0,top,l,r)=>poly([[x,z,y0+h],[x+w,z,y0+h],[x+w,z+d,y0+h],[x,z+d,y0+h]],top)+poly([[x,z+d,y0],[x+w,z+d,y0],[x+w,z+d,y0+h],[x,z+d,y0+h]],l)+poly([[x+w,z,y0],[x+w,z+d,y0],[x+w,z+d,y0+h],[x+w,z,y0+h]],r);
+  let g='';const items=[];
+  g+=box(-0.6,-0.6,25.2,17.2,0.3,-0.6,'#3A3B3E','#2A2B2E','#232427');
+  g+=box(0,0,24,16,0.3,-0.3,'#C9C6C0','#8E8B86','#7A7772');
+  for(const [n,x,z,w,d,c] of ZONES){g+=poly([[x+.1,z+.1],[x+w-.1,z+.1],[x+w-.1,z+d-.1],[x+.1,z+d-.1]],'rgba(255,255,255,.06)','stroke="rgba(255,255,255,.08)"');
+    const [tx,ty]=P(x+.4,z+d-.4);g+=`<text x="${tx}" y="${ty}" font-size="10" fill="#6B6E75" font-family="Geist Sans,sans-serif" transform="rotate(-30 ${tx} ${ty})">${n}</text>`}
+  g+=box(0,-0.15,24,0.15,3.4,0,'#E4E1DB','#EDEBE6','#D8D5CF');g+=box(-0.15,0,0.15,16,3.4,0,'#E4E1DB','#E9E6E0','#D2CFC9');
+  g+=box(16,0,8,6,0.25,3.15,'#BDB9B2','#A39F98','#8F8B84');
+  const desk=(x,z)=>items.push([x+z,box(x,z,1.6,.8,.05,.7,'#C8A27A','#A8845E','#97764F')+box(x+.5,z+.05,.6,.05,.4,.75,'#0E1116','#1B1F27','#151820')]);
+  [[1.2,7],[3.2,7],[5.2,7],[7.2,7],[1.2,11],[3.2,11],[5.2,11],[7.2,11],[13,8],[15.4,8],[2,1.6]].forEach(p=>desk(...p));
+  items.push([12,box(.6,9.2,8.6,.5,.45,0,'#B9AFA3','#9D948A','#8A8279')+box(.7,9.25,8.4,.4,.35,.45,'#4E7A3A','#41672F','#38592A')]);
+  items.push([28,box(19,10.6,3,.9,.4,0,'#8C8F86','#777A72','#6A6D66')]);
+  for(let i=0;i<6;i++)items.push([18.5+i+1,box(18.6+i*.9,.6,.6,1,2,0,'#2A2A2C','#202022','#19191B')]);
+  const used={};
+  people.forEach((p,i)=>{const arr=ZPOS[p.z];const k=used[p.z]=(used[p.z]||0);used[p.z]++;const [x,z]=arr[k%arr.length];
+    const ox=x+.5,oz=z+(p.z==='lounge'?0:1.1);
+    let c=box(ox-.15,oz-.1,.3,.2,.6,0,'#33363B','#2A2D31','#24272B')+box(ox-.2,oz-.13,.4,.26,.6,.6,p.col,p.col,p.col)+box(ox-.22,oz-.22,.44,.44,.5,1.2,'#E8B98F','#D9A77C','#C99A70');
+    const col={working:'#34D399',waiting:'#FBBF24',blocked:'#F87171',stale:'#FB923C',done:'#9CA3AF',idle:'#6B7280'}[p.st];
+    const [hx,hy]=P(ox,oz,2.05);c+=`<circle cx="${hx}" cy="${hy}" r="4" fill="${col}"/>`;
+    if(p.on){const [rx,ry]=P(ox,oz,0);c=`<ellipse cx="${rx}" cy="${ry}" rx="18" ry="9" fill="none" stroke="#A78BFA" stroke-width="2"/>`+c}
+    items.push([ox+oz+.01,c]);p._xy=P(ox,oz,2.3);});
+  items.sort((a,b)=>a[0]-b[0]).forEach(i=>g+=i[1]);
+  return `<svg viewBox="-380 -110 900 560" preserveAspectRatio="xMidYMid meet">${g}</svg>`;
+}
+
+/* ---------- ส่วนร่วม ---------- */
+function roster(people,{fold=true}={}){
+  const groups={};people.forEach(p=>(groups[p.g]=groups[p.g]||[]).push(p));
+  let h='';
+  for(const [g,list] of Object.entries(groups)){
+    const src={'หัวหน้างาน':'Claude Code','ทีมโปรเจกต์':'.claude/agents','ภายนอก':'Codex · agy'}[g]||'';
+    h+=`<div class="grp"><span>${g} · ${list.length}</span><code>${src}</code></div>`;
+    h+=list.map(p=>`<div class="person ${p.on?'on':''}"><div class="av" style="background:${p.col}">${ini(p.n)}</div><div class="n">${esc(p.n)}</div>${st(p.st,p.l)}<div class="s">${esc(p.s)}</div></div>`).join('');
+  }
+  if(fold)h+=`<div class="grp"><span>ทีมกลาง · 9</span><code>plugin universal-team</code></div><div class="fold"><span>ทั้ง 9 ตัว READY · ยังไม่ถูกเรียกใช้</span><span>แสดง</span></div>`;
+  return h;
+}
+const qtable=(qs,cols=true)=>(cols?`<div class="qrow qhead"><span>ID</span><span>งาน</span><span>ผู้ทำ · model</span><span>สถานะ</span><span style="text-align:right">tokens</span></div>`:'')+
+  qs.filter(q=>!q.old).map(qr).join('')+(qs.some(q=>q.old)?`<div class="sep">รอบก่อน · ${qs.filter(q=>q.old).length}</div>`+qs.filter(q=>q.old).map(qr).join(''):'');
+const qr=q=>`<div class="qrow ${q.on?'on':''} ${q.old&&q.st==='done'?'old':''}"><span class="id">${q.id}</span><span class="t">${esc(q.t)}</span><span class="m">${esc(q.m)}</span>${st(q.st,q.l)}<span class="r">${q.tok}</span></div>`;
+const lanes=()=>`<div class="lane" style="color:var(--faint);font-size:12px"><span>ช่องงาน</span><span>ผู้ทำหลัก</span><span>สำรอง (ติด limit)</span></div>`+D.lanes.map(([n,ps,pt,bs,bt,w])=>`<div class="lane"><span>${esc(n)}${w?'<div class="warn">หลักติด → ใช้สำรอง</div>':''}</span><span class="w"><span class="dot" style="background:var(--${ps==='working'?'success':ps==='blocked'?'error':ps==='done'?'mute':'faint'})"></span>${esc(pt)}</span><span class="w"><span class="dot" style="background:var(--success)"></span>${esc(bt)}</span></div>`).join('');
+const events=()=>D.events.map(([t,w,x])=>`<div class="ev"><span class="tm">${t}</span><span><b>${esc(w)}</b> · <code>${esc(x)}</code></span></div>`).join('');
+function detail(kind){
+  if(kind==='none')return `<div class="empty">คลิกคนในรายชื่อ ตัวละครในฉาก หรือแถวงาน เพื่อดูรายละเอียด คำสั่ง resume และ error</div>`;
+  if(kind==='fail')return `<div class="dt"><div>${st('blocked','FAILED')}<h4 style="margin-top:8px">T6 · ย้าย toolbox ไป i18n ใหม่</h4><div class="lbl" style="margin-top:4px">.tmp/dispatch/T6-toolbox-i18n · Codex</div></div>
+    <div class="kv"><span>model</span><span>gpt-6.2-sol · medium</span><span>เริ่ม</span><span>20:12 · 18 นาที</span><span>tokens</span><span>212K</span></div>
+    <div><div class="lbl">error (run.err)</div><div class="box err">exit code 1 · npm run typecheck: src/toolbox/i18n.ts(42,7): Type 'string | undefined' is not assignable to type 'string'.</div></div>
+    <div><div class="lbl">คำสั่ง resume</div><div class="cmd"><code>codex exec resume 01a23b2b-7f3c90e1</code><button class="btn">Copy</button></div></div></div>`;
+  return `<div class="dt"><div>${st('working','RUNNING')}<h4 style="margin-top:8px">T1 · ตัวอย่าง: ใส่โค้ดส่วนลดในหน้า checkout</h4><div class="lbl" style="margin-top:4px">background task ของหัวหน้างาน · Codex</div></div>
+    <div class="kv"><span>model</span><span>gpt-6.2-sol · high</span><span>เริ่ม</span><span>20:19 · 21 นาที</span><span>ล่าสุด</span><span><code>Edit CouponField.tsx</code> · 1 นาที</span><span>tokens</span><span>848K · in 42K · out 6.1K · cache 800K</span><span>log</span><span><code>.tmp/dispatch/T1-coupon</code></span></div>
+    <div><div class="lbl">คำสั่ง resume</div><div class="cmd"><code>codex exec resume 01a23b2b-5e2f8a41</code><button class="btn">Copy</button></div></div>
+    <button class="btn extra" style="align-self:flex-start">ไปที่ตัวละครในฉาก <span class="extra-tag">[เสริม]</span></button></div>`;
+}
+const sum=(w,wt,b,tok)=>`<div class="sum"><span><span class="dot" style="background:var(--success)"></span><b>${w}</b> ทำงาน</span><span><span class="dot" style="background:var(--warning)"></span><b>${wt}</b> รอคุณ</span><span><span class="dot" style="background:var(--error)"></span><b>${b}</b> ติด</span><span>tokens วันนี้ <b>${tok}</b></span></div>`;
+
+/* ---------- A ---------- */
+function A(state){
+  const empty=state==='empty',load=state==='loading',err=state==='error';
+  const people=empty?[{g:'หัวหน้างาน',n:'ตั้งโครงโปรเจกต์',s:'main · opus-5-5 · 18K tok',st:'waiting',l:'YOUR TURN',col:'#C96F4E',z:'mgr'}]:D.people.map(p=>({...p,on:err?0:p.on}));
+  const qs=err?[{id:'T6',t:'ย้าย toolbox ไป i18n ใหม่',m:'Codex · gpt-6.2-sol · medium',st:'blocked',l:'FAILED',tok:'212K',a:'2 นาที',on:1},...D.quests.map(q=>({...q,on:0}))]:D.quests;
+  const top=`<div class="top"><div class="logo">Agent Office</div><span class="sel">${empty?'อัตโนมัติ · my-new-app':'อัตโนมัติ · demo-shop'}</span><span class="mono" style="color:var(--mute)">${empty?'main':'fix/cart-total'}</span>
+    <span class="mode ${err?'demo':'live'}">${err?'DEMO':'LIVE'}</span><span style="flex:1"></span>${load?'<div class="sk" style="width:320px"></div>':empty?sum(0,1,0,'18K'):sum(3,2,err?1:0,'4.8M')}<span class="mono" style="color:var(--faint)">20:41</span></div>`;
+  const rail=load?`<div style="padding:16px;display:flex;flex-direction:column;gap:16px">${'<div style="display:flex;gap:12px"><div class="sk" style="width:28px;height:28px"></div><div style="flex:1;display:flex;flex-direction:column;gap:8px"><div class="sk"></div><div class="sk" style="width:60%"></div></div></div>'.repeat(6)}</div>`
+    :roster(people,{fold:!empty})+(empty?`<div class="empty">ยังไม่มี subagent ในโปรเจกต์นี้ · เพิ่มได้ที่ <code>.claude/agents/*.md</code></div>`:'');
+  const dockBody=load?`<div style="padding:16px;display:flex;flex-direction:column;gap:16px"><div class="sk"></div><div class="sk"></div><div class="sk" style="width:70%"></div></div>`
+    :empty?`<div class="empty">ยังไม่มีงาน worker ในโปรเจกต์นี้ · งานจะขึ้นเมื่อมีโฟลเดอร์ใน <code>.tmp/dispatch/</code> หรือหัวหน้างานสั่ง <code>codex exec</code> / <code>agy -p</code> เบื้องหลัง</div>`:qtable(qs);
+  const showDetail=!(empty||load);
+  return `<div class="A">${top}<div class="body ${showDetail?'':'noDetail'}"><aside class="rail">${rail}<div class="extra" style="padding:8px 16px"><label style="font-size:12px;color:var(--mute)"><input type="checkbox" checked> เฉพาะที่มีสถานะ</label><span class="extra-tag">[เสริม]</span></div></aside>
+    <div class="center"><div style="display:flex;flex-direction:column;min-height:0">${err?`<div class="banner">ต่อ server ไม่ได้ · กำลังแสดงข้อมูลตัวอย่าง (DEMO) · ลองใหม่อัตโนมัติทุก 2.5 วินาที · รัน <code>node server.js</code> เพื่อดูของจริง</div>`:''}
+      <div class="scene" style="flex:1">${load?'<div style="position:absolute;inset:0;display:grid;place-items:center;color:var(--mute);font-size:13px">กำลังโหลดฉาก…</div>':scene(people)}<span class="ph">แบบร่างแทนฉาก 3D (S7) · แผนผังตาม asset-spec ข้อ 9</span></div></div>
+      <div class="dock"><div class="dtabs"><button class="on">งาน<small>${empty?0:qs.length}</small></button><button>ช่องงาน<small>${empty?0:D.lanes.length}</small></button><button>กิจกรรม<small>${empty?1:D.events.length}</small></button><span style="flex:1"></span><span style="font-size:12px;color:var(--faint);margin-right:8px">.tmp/dispatch + background task</span><button class="btn ghost" title="พับแถบล่าง">พับ</button></div><div class="dbody">${dockBody}</div></div></div>
+    <aside class="side">${showDetail?`<div class="sidehead"><span>รายละเอียด</span><button class="btn ghost" title="ปิด">ปิด</button></div>${detail(err?'fail':'quest')}`:''}</aside></div></div>`;
+}
+/* ---------- B ---------- */
+function B(state){
+  const empty=state==='empty',err=state==='error';
+  const people=empty?[{g:'หัวหน้างาน',n:'ตั้งโครงโปรเจกต์',s:'main · opus-5-5',st:'waiting',l:'YOUR TURN',col:'#C96F4E',z:'mgr'}]:D.people.map(p=>({...p,on:err?0:p.on}));
+  const active=people.filter(p=>p.st!=='idle');
+  const qs=err?[{id:'T6',t:'ย้าย toolbox ไป i18n ใหม่',m:'Codex · gpt-6.2-sol',st:'blocked',l:'FAILED',tok:'212K',a:'2 นาที',on:1},...D.quests.map(q=>({...q,on:0}))]:D.quests;
+  const qc=q=>`<div class="qc ${q.on?'on':''} ${q.old&&q.st==='done'?'old':''}"><div style="display:flex;justify-content:space-between"><span class="mono" style="color:var(--mute)">${q.id}</span>${st(q.st,q.l)}</div><div class="t">${esc(q.t)}</div><div class="m">${esc(q.m)} · ${q.tok} tok</div></div>`;
+  return `<div class="B"><div class="scene">${scene(people)}<span class="ph" style="bottom:136px">แบบร่างแทนฉาก 3D (S7)</span></div>
+    <div class="hud tl"><b style="font-weight:600">Agent Office</b><span class="sel">${empty?'อัตโนมัติ · my-new-app':'อัตโนมัติ · demo-shop'}</span><span class="mode ${err?'demo':'live'}">${err?'DEMO':'LIVE'}</span></div>
+    <div class="hud tr">${empty?sum(0,1,0,'18K'):sum(3,2,err?1:0,'4.8M')}</div>
+    ${err?`<div class="banner">ต่อ server ไม่ได้ · แสดงข้อมูลตัวอย่าง (DEMO)</div>`:''}
+    <div class="hud people"><div class="grp" style="padding-top:4px"><span>มีสถานะ · ${active.length}</span><button class="btn ghost" style="font-size:12px;padding:0 8px">ทั้งทีม ${empty?1:18}</button></div>${active.map(p=>`<div class="person ${p.on?'on':''}"><div class="av" style="background:${p.col}">${ini(p.n)}</div><div class="n">${esc(p.n)}</div>${st(p.st,p.l)}<div class="s">${esc(p.s)}</div></div>`).join('')}</div>
+    ${empty?'':`<div class="hud drawer"><div style="display:flex;gap:4px;padding:8px;border-bottom:1px solid var(--line)"><button class="btn" style="background:var(--elevated)">รายละเอียด</button><button class="btn ghost">ช่องงาน</button><button class="btn ghost">กิจกรรม</button><span style="flex:1"></span><button class="btn ghost">ปิด</button></div>${detail(err?'fail':'quest')}</div>`}
+    <div class="hud strip">${empty?`<div class="empty" style="padding:8px 12px">ยังไม่มีงาน worker · งานจะขึ้นเมื่อมี <code>.tmp/dispatch/</code> หรือ background task</div>`:qs.slice(0,5).map(qc).join('')}<div class="stripnav"><button class="btn ghost" style="font-size:12px">ทั้งหมด ${empty?0:qs.length}</button></div></div></div>`;
+}
+/* ---------- มือถือ ---------- */
+function phone(mode){
+  return `<div class="top"><b style="font-weight:600">Agent Office</b><span class="mode live">LIVE</span><span style="flex:1"></span><span class="st working"><span class="dot"></span>3</span><span class="st waiting"><span class="dot"></span>2</span></div>
+  <div class="scene">${scene(D.people,{tags:false})}</div>
+  <div class="seg"><button>ทีม</button><button class="on">งาน</button><button>ช่องงาน</button><button>กิจกรรม</button></div>
+  <div class="list"><div style="padding:8px 16px;border-bottom:1px solid var(--line)"><span class="sel" style="width:100%;justify-content:space-between">อัตโนมัติ · demo-shop</span></div>
+  ${D.quests.slice(0,6).map(q=>`<div style="display:grid;grid-template-columns:32px 1fr auto;gap:2px 8px;padding:8px 16px;border-bottom:1px solid var(--line);${q.on&&mode==='sheet'?'background:var(--elevated)':''}${q.old&&q.st==='done'?';opacity:.5':''}"><span class="mono" style="color:var(--mute)">${q.id}</span><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(q.t)}</span>${st(q.st,q.l)}<span></span><span style="font-size:12px;color:var(--mute);grid-column:2/4">${esc(q.m)} · ${q.tok} tok</span></div>`).join('')}
+  ${mode==='sheet'?`<div class="sheet">${detail('quest')}</div>`:''}</div>`;
+}
+
+document.querySelectorAll('[data-a]').forEach(e=>e.innerHTML=A(e.dataset.a));
+document.querySelectorAll('[data-b]').forEach(e=>e.innerHTML=B(e.dataset.b));
+document.querySelectorAll('[data-p]').forEach(e=>e.innerHTML=phone(e.dataset.p));
+const show=()=>{const h=(location.hash||'#now').slice(1);document.querySelectorAll('.page').forEach(p=>p.classList.toggle('on',p.id==='p-'+h));document.querySelectorAll('.tabs a').forEach(a=>a.classList.toggle('on',a.getAttribute('href')==='#'+h))};
+addEventListener('hashchange',show);show();
+const ex=document.getElementById('exToggle');ex.onchange=()=>document.body.classList.toggle('ex',ex.checked);
+if(new URLSearchParams(location.search).has('ex')){ex.checked=true;document.body.classList.add('ex')}
+</script>
+</body>
+</html>

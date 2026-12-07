@@ -1,0 +1,230 @@
+{
+  "batch": "characters",
+  "items": [
+    {
+      "file": "characters/base.glb",
+      "tris": 1468,
+      "bbox": [
+        0.77,
+        1.7,
+        0.536
+      ],
+      "materials": [
+        "C_accent",
+        "C_bottom",
+        "C_eye",
+        "C_hair",
+        "C_shoe",
+        "C_skin",
+        "C_top"
+      ],
+      "animations": [
+        "idle",
+        "walk",
+        "sit_idle",
+        "sit_type",
+        "think",
+        "read",
+        "talk",
+        "celebrate",
+        "rest",
+        "wait"
+      ],
+      "animation_fps": 24,
+      "animation_details": {
+        "idle": {
+          "loop": true,
+          "duration_seconds": 3.0
+        },
+        "walk": {
+          "loop": true,
+          "duration_seconds": 1.0,
+          "reference_speed_mps": 1.2,
+          "cycle_length_m": 1.2,
+          "cycle_length_frames": 24
+        },
+        "sit_idle": {
+          "loop": true,
+          "duration_seconds": 3.0
+        },
+        "sit_type": {
+          "loop": true,
+          "duration_seconds": 2.0
+        },
+        "think": {
+          "loop": true,
+          "duration_seconds": 4.0
+        },
+        "read": {
+          "loop": true,
+          "duration_seconds": 4.0
+        },
+        "talk": {
+          "loop": true,
+          "duration_seconds": 2.0
+        },
+        "celebrate": {
+          "loop": false,
+          "duration_seconds": 2.25
+        },
+        "rest": {
+          "loop": true,
+          "duration_seconds": 4.0
+        },
+        "wait": {
+          "loop": true,
+          "duration_seconds": 4.0
+        }
+      },
+      "bones": [
+        "root",
+        "hips",
+        "spine",
+        "head",
+        "upper_arm.L",
+        "upper_arm.R",
+        "lower_arm.L",
+        "lower_arm.R",
+        "hand.L",
+        "hand.R",
+        "upper_leg.L",
+        "upper_leg.R",
+        "lower_leg.L",
+        "lower_leg.R"
+      ],
+      "sockets": [
+        "sock_head_top",
+        "sock_face",
+        "sock_hand.L",
+        "sock_hand.R",
+        "sock_back"
+      ]
+    },
+    {
+      "file": "characters/acc_lanyard.glb",
+      "tris": 396,
+      "bbox": [
+        0.213,
+        0.379,
+        0.31
+      ],
+      "materials": [
+        "C_accent",
+        "M_aluminum",
+        "M_leather_tan",
+        "M_metal_black",
+        "M_paper"
+      ],
+      "animations": [],
+      "socket": "sock_back"
+    },
+    {
+      "file": "characters/acc_headset.glb",
+      "tris": 360,
+      "bbox": [
+        0.663,
+        0.387,
+        0.362
+      ],
+      "materials": [
+        "C_accent",
+        "M_metal_black",
+        "M_rubber"
+      ],
+      "animations": [],
+      "socket": "sock_head_top"
+    },
+    {
+      "file": "characters/acc_visor.glb",
+      "tris": 244,
+      "bbox": [
+        0.549,
+        0.132,
+        0.271
+      ],
+      "materials": [
+        "M_aluminum",
+        "M_glass_smoked",
+        "M_metal_black"
+      ],
+      "animations": [],
+      "socket": "sock_head_top"
+    },
+    {
+      "file": "characters/acc_glasses.glb",
+      "tris": 388,
+      "bbox": [
+        0.434,
+        0.122,
+        0.182
+      ],
+      "materials": [
+        "M_metal_black"
+      ],
+      "animations": [],
+      "socket": "sock_face"
+    },
+    {
+      "file": "characters/acc_glasses_round.glb",
+      "tris": 388,
+      "bbox": [
+        0.434,
+        0.148,
+        0.182
+      ],
+      "materials": [
+        "M_walnut"
+      ],
+      "animations": [],
+      "socket": "sock_face"
+    },
+    {
+      "file": "characters/acc_clipboard.glb",
+      "tris": 264,
+      "bbox": [
+        0.226,
+        0.306,
+        0.052
+      ],
+      "materials": [
+        "M_aluminum",
+        "M_concrete_dark",
+        "M_paper",
+        "M_walnut"
+      ],
+      "animations": [],
+      "socket": "sock_hand.L"
+    },
+    {
+      "file": "characters/acc_book.glb",
+      "tris": 264,
+      "bbox": [
+        0.235,
+        0.307,
+        0.084
+      ],
+      "materials": [
+        "M_fabric_sage",
+        "M_leather_tan",
+        "M_paper"
+      ],
+      "animations": [],
+      "socket": "sock_hand.L"
+    },
+    {
+      "file": "characters/acc_laptop.glb",
+      "tris": 176,
+      "bbox": [
+        0.319,
+        0.255,
+        0.054
+      ],
+      "materials": [
+        "M_aluminum",
+        "M_metal_black"
+      ],
+      "animations": [],
+      "socket": "sock_hand.L"
+    }
+  ]
+}

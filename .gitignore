@@ -1,0 +1,8 @@
+diagnose.json
+node_modules/
+*.log
+assets/_preview/
+.tmp/
+__pycache__/
+# concept/reference images of unknown license stay on this machine only
+assets/_reference/

@@ -1,0 +1,149 @@
+{
+  "batch": "textures",
+  "items": [
+    {
+      "file": "textures/M_oak_albedo_1k.webp",
+      "maps": [
+        "textures/M_oak_albedo_1k.webp",
+        "textures/M_oak_normal_1k.webp",
+        "textures/M_oak_rough_1k.webp",
+        "textures/M_oak_albedo_512.webp",
+        "textures/M_oak_normal_512.webp",
+        "textures/M_oak_rough_512.webp"
+      ],
+      "bytes": 323040
+    },
+    {
+      "file": "textures/M_walnut_albedo_1k.webp",
+      "maps": [
+        "textures/M_walnut_albedo_1k.webp",
+        "textures/M_walnut_normal_1k.webp",
+        "textures/M_walnut_rough_1k.webp",
+        "textures/M_walnut_albedo_512.webp",
+        "textures/M_walnut_normal_512.webp",
+        "textures/M_walnut_rough_512.webp"
+      ],
+      "bytes": 340726
+    },
+    {
+      "file": "textures/M_concrete_albedo_1k.webp",
+      "maps": [
+        "textures/M_concrete_albedo_1k.webp",
+        "textures/M_concrete_normal_1k.webp",
+        "textures/M_concrete_rough_1k.webp",
+        "textures/M_concrete_albedo_512.webp",
+        "textures/M_concrete_normal_512.webp",
+        "textures/M_concrete_rough_512.webp"
+      ],
+      "bytes": 1048598
+    },
+    {
+      "file": "textures/M_concrete_dark_albedo_1k.webp",
+      "maps": [
+        "textures/M_concrete_dark_albedo_1k.webp",
+        "textures/M_concrete_dark_normal_1k.webp",
+        "textures/M_concrete_dark_rough_1k.webp",
+        "textures/M_concrete_dark_albedo_512.webp",
+        "textures/M_concrete_dark_normal_512.webp",
+        "textures/M_concrete_dark_rough_512.webp"
+      ],
+      "bytes": 1157780
+    },
+    {
+      "file": "textures/M_plaster_albedo_1k.webp",
+      "maps": [
+        "textures/M_plaster_albedo_1k.webp",
+        "textures/M_plaster_normal_1k.webp",
+        "textures/M_plaster_rough_1k.webp",
+        "textures/M_plaster_albedo_512.webp",
+        "textures/M_plaster_normal_512.webp",
+        "textures/M_plaster_rough_512.webp"
+      ],
+      "bytes": 946040
+    },
+    {
+      "file": "textures/M_tile_albedo_1k.webp",
+      "maps": [
+        "textures/M_tile_albedo_1k.webp",
+        "textures/M_tile_normal_1k.webp",
+        "textures/M_tile_rough_1k.webp",
+        "textures/M_tile_albedo_512.webp",
+        "textures/M_tile_normal_512.webp",
+        "textures/M_tile_rough_512.webp"
+      ],
+      "bytes": 141814
+    },
+    {
+      "file": "textures/M_marble_black_albedo_1k.webp",
+      "maps": [
+        "textures/M_marble_black_albedo_1k.webp",
+        "textures/M_marble_black_normal_1k.webp",
+        "textures/M_marble_black_rough_1k.webp",
+        "textures/M_marble_black_albedo_512.webp",
+        "textures/M_marble_black_normal_512.webp",
+        "textures/M_marble_black_rough_512.webp"
+      ],
+      "bytes": 307836
+    },
+    {
+      "file": "textures/M_leather_tan_albedo_1k.webp",
+      "maps": [
+        "textures/M_leather_tan_albedo_1k.webp",
+        "textures/M_leather_tan_normal_1k.webp",
+        "textures/M_leather_tan_rough_1k.webp",
+        "textures/M_leather_tan_albedo_512.webp",
+        "textures/M_leather_tan_normal_512.webp",
+        "textures/M_leather_tan_rough_512.webp"
+      ],
+      "bytes": 1950766
+    },
+    {
+      "file": "textures/M_fabric_grey_albedo_1k.webp",
+      "maps": [
+        "textures/M_fabric_grey_albedo_1k.webp",
+        "textures/M_fabric_grey_normal_1k.webp",
+        "textures/M_fabric_grey_rough_1k.webp",
+        "textures/M_fabric_grey_albedo_512.webp",
+        "textures/M_fabric_grey_normal_512.webp",
+        "textures/M_fabric_grey_rough_512.webp"
+      ],
+      "bytes": 1736978
+    },
+    {
+      "file": "textures/M_fabric_sage_albedo_1k.webp",
+      "maps": [
+        "textures/M_fabric_sage_albedo_1k.webp",
+        "textures/M_fabric_sage_normal_1k.webp",
+        "textures/M_fabric_sage_rough_1k.webp",
+        "textures/M_fabric_sage_albedo_512.webp",
+        "textures/M_fabric_sage_normal_512.webp",
+        "textures/M_fabric_sage_rough_512.webp"
+      ],
+      "bytes": 1704670
+    },
+    {
+      "file": "textures/M_metal_black_albedo_1k.webp",
+      "maps": [
+        "textures/M_metal_black_albedo_1k.webp",
+        "textures/M_metal_black_normal_1k.webp",
+        "textures/M_metal_black_rough_1k.webp",
+        "textures/M_metal_black_albedo_512.webp",
+        "textures/M_metal_black_normal_512.webp",
+        "textures/M_metal_black_rough_512.webp"
+      ],
+      "bytes": 1835758
+    },
+    {
+      "file": "textures/M_aluminum_albedo_1k.webp",
+      "maps": [
+        "textures/M_aluminum_albedo_1k.webp",
+        "textures/M_aluminum_normal_1k.webp",
+        "textures/M_aluminum_rough_1k.webp",
+        "textures/M_aluminum_albedo_512.webp",
+        "textures/M_aluminum_normal_512.webp",
+        "textures/M_aluminum_rough_512.webp"
+      ],
+      "bytes": 136044
+    }
+  ]
+}

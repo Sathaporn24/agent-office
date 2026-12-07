@@ -1,0 +1,170 @@
+<#
+  Agent Office installer for Windows. No admin rights needed.
+
+    irm https://raw.githubusercontent.com/Sathaporn24/agent-office/main/install.ps1 | iex
+
+  Run it again to update. To remove:
+    & ([scriptblock]::Create((irm https://raw.githubusercontent.com/Sathaporn24/agent-office/main/install.ps1))) -Uninstall
+
+  What it does: checks Node.js 18+, puts the app in %USERPROFILE%\.agent-office\app, adds the `ao` command to your PATH,
+  starts the server hidden at sign-in (Startup folder shortcut), starts it now and opens http://localhost:4317.
+  Your data stays on this machine: the server listens on 127.0.0.1 only and only reads local logs.
+
+  Options when run as a file or scriptblock (or set the AO_* environment variable before `irm | iex`):
+    -Source <folder|zip>  install from a local copy instead of GitHub     (AO_SOURCE)
+    -NoAutostart          do not start with Windows                        (AO_NO_AUTOSTART=1)
+    -NoPath               do not add `ao` to PATH                          (AO_NO_PATH=1)
+    -NoOpen               do not open the browser                          (AO_NO_OPEN=1)
+    -Uninstall            stop the server and remove the app (keeps ~\.agent-office\runs and config.json)
+#>
+param(
+  [string]$Source = $env:AO_SOURCE,
+  [switch]$NoAutostart = ($env:AO_NO_AUTOSTART -eq '1'),
+  [switch]$NoPath = ($env:AO_NO_PATH -eq '1'),
+  [switch]$NoOpen = ($env:AO_NO_OPEN -eq '1'),
+  [switch]$Uninstall
+)
+$ErrorActionPreference = 'Stop'
+$Repo = if ($env:AO_REPO) { $env:AO_REPO } else { 'Sathaporn24/agent-office' }
+$Branch = if ($env:AO_BRANCH) { $env:AO_BRANCH } else { 'main' }
+$AoHome = if ($env:AGENT_OFFICE_HOME) { $env:AGENT_OFFICE_HOME } else { Join-Path $env:USERPROFILE '.agent-office' }
+$App = Join-Path $AoHome 'app'
+$Bin = Join-Path $App 'bin'
+$Lnk = Join-Path ([Environment]::GetFolderPath('Startup')) 'Agent Office server.lnk'
+
+function Say($msg) { Write-Host "  $msg" }
+function Step($msg) { Write-Host "> $msg" -ForegroundColor Cyan }
+
+function Get-Port {
+  $cfg = Join-Path $AoHome 'config.json'
+  try { $p = (Get-Content $cfg -Raw | ConvertFrom-Json).port; if ($p) { return [int]$p } } catch { }
+  return 4317
+}
+function Test-Port($port) {
+  $c = New-Object Net.Sockets.TcpClient
+  try { return $c.ConnectAsync('127.0.0.1', $port).Wait(400) } catch { return $false } finally { $c.Dispose() }
+}
+# Only the server started from this install is stopped (start-silent.vbs passes the full path of server.js);
+# a copy running from a git clone is left alone.
+function Stop-AppServer {
+  $pattern = [regex]::Escape((Join-Path $App 'server.js'))
+  Get-CimInstance Win32_Process -Filter "Name='node.exe'" | Where-Object { $_.CommandLine -match $pattern } | ForEach-Object {
+    Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue
+    Say "stopped the old server (pid $($_.ProcessId))"
+  }
+}
+function Set-UserPath([bool]$add) {
+  $cur = [Environment]::GetEnvironmentVariable('Path', 'User')
+  $parts = @($cur -split ';' | Where-Object { $_ -and ($_.TrimEnd('\') -ne $Bin.TrimEnd('\')) })
+  if ($add) { $parts += $Bin }
+  $new = ($parts -join ';')
+  if ($new -ne $cur) { [Environment]::SetEnvironmentVariable('Path', $new, 'User') }
+  if ($add -and ($env:Path -split ';') -notcontains $Bin) { $env:Path = "$env:Path;$Bin" }
+}
+
+if ($Uninstall) {
+  Step 'Removing Agent Office'
+  Stop-AppServer
+  # The same shortcut name is used by autostart-on.cmd in a git clone; only remove it when it starts this install.
+  if ((Test-Path $Lnk) -and ((New-Object -ComObject WScript.Shell).CreateShortcut($Lnk).Arguments -like "*$App*")) {
+    Remove-Item $Lnk -Force; Say 'removed the sign-in shortcut'
+  }
+  Set-UserPath $false
+  if (Test-Path $App) { Remove-Item $App -Recurse -Force; Say "removed $App" }
+  Say "kept $AoHome (runs, config.json); delete it yourself if you no longer need it"
+  return
+}
+
+Write-Host ''
+Write-Host 'Agent Office installer' -ForegroundColor Magenta
+
+# 1. Node.js 18+
+Step 'Checking Node.js'
+$nodeOk = $false
+if (Get-Command node -ErrorAction SilentlyContinue) {
+  $major = [int]((& node -v) -replace '^v(\d+).*', '$1')
+  $nodeOk = $major -ge 18
+  if (-not $nodeOk) { Say "found Node.js $major, need 18 or newer" }
+}
+if (-not $nodeOk) {
+  if (Get-Command winget -ErrorAction SilentlyContinue) {
+    $answer = Read-Host '  Install Node.js LTS with winget now? [Y/n]'
+    if ($answer -match '^(|y|yes)$') {
+      winget install -e --id OpenJS.NodeJS.LTS
+      $env:Path = [Environment]::GetEnvironmentVariable('Path', 'Machine') + ';' + [Environment]::GetEnvironmentVariable('Path', 'User')
+      $nodeOk = [bool](Get-Command node -ErrorAction SilentlyContinue)
+    }
+  }
+  if (-not $nodeOk) {
+    Say 'Node.js 18+ is required. Install it from https://nodejs.org (LTS), open a new PowerShell and run this installer again.'
+    return
+  }
+}
+Say "node $(& node --version)"
+
+# 2. Get the app
+$tmp = Join-Path ([IO.Path]::GetTempPath()) ('agent-office-' + [guid]::NewGuid().ToString('N').Substring(0, 8))
+New-Item -ItemType Directory -Path $tmp | Out-Null
+try {
+  if ($Source -and (Test-Path $Source -PathType Container)) {
+    Step "Copying from $Source"
+    $src = Join-Path $tmp 'src'
+    # robocopy exit codes below 8 mean success
+    robocopy $Source $src /E /XD .git .tmp node_modules __pycache__ _preview /XF diagnose.json /NFL /NDL /NJH /NJS /NP | Out-Null
+    if ($LASTEXITCODE -ge 8) { throw "copy failed (robocopy $LASTEXITCODE)" }
+  } else {
+    $zip = Join-Path $tmp 'app.zip'
+    if ($Source) { Step "Using $Source"; Copy-Item $Source $zip }
+    else {
+      Step "Downloading $Repo ($Branch)"
+      [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12
+      $ProgressPreference = 'SilentlyContinue'
+      Invoke-WebRequest "https://codeload.github.com/$Repo/zip/refs/heads/$Branch" -OutFile $zip -UseBasicParsing
+    }
+    Expand-Archive $zip (Join-Path $tmp 'x')
+    $src = (Get-ChildItem (Join-Path $tmp 'x') -Directory | Select-Object -First 1).FullName
+  }
+  if (-not (Test-Path (Join-Path $src 'server.js'))) { throw 'the download does not contain server.js' }
+
+  # 3. Replace the old copy; runs\ and config.json live outside app\ and are kept
+  Step "Installing to $App"
+  Stop-AppServer
+  New-Item -ItemType Directory -Path $AoHome -Force | Out-Null
+  if (Test-Path $App) { Remove-Item $App -Recurse -Force }
+  Move-Item $src $App
+} finally {
+  Remove-Item $tmp -Recurse -Force -ErrorAction SilentlyContinue
+}
+
+# 4. The ao command
+if (-not $NoPath) { Set-UserPath $true; Say "added $Bin to your PATH (new terminals will have 'ao')" }
+
+# 5. Start at sign-in
+if (-not $NoAutostart) {
+  $sh = New-Object -ComObject WScript.Shell
+  $s = $sh.CreateShortcut($Lnk)
+  $s.TargetPath = Join-Path $env:WINDIR 'System32\wscript.exe'
+  $s.Arguments = '"' + (Join-Path $App 'start-silent.vbs') + '"'
+  $s.WorkingDirectory = $App
+  $s.Description = 'Agent Office local server'
+  $s.Save()
+  Say 'the server will start by itself when you sign in to Windows'
+}
+
+# 6. Start now and open
+$port = Get-Port
+if (Test-Port $port) {
+  Say "port $port is already in use (another Agent Office running from a clone?). Stop it or set ""port"" in $AoHome\config.json"
+} else {
+  Start-Process (Join-Path $env:WINDIR 'System32\wscript.exe') -ArgumentList ('"' + (Join-Path $App 'start-silent.vbs') + '"')
+  $deadline = (Get-Date).AddSeconds(10)
+  while (-not (Test-Port $port) -and (Get-Date) -lt $deadline) { Start-Sleep -Milliseconds 300 }
+}
+$url = "http://localhost:$port"
+if (Test-Port $port) { Step "Agent Office is running: $url" } else { Say "the server did not answer on $url; try: node `"$App\server.js`"" }
+if (-not $NoOpen) { Start-Process $url }
+Write-Host ''
+Say 'Tips'
+Say ' - Install it as an app: in Chrome or Edge click the install icon in the address bar.'
+Say ' - Claude Code and Codex show up by themselves. Any other agent tool:  ao run -- <command>'
+Say ' - Update: run the same install command again.'

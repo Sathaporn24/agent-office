@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="th"><head><meta charset="utf-8"><title>Mock S8: ฉากเต็มจอ</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/geist-sans@5/index.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/ibm-plex-sans-thai@5/index.css">
+<style>
+:root{--bg:#0E1016;--card:rgba(22,25,34,.72);--line:rgba(255,255,255,.09);--text:#F4F4F5;--mute:#9CA3AF;--faint:#6B7280;--accent:#A78BFA;--ok:#34D399;--warn:#FBBF24;--err:#F87171}
+*{box-sizing:border-box}body{margin:0;background:#07080b;color:var(--text);font:13px/1.45 "Geist Sans","IBM Plex Sans Thai",system-ui,sans-serif}
+.draft{position:fixed;top:0;left:0;right:0;z-index:50;background:#3b2a0a;color:#FDE68A;font-size:12px;padding:4px 12px;display:flex;gap:16px;align-items:center}
+.draft a{color:#FDE68A;opacity:.7;text-decoration:none}.draft a.on{opacity:1;font-weight:600;text-decoration:underline}
+.view{display:none;position:fixed;inset:24px 0 0 0;overflow:hidden;background:var(--bg)}.view.on{display:block}
+.scene{position:absolute;inset:0;background:#07080b url(../../assets/_preview/studio-vignette.png) center/contain no-repeat}
+.glass{background:var(--card);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border:1px solid var(--line);border-radius:12px}
+.dot{display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:6px}
+.pill{font-size:10px;font-weight:600;letter-spacing:.04em;padding:1px 7px;border-radius:999px;border:1px solid}
+.p-ok{color:var(--ok);border-color:#1f6b52}.p-run{color:var(--accent);border-color:#5b4a8c}.p-rd{color:#93C5FD;border-color:#2c4a7a}.p-warn{color:var(--warn);border-color:#6b5414}
+.logo{width:26px;height:26px;border-radius:7px;background:linear-gradient(135deg,#8B5CF6,#6D28D9);display:grid;place-items:center}
+.kpi b{font-size:15px}.kpi small{color:var(--mute)}
+.row{display:flex;align-items:center;gap:8px}.sp{flex:1}
+.note{position:absolute;z-index:40;background:#1e1b2e;border:1px dashed var(--accent);color:#DDD6FE;font-size:11px;padding:4px 8px;border-radius:6px;max-width:260px}
+.av{width:22px;height:22px;border-radius:5px;flex:none}
+.list .it{display:flex;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid var(--line)}.list .it:last-child{border:0}
+.list .nm{font-weight:600}.list .sub{color:var(--mute);font-size:11px}
+/* ---------- A: immersive + dock ---------- */
+#A .top{position:absolute;top:12px;left:12px;right:12px;height:48px;padding:0 12px;z-index:5}
+#A .rail{position:absolute;top:72px;left:12px;width:48px;padding:8px 0;display:flex;flex-direction:column;gap:6px;align-items:center;z-index:5}
+#A .rail i{width:32px;height:32px;border-radius:8px;display:grid;place-items:center;color:var(--mute);font-style:normal}
+#A .rail i.on{background:rgba(167,139,250,.18);color:var(--text)}
+#A .dock{position:absolute;left:72px;right:12px;bottom:12px;height:44px;padding:0 14px;z-index:5}
+#A .roster{position:absolute;top:72px;right:12px;width:240px;padding:10px 12px;z-index:5}
+/* ---------- B: HUD corners ---------- */
+#B .hud{position:absolute;z-index:5;padding:10px 12px}
+#B .tl{top:12px;left:12px;width:300px}#B .tr{top:12px;right:12px;width:250px}
+#B .bl{bottom:12px;left:12px;width:340px}#B .br{bottom:12px;right:12px;width:340px}
+#B .tc{top:12px;left:50%;transform:translateX(-50%);padding:6px 12px}
+/* ---------- C: scene + resizable sheet ---------- */
+#C .top{position:absolute;top:0;left:0;right:0;height:44px;padding:0 16px;border-bottom:1px solid var(--line);background:#0E1016;z-index:5}
+#C .scene{top:44px;bottom:180px}
+#C .sheet{position:absolute;left:0;right:0;bottom:0;height:180px;background:#0E1016;border-top:1px solid var(--line);display:grid;grid-template-columns:1fr 1fr 1fr;gap:0;z-index:5}
+#C .sheet>div{padding:10px 16px;border-right:1px solid var(--line);overflow:hidden}
+#C .grip{position:absolute;left:50%;top:-5px;width:44px;height:4px;border-radius:4px;background:#3a3f4b;transform:translateX(-50%)}
+h4{margin:0 0 6px;font-size:12px;color:var(--mute);font-weight:500;display:flex;justify-content:space-between}
+</style></head><body>
+<div class="draft">DRAFT: ข้อเสนอ ยังไม่ใช่ข้อตกลง · ฉากใช้ภาพ Blender ชั่วคราว · ข้อมูลตัวอย่างบางส่วนแต่งเอง
+  <a href="#A">A ฉากเต็มจอ + dock</a><a href="#B">B HUD 4 มุม</a><a href="#C">C ฉาก + แผงล่างปรับได้</a></div>
+
+<!-- ===== A ===== -->
+<section class="view" id="A">
+  <div class="scene"></div>
+  <div class="top glass row">
+    <div class="logo">▣</div><b>AGENT OFFICE</b><span class="pill p-ok">● LIVE</span>
+    <span class="glass" style="margin-left:12px;padding:4px 10px">demo-shop ▾</span>
+    <span class="sp"></span>
+    <span class="kpi"><span class="dot" style="background:var(--ok)"></span><b>3</b><small> / 18 ทำงาน</small></span>
+    <span class="kpi" style="margin-left:14px"><span class="dot" style="background:var(--accent)"></span><b>4</b><small> / 6 งาน</small></span>
+    <span class="kpi" style="margin-left:14px"><span class="dot" style="background:var(--ok)"></span><small>Rate limit พร้อมใช้</small></span>
+    <span class="kpi" style="margin-left:14px"><b>146M</b><small> tokens · ≈$84.53</small></span>
+    <span style="margin-left:14px;color:var(--mute)">22:44</span>
+  </div>
+  <div class="rail glass"><i class="on">⌂</i><i>👥</i><i>☑</i><i>▤</i><i>≡</i><i title="ซ่อน UI (H)">⤢</i></div>
+  <div class="roster glass list">
+    <h4>ทีมที่มีสถานะ <span>ทั้งหมด 18 →</span></h4>
+    <div class="it"><span class="av" style="background:#C96F4E"></span><div><div class="nm">Claude</div><div class="sub">Dispatch · opus</div></div><span class="sp"></span><span class="pill p-ok">WORKING</span></div>
+    <div class="it"><span class="av" style="background:#2F6DB5"></span><div><div class="nm">Codex</div><div class="sub">T2 address-form · gpt-6.2-sol</div></div><span class="sp"></span><span class="pill p-run">RUNNING</span></div>
+    <div class="it"><span class="av" style="background:#7C4DCC"></span><div><div class="nm">Antigravity</div><div class="sub">T3 product-page · gemini-4</div></div><span class="sp"></span><span class="pill p-run">RUNNING</span></div>
+    <div class="it"><span class="av" style="background:#8A8F98"></span><div><div class="nm">qa-reviewer</div><div class="sub">รอคุณอนุมัติ</div></div><span class="sp"></span><span class="pill p-warn">WAIT</span></div>
+  </div>
+  <div class="dock glass row">
+    <b style="color:var(--mute);font-weight:500">กิจกรรม</b>
+    <span><span style="color:var(--faint)">18:17</span> <span class="dot" style="background:var(--ok)"></span>Codex เริ่มรัน T2 address-form</span>
+    <span style="color:var(--faint)">·</span>
+    <span><span style="color:var(--faint)">18:16</span> Claude มอบหมายงานให้ Codex</span>
+    <span class="sp"></span>
+    <span class="pill p-run">งาน 4 รัน</span><span style="color:var(--mute)">กด ▲ เปิดแผงงาน/กิจกรรม</span>
+  </div>
+  <div class="note" style="left:90px;bottom:64px">dock พับเป็นแถบเดียว · กดแล้วกางขึ้นเป็นแผงงาน/กิจกรรม/ช่องงาน สูง 40% ทับฉาก</div>
+  <div class="note" style="right:262px;top:80px">แสดงเฉพาะคนที่มีสถานะ · ซ่อนได้</div>
+  <div class="note" style="left:72px;top:290px">⤢ / ปุ่ม H = โหมดดูฉากอย่างเดียว</div>
+</section>
+
+<!-- ===== B ===== -->
+<section class="view" id="B">
+  <div class="scene"></div>
+  <div class="hud tl glass">
+    <div class="row"><div class="logo">▣</div><div><b>AGENT OFFICE</b> <span class="pill p-ok">● LIVE</span><div class="sub" style="color:var(--mute);font-size:11px">demo-shop ▾</div></div></div>
+    <div class="row" style="margin-top:8px;gap:14px"><span class="kpi"><b>3</b><small>/18 ทำงาน</small></span><span class="kpi"><b>4</b><small>/6 งาน</small></span><span class="kpi"><b>146M</b><small> tok</small></span><span class="kpi" style="color:var(--ok)">RL ✓</span></div>
+  </div>
+  <div class="hud tc glass row" style="gap:4px"><span class="pill p-run" style="border:0;background:rgba(167,139,250,.2)">Workspace</span><span style="color:var(--mute);padding:0 6px">Agents</span><span style="color:var(--mute);padding:0 6px">Quests</span><span style="color:var(--mute);padding:0 6px">ช่องงาน</span><span style="color:var(--mute);padding:0 6px">Logs</span></div>
+  <div class="hud tr glass list">
+    <h4>ทีม <span>18 →</span></h4>
+    <div class="it"><span class="av" style="background:#C96F4E"></span><span class="nm">Claude</span><span class="sp"></span><span class="pill p-ok">WORKING</span></div>
+    <div class="it"><span class="av" style="background:#2F6DB5"></span><span class="nm">Codex</span><span class="sp"></span><span class="pill p-run">RUNNING</span></div>
+    <div class="it"><span class="av" style="background:#7C4DCC"></span><span class="nm">Antigravity</span><span class="sp"></span><span class="pill p-run">RUNNING</span></div>
+  </div>
+  <div class="hud bl glass list">
+    <h4>กิจกรรม <span>ทั้งหมด →</span></h4>
+    <div class="it"><span style="color:var(--faint)">18:17</span><b>Codex</b><span class="sub">เริ่มรัน T2 address-form</span></div>
+    <div class="it"><span style="color:var(--faint)">18:16</span><b>Claude</b><span class="sub">มอบหมายงานให้ Codex</span></div>
+  </div>
+  <div class="hud br glass list">
+    <h4>งาน <span>6 →</span></h4>
+    <div class="it"><span class="nm">T2 Checkout address form</span><span class="sp"></span><span class="pill p-run">RUNNING</span></div>
+    <div class="it"><span class="nm">T1 Coupon code at checkout</span><span class="sp"></span><span class="pill p-run">RUNNING</span></div>
+  </div>
+  <div class="note" style="left:50%;top:70px;transform:translateX(-50%)">ทุกแผงลอยบนฉาก โปร่งแสง · ปุ่ม H ซ่อนทั้งหมด</div>
+</section>
+
+<!-- ===== C ===== -->
+<section class="view" id="C">
+  <div class="top row"><div class="logo">▣</div><b>AGENT OFFICE</b><span class="pill p-ok">● LIVE</span><span style="margin-left:16px;color:var(--mute)">demo-shop ▾</span><span class="sp"></span>
+    <span class="kpi"><b>3</b><small>/18 ทำงาน</small></span><span class="kpi" style="margin-left:14px"><b>4</b><small>/6 งาน</small></span><span class="kpi" style="margin-left:14px;color:var(--ok)">Rate limit ✓</span><span class="kpi" style="margin-left:14px"><b>146M</b><small> tok</small></span></div>
+  <div class="scene"></div>
+  <div class="sheet"><span class="grip"></span>
+    <div class="list"><h4>ทีม (18) <span>→</span></h4>
+      <div class="it"><span class="av" style="background:#C96F4E"></span><span class="nm">Claude</span><span class="sp"></span><span class="pill p-ok">WORKING</span></div>
+      <div class="it"><span class="av" style="background:#2F6DB5"></span><span class="nm">Codex</span><span class="sp"></span><span class="pill p-run">RUNNING</span></div>
+      <div class="it"><span class="av" style="background:#7C4DCC"></span><span class="nm">Antigravity</span><span class="sp"></span><span class="pill p-run">RUNNING</span></div></div>
+    <div class="list"><h4>งาน <span>→</span></h4>
+      <div class="it"><span class="nm">T2 Checkout address form</span><span class="sp"></span><span class="pill p-run">RUNNING</span></div>
+      <div class="it"><span class="nm">T1 Coupon code</span><span class="sp"></span><span class="pill p-run">RUNNING</span></div></div>
+    <div class="list" style="border:0"><h4>กิจกรรม <span>→</span></h4>
+      <div class="it"><span style="color:var(--faint)">18:17</span><b>Codex</b><span class="sub">เริ่มรัน T2 address-form</span></div>
+      <div class="it"><span style="color:var(--faint)">18:16</span><b>Claude</b><span class="sub">มอบหมายงาน</span></div></div>
+  </div>
+  <div class="note" style="left:50%;bottom:190px;transform:translateX(-50%)">ลากขอบขึ้น-ลงได้ · ซ่อนเมนูซ้าย · การ์ด KPI ย่อเป็นตัวเลขบน header</div>
+</section>
+<script>
+// default to A when no hash so a bare screenshot shows the recommended direction
+const mark=()=>{const h=location.hash||'#A';
+  document.querySelectorAll('.view').forEach(v=>v.classList.toggle('on','#'+v.id===h));
+  document.querySelectorAll('.draft a').forEach(a=>a.classList.toggle('on',a.hash===h))};
+mark();addEventListener('hashchange',mark);
+</script>
+</body></html>

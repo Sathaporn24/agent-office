@@ -1,0 +1,240 @@
+{
+  "batch": "env",
+  "items": [
+    {
+      "file": "env/floor_slab_1x1.glb",
+      "tris": 20,
+      "bbox": [
+        1.0,
+        0.3,
+        1.0
+      ],
+      "materials": [
+        "M_concrete",
+        "M_concrete_dark"
+      ],
+      "animations": []
+    },
+    {
+      "file": "env/floor_slab_edge.glb",
+      "tris": 20,
+      "bbox": [
+        1.0,
+        0.3,
+        1.0
+      ],
+      "materials": [
+        "M_concrete",
+        "M_concrete_dark"
+      ],
+      "animations": []
+    },
+    {
+      "file": "env/wall_solid_1m.glb",
+      "tris": 44,
+      "bbox": [
+        1.0,
+        3.1,
+        0.15
+      ],
+      "materials": [
+        "M_plaster"
+      ],
+      "animations": []
+    },
+    {
+      "file": "env/wall_window_1m.glb",
+      "tris": 308,
+      "bbox": [
+        1.0,
+        3.1,
+        0.15
+      ],
+      "materials": [
+        "M_glass",
+        "M_metal_black"
+      ],
+      "animations": []
+    },
+    {
+      "file": "env/wall_glass_1m.glb",
+      "tris": 220,
+      "bbox": [
+        1.0,
+        3.1,
+        0.085
+      ],
+      "materials": [
+        "M_glass",
+        "M_metal_black"
+      ],
+      "animations": []
+    },
+    {
+      "file": "env/door_glass_1m.glb",
+      "tris": 396,
+      "bbox": [
+        1.0,
+        3.1,
+        0.115
+      ],
+      "materials": [
+        "M_glass",
+        "M_metal_black"
+      ],
+      "animations": []
+    },
+    {
+      "file": "env/wall_glass_smoked_1m.glb",
+      "tris": 220,
+      "bbox": [
+        1.0,
+        3.1,
+        0.085
+      ],
+      "materials": [
+        "M_glass_smoked",
+        "M_metal_black"
+      ],
+      "animations": []
+    },
+    {
+      "file": "env/railing_glass_1m.glb",
+      "tris": 132,
+      "bbox": [
+        1.0,
+        1.05,
+        0.07
+      ],
+      "materials": [
+        "M_glass",
+        "M_metal_black"
+      ],
+      "animations": []
+    },
+    {
+      "file": "env/stairs_wood.glb",
+      "tris": 1456,
+      "bbox": [
+        2.0,
+        4.447,
+        5.0
+      ],
+      "materials": [
+        "M_glass",
+        "M_metal_black",
+        "M_oak"
+      ],
+      "animations": []
+    },
+    {
+      "file": "env/mezzanine_frame.glb",
+      "tris": 220,
+      "bbox": [
+        1.0,
+        0.2,
+        1.0
+      ],
+      "materials": [
+        "M_metal_black"
+      ],
+      "animations": []
+    },
+    {
+      "file": "env/column_steel.glb",
+      "tris": 132,
+      "bbox": [
+        0.24,
+        3.1,
+        0.24
+      ],
+      "materials": [
+        "M_metal_black"
+      ],
+      "animations": []
+    },
+    {
+      "file": "env/ceiling_led_strip.glb",
+      "tris": 88,
+      "bbox": [
+        1.0,
+        0.046,
+        0.054
+      ],
+      "materials": [
+        "M_aluminum",
+        "M_led_warm"
+      ],
+      "animations": []
+    },
+    {
+      "file": "env/pendant_lamp.glb",
+      "tris": 384,
+      "bbox": [
+        0.486,
+        0.705,
+        0.474
+      ],
+      "materials": [
+        "M_copper",
+        "M_led_warm",
+        "M_metal_black"
+      ],
+      "animations": []
+    },
+    {
+      "file": "env/base_plinth.glb",
+      "tris": 44,
+      "bbox": [
+        1.0,
+        0.24,
+        0.6
+      ],
+      "materials": [
+        "M_concrete_dark"
+      ],
+      "animations": []
+    },
+    {
+      "file": "env/base_plinth_corner.glb",
+      "tris": 44,
+      "bbox": [
+        0.6,
+        0.24,
+        0.6
+      ],
+      "materials": [
+        "M_concrete_dark"
+      ],
+      "animations": []
+    },
+    {
+      "file": "env/sign_agent_office.glb",
+      "tris": 2424,
+      "bbox": [
+        3.0,
+        0.279,
+        0.035
+      ],
+      "materials": [
+        "M_metal_black"
+      ],
+      "animations": []
+    },
+    {
+      "file": "env/city_backdrop.glb",
+      "tris": 4400,
+      "bbox": [
+        20.704,
+        6.273,
+        7.902
+      ],
+      "materials": [
+        "M_concrete",
+        "M_glass_smoked",
+        "M_plaster"
+      ],
+      "animations": []
+    }
+  ]
+}

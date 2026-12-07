@@ -1,0 +1,344 @@
+{
+  "batch": "studio",
+  "items": [
+    {
+      "file": "studio/floor_wood_1x1.glb",
+      "tris": 88,
+      "bbox": [
+        1.0,
+        0.3,
+        1.0
+      ],
+      "materials": [
+        "M_concrete_dark",
+        "M_walnut_dark"
+      ],
+      "animations": [],
+      "pivot": "bottom_center"
+    },
+    {
+      "file": "studio/floor_wood_edge.glb",
+      "tris": 176,
+      "bbox": [
+        1.0,
+        0.3,
+        1.0
+      ],
+      "materials": [
+        "M_concrete_dark",
+        "M_led_edge",
+        "M_metal_black",
+        "M_walnut_dark"
+      ],
+      "animations": [],
+      "pivot": "bottom_center"
+    },
+    {
+      "file": "studio/wall_charcoal_1m.glb",
+      "tris": 44,
+      "bbox": [
+        1.0,
+        3.1,
+        0.15
+      ],
+      "materials": [
+        "M_wall_charcoal"
+      ],
+      "animations": [],
+      "pivot": "bottom_center"
+    },
+    {
+      "file": "studio/wall_slat_1m.glb",
+      "tris": 396,
+      "bbox": [
+        1.0,
+        3.1,
+        0.15
+      ],
+      "materials": [
+        "M_wall_charcoal",
+        "M_wood_slat"
+      ],
+      "animations": [],
+      "pivot": "bottom_center"
+    },
+    {
+      "file": "studio/wall_window_tall_1m.glb",
+      "tris": 272,
+      "bbox": [
+        1.0,
+        3.1,
+        0.15
+      ],
+      "materials": [
+        "M_glass_smoked",
+        "M_metal_black"
+      ],
+      "animations": [],
+      "pivot": "bottom_center"
+    },
+    {
+      "file": "studio/wall_logo_panel.glb",
+      "tris": 732,
+      "bbox": [
+        3.0,
+        3.1,
+        0.2
+      ],
+      "materials": [
+        "M_led_warm",
+        "M_paper",
+        "M_wall_charcoal",
+        "M_wood_slat"
+      ],
+      "animations": [],
+      "pivot": "bottom_center"
+    },
+    {
+      "file": "studio/bookshelf_tall.glb",
+      "tris": 2596,
+      "bbox": [
+        1.2,
+        2.4,
+        0.4
+      ],
+      "materials": [
+        "M_book_mix",
+        "M_led_warm",
+        "M_metal_black",
+        "M_paper",
+        "M_walnut",
+        "M_walnut_dark"
+      ],
+      "animations": [],
+      "pivot": "bottom_center"
+    },
+    {
+      "file": "studio/bookshelf_low.glb",
+      "tris": 1276,
+      "bbox": [
+        1.6,
+        0.9,
+        0.4
+      ],
+      "materials": [
+        "M_book_mix",
+        "M_led_warm",
+        "M_metal_black",
+        "M_paper",
+        "M_walnut",
+        "M_walnut_dark"
+      ],
+      "animations": [],
+      "pivot": "bottom_center"
+    },
+    {
+      "file": "studio/glass_board.glb",
+      "tris": 426,
+      "bbox": [
+        1.2,
+        1.9,
+        0.1
+      ],
+      "materials": [
+        "M_glass_board",
+        "M_glyph",
+        "M_metal_black"
+      ],
+      "animations": [],
+      "pivot": "bottom_center"
+    },
+    {
+      "file": "studio/desk_pod.glb",
+      "tris": 1144,
+      "bbox": [
+        1.8,
+        1.208,
+        0.8
+      ],
+      "materials": [
+        "M_copper",
+        "M_led_warm",
+        "M_metal_black",
+        "M_screen",
+        "M_wall_charcoal",
+        "M_walnut"
+      ],
+      "animations": [],
+      "pivot": "bottom_center",
+      "seat": [
+        0,
+        0,
+        0.55
+      ],
+      "worktopHeight": 0.75
+    },
+    {
+      "file": "studio/rug_large.glb",
+      "tris": 88,
+      "bbox": [
+        3.0,
+        0.02,
+        2.0
+      ],
+      "materials": [
+        "M_leather_tan",
+        "M_rug"
+      ],
+      "animations": [],
+      "pivot": "bottom_center"
+    },
+    {
+      "file": "studio/rug_round.glb",
+      "tris": 664,
+      "bbox": [
+        2.0,
+        0.02,
+        2.0
+      ],
+      "materials": [
+        "M_leather_tan",
+        "M_rug"
+      ],
+      "animations": [],
+      "pivot": "bottom_center"
+    },
+    {
+      "file": "studio/wall_sconce.glb",
+      "tris": 396,
+      "bbox": [
+        0.188,
+        0.238,
+        0.234
+      ],
+      "materials": [
+        "M_copper",
+        "M_led_warm",
+        "M_metal_black"
+      ],
+      "animations": [],
+      "pivot": "bottom_center"
+    },
+    {
+      "file": "studio/globe_lamp.glb",
+      "tris": 700,
+      "bbox": [
+        0.31,
+        1.4,
+        0.31
+      ],
+      "materials": [
+        "M_copper",
+        "M_led_warm",
+        "M_metal_black"
+      ],
+      "animations": [],
+      "pivot": "bottom_center"
+    },
+    {
+      "file": "studio/pendant_ring.glb",
+      "tris": 696,
+      "bbox": [
+        1.4,
+        0.589,
+        1.4
+      ],
+      "materials": [
+        "M_copper",
+        "M_led_warm",
+        "M_metal_black"
+      ],
+      "animations": [],
+      "pivot": "top_center"
+    },
+    {
+      "file": "studio/plant_hanging.glb",
+      "tris": 1860,
+      "bbox": [
+        0.772,
+        1.183,
+        0.774
+      ],
+      "materials": [
+        "M_copper",
+        "M_leaf",
+        "M_leaf_light",
+        "M_pot",
+        "M_soil"
+      ],
+      "animations": [],
+      "pivot": "bottom_center",
+      "hangPoint": [
+        0,
+        1.183,
+        0
+      ]
+    },
+    {
+      "file": "studio/plant_tall.glb",
+      "tris": 1008,
+      "bbox": [
+        0.753,
+        1.8,
+        0.85
+      ],
+      "materials": [
+        "M_leaf",
+        "M_leaf_light",
+        "M_pot",
+        "M_soil"
+      ],
+      "animations": [],
+      "pivot": "bottom_center"
+    },
+    {
+      "file": "studio/armchair.glb",
+      "tris": 1540,
+      "bbox": [
+        0.855,
+        0.849,
+        0.745
+      ],
+      "materials": [
+        "M_fabric_grey",
+        "M_leather_tan",
+        "M_rubber",
+        "M_walnut"
+      ],
+      "animations": [],
+      "pivot": "bottom_center"
+    },
+    {
+      "file": "studio/city_night.glb",
+      "tris": 4670,
+      "bbox": [
+        40.0,
+        18.0,
+        0.1
+      ],
+      "materials": [
+        "M_city_window",
+        "M_metal_black",
+        "M_rubber",
+        "M_wall_charcoal"
+      ],
+      "animations": [],
+      "pivot": "bottom_center"
+    },
+    {
+      "file": "studio/led_strip_1m.glb",
+      "tris": 88,
+      "bbox": [
+        1.0,
+        0.045,
+        0.048
+      ],
+      "materials": [
+        "M_led_edge",
+        "M_metal_black"
+      ],
+      "animations": [],
+      "pivot": "bottom_center"
+    }
+  ]
+}

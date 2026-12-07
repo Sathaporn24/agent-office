@@ -1,0 +1,338 @@
+{
+  "models": {
+    "low": {
+      "file": "office_baked_low.glb",
+      "bytes": 11485664,
+      "tris": 268216,
+      "textureBytes": 1342438
+    },
+    "high": {
+      "file": "office_baked.glb",
+      "bytes": 13341952,
+      "tris": 268216,
+      "textureBytes": 3198716
+    }
+  },
+  "atlases": [
+    {
+      "name": "BAKED_floor",
+      "group": "floor",
+      "high": [
+        4096,
+        2048
+      ],
+      "low": [
+        2048,
+        1024
+      ]
+    },
+    {
+      "name": "BAKED_walls",
+      "group": "walls",
+      "high": [
+        4096,
+        2048
+      ],
+      "low": [
+        2048,
+        1024
+      ]
+    },
+    {
+      "name": "BAKED_mezzanine",
+      "group": "mezzanine",
+      "high": [
+        2048,
+        2048
+      ],
+      "low": [
+        1024,
+        1024
+      ]
+    },
+    {
+      "name": "BAKED_desks",
+      "group": "desks",
+      "high": [
+        4096,
+        2048
+      ],
+      "low": [
+        2048,
+        1024
+      ]
+    },
+    {
+      "name": "BAKED_furniture",
+      "group": "furniture",
+      "high": [
+        4096,
+        2048
+      ],
+      "low": [
+        2048,
+        1024
+      ]
+    },
+    {
+      "name": "BAKED_recreation",
+      "group": "recreation",
+      "high": [
+        2048,
+        2048
+      ],
+      "low": [
+        1024,
+        1024
+      ]
+    },
+    {
+      "name": "BAKED_upper",
+      "group": "upper",
+      "high": [
+        2048,
+        2048
+      ],
+      "low": [
+        1024,
+        1024
+      ]
+    }
+  ],
+  "nodes": {
+    "SCREEN": [
+      {
+        "name": "SCREEN_lead-1_1",
+        "deskId": "lead-1"
+      },
+      {
+        "name": "SCREEN_lead-1_2",
+        "deskId": "lead-1"
+      },
+      {
+        "name": "SCREEN_lead-1_3",
+        "deskId": "lead-1"
+      },
+      {
+        "name": "SCREEN_lead-2_1",
+        "deskId": "lead-2"
+      },
+      {
+        "name": "SCREEN_codex-1_1",
+        "deskId": "codex-1"
+      },
+      {
+        "name": "SCREEN_agy-1_1",
+        "deskId": "agy-1"
+      },
+      {
+        "name": "SCREEN_agy-1_2",
+        "deskId": "agy-1"
+      },
+      {
+        "name": "SCREEN_res-1_1",
+        "deskId": "res-1"
+      },
+      {
+        "name": "SCREEN_res-2_1",
+        "deskId": "res-2"
+      },
+      {
+        "name": "SCREEN_qa-1_1",
+        "deskId": "qa-1"
+      },
+      {
+        "name": "SCREEN_qa-2_1",
+        "deskId": "qa-2"
+      },
+      {
+        "name": "SCREEN_dev-1_1",
+        "deskId": "dev-1"
+      },
+      {
+        "name": "SCREEN_dev-2_1",
+        "deskId": "dev-2"
+      },
+      {
+        "name": "SCREEN_dev-3_1",
+        "deskId": "dev-3"
+      },
+      {
+        "name": "SCREEN_dev-4_1",
+        "deskId": "dev-4"
+      },
+      {
+        "name": "SCREEN_dev-5_1",
+        "deskId": "dev-5"
+      },
+      {
+        "name": "SCREEN_dev-6_1",
+        "deskId": "dev-6"
+      },
+      {
+        "name": "SCREEN_lead-2_2",
+        "deskId": "lead-2"
+      },
+      {
+        "name": "SCREEN_codex-1_2",
+        "deskId": "codex-1"
+      },
+      {
+        "name": "SCREEN_agy-1_3",
+        "deskId": "agy-1"
+      },
+      {
+        "name": "SCREEN_res-1_2",
+        "deskId": "res-1"
+      },
+      {
+        "name": "SCREEN_res-2_2",
+        "deskId": "res-2"
+      },
+      {
+        "name": "SCREEN_qa-1_2",
+        "deskId": "qa-1"
+      },
+      {
+        "name": "SCREEN_qa-2_2",
+        "deskId": "qa-2"
+      },
+      {
+        "name": "SCREEN_dev-1_2",
+        "deskId": "dev-1"
+      },
+      {
+        "name": "SCREEN_dev-2_2",
+        "deskId": "dev-2"
+      },
+      {
+        "name": "SCREEN_dev-3_2",
+        "deskId": "dev-3"
+      },
+      {
+        "name": "SCREEN_dev-4_2",
+        "deskId": "dev-4"
+      },
+      {
+        "name": "SCREEN_dev-5_2",
+        "deskId": "dev-5"
+      },
+      {
+        "name": "SCREEN_dev-6_2",
+        "deskId": "dev-6"
+      }
+    ],
+    "GLASS": [
+      "GLASS_Back_bar_bottle_002_1",
+      "GLASS_Back_bar_bottle_006_1",
+      "GLASS_Back_bar_bottle_010_1",
+      "GLASS_Back_bar_glass_1",
+      "GLASS_Back_bar_glass_001_1",
+      "GLASS_Back_bar_glass_002_1",
+      "GLASS_Back_bar_glass_003_1",
+      "GLASS_Back_bar_glass_004_1",
+      "GLASS_Back_bar_glass_005_1",
+      "GLASS_glass_board_001_1",
+      "GLASS_glass_board_002_1",
+      "GLASS_glass_board_003_1",
+      "GLASS_railing_glass_1m_001_1",
+      "GLASS_railing_glass_1m_002_1",
+      "GLASS_railing_glass_1m_003_1",
+      "GLASS_railing_glass_1m_004_1",
+      "GLASS_railing_glass_1m_005_1",
+      "GLASS_railing_glass_1m_006_1",
+      "GLASS_railing_glass_1m_007_1",
+      "GLASS_railing_glass_1m_008_1",
+      "GLASS_railing_glass_1m_009_1",
+      "GLASS_railing_glass_1m_010_1",
+      "GLASS_stairs_wood_001_1",
+      "GLASS_wall_glass_1m_001_1",
+      "GLASS_wall_glass_1m_002_1",
+      "GLASS_wall_glass_1m_003_1",
+      "GLASS_wall_glass_1m_004_1",
+      "GLASS_wall_glass_1m_005_1",
+      "GLASS_wall_glass_1m_006_1",
+      "GLASS_wall_glass_1m_007_1",
+      "GLASS_wall_glass_1m_008_1",
+      "GLASS_wall_glass_1m_009_1",
+      "GLASS_wall_glass_1m_010_1"
+    ],
+    "LED": [
+      "LED_status_001_1",
+      "LED_status_002_1",
+      "LED_status_003_1"
+    ]
+  },
+  "comparison": {
+    "floor": {
+      "points": [
+        [
+          551,
+          728
+        ],
+        [
+          769,
+          606
+        ],
+        [
+          818,
+          749
+        ],
+        [
+          1150,
+          844
+        ],
+        [
+          1537,
+          914
+        ]
+      ],
+      "referenceRGB": [
+        181.10000610351562,
+        127.5,
+        97.69999694824219
+      ],
+      "bakedRGB": [
+        179.5,
+        126.19999694824219,
+        89.4000015258789
+      ]
+    },
+    "walls": {
+      "points": [
+        [
+          748,
+          91
+        ],
+        [
+          829,
+          155
+        ],
+        [
+          860,
+          326
+        ],
+        [
+          1353,
+          625
+        ],
+        [
+          1460,
+          686
+        ]
+      ],
+      "referenceRGB": [
+        67.0999984741211,
+        50.29999923706055,
+        46.099998474121094
+      ],
+      "bakedRGB": [
+        39.599998474121094,
+        30.200000762939453,
+        24.200000762939453
+      ]
+    }
+  },
+  "floorPass": "glossy",
+  "renderer": "Baked base-color atlases are display-referred sRGB. Respect KHR_materials_unlit and set Three.js material.toneMapped = false on BAKED_ materials."
+}
