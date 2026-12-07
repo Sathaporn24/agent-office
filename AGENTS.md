@@ -77,7 +77,7 @@ node bin/ao.js --help               # คำสั่งรายงานงา
 4. **โหมดอัตโนมัติ**: session ที่เปิดจากแอป Claude desktop เขียน log ลง `~/.claude/projects` ด้วย `cwd` ที่ถูกต้องหรือไม่
 5. **lead** ตอนรอ permission (APPROVE?) และตอนรอ subagent แสดงถูกหรือไม่
 6. **Codex**: เทียบกับ log จริงแล้วเฉพาะ `codex exec` และแอป desktop (`originator: "Codex Desktop"`) · CLI แบบ TUI ยังไม่เคยเห็น log จริง · ยังไม่รู้ว่าตอนรออนุมัติคำสั่งบันทึกอะไร (ตอนนี้จะขึ้น WORKING จนครบ 20 นาที)
-7. **ตัวติดตั้ง**: `install.ps1` ทดสอบครบ (ติดตั้ง/อัปเดตผ่าน `iex`/ถอน) แต่ยังไม่เคยดาวน์โหลดจาก GitHub จริง · `install.sh` ทดสอบใน Git Bash เท่านั้น ส่วน launchd / systemd / XDG ยังไม่ได้ลองบน macOS หรือ Linux จริง
+7. **ตัวติดตั้ง**: `install.ps1` ทดสอบครบ (ติดตั้ง/อัปเดตผ่าน `iex`/ถอน) รวมดาวน์โหลด zip จาก GitHub จริงแล้ว · `install.sh` ทดสอบใน Git Bash เท่านั้น ส่วน launchd / systemd / XDG ยังไม่ได้ลองบน macOS หรือ Linux จริง
 8. **Antigravity** ไม่บันทึกโฟลเดอร์งานไว้ใน `brain/<id>/.system_generated/logs/transcript.jsonl` จึงยังไม่อ่านตรง (เห็นเฉพาะงานที่ dispatch หรือรายงานผ่าน `ao`)
 
 วิธีตรวจ: เปิดแดชบอร์ดไว้ข้าง ๆ ขณะทำงานจริง หรือรัน `--diagnose` แล้วอ่าน `diagnose.json`

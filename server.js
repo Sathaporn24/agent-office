@@ -216,11 +216,14 @@ function describeTool(b) {
     : i.description || i.url || i.query || '';
   return clip(`${b.name}${target ? ' ' + target : ''}`, 80);
 }
+// The desktop app wraps pasted text in <pasted_content id="…">…</pasted_content>; what is inside is still the user's prompt.
+const PASTED = /<\/?pasted_content\b[^>]*>/g;
+const promptText = t => String(t || '').replace(PASTED, ' ').trim();
 function isHumanPrompt(e) {
   if (e.type !== 'user' || e.isMeta) return false;
   const c = e.message && e.message.content;
   if (Array.isArray(c) && c.some(x => x && x.type === 'tool_result')) return false;
-  const t = textOf(c).trim();
+  const t = promptText(textOf(c));
   return t && !t.startsWith('<') && !t.startsWith('Caveat:');
 }
 
@@ -313,7 +316,7 @@ function parseTranscript(file) {
       }
       if (e.isMeta) continue; // task notifications and reminders are not a turn of the conversation
       if (isHumanPrompt(e) || (!s.firstPrompt && typeof m.content === 'string')) {
-        const t = textOf(m.content);
+        const t = promptText(textOf(m.content));
         if (!s.firstPrompt) s.firstPrompt = t;
         if (!s.title) s.title = clip(t, 90);
         s.events.push({ t: ts, text: 'คุณสั่ง: ' + clip(t, 70) });
