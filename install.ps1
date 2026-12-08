@@ -109,6 +109,9 @@ if (-not $nodeOk) {
   }
 }
 Say "node $(& node --version)"
+# The sign-in shortcut and the desktop icon run without this session's PATH (fnm, nvm, shims or a PATH set only in a
+# PowerShell profile), so remember the real node.exe for them.
+$NodeExe = (& node -p 'process.execPath' | Select-Object -First 1)
 
 # 2. Get the app
 $tmp = Join-Path ([IO.Path]::GetTempPath()) ('agent-office-' + [guid]::NewGuid().ToString('N').Substring(0, 8))
@@ -138,6 +141,7 @@ try {
   Step "Installing to $App"
   Stop-AppServer
   New-Item -ItemType Directory -Path $AoHome -Force | Out-Null
+  if ($NodeExe -and (Test-Path $NodeExe)) { Set-Content (Join-Path $AoHome 'node.path') $NodeExe -Encoding Unicode; Say "node.exe: $NodeExe" }
   if (Test-Path $App) { Remove-Item $App -Recurse -Force }
   Move-Item $src $App
 } finally {

@@ -40,8 +40,13 @@ $port = 4317
 try { $p = (Get-Content $Config -Raw | ConvertFrom-Json).port; if ($p) { $port = [int]$p } } catch { }
 $url = "http://localhost:$port"
 
-$node = Get-Command node -ErrorAction SilentlyContinue
-if (-not $node) { Show-Error 'Node.js 18 or newer is required. Install it from https://nodejs.org (LTS), then click the icon again.' }
+# The icon runs without a PowerShell profile, so node may be off PATH here (fnm, nvm, shims): prefer the node.exe that
+# install.ps1 recorded, then PATH.
+$node = $null
+$nodePath = Join-Path $AoHome 'node.path'
+if (Test-Path $nodePath) { $node = (Get-Content $nodePath -ErrorAction SilentlyContinue | Select-Object -First 1) }
+if (-not $node -or -not (Test-Path $node)) { $node = (Get-Command node -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1).Source }
+if (-not $node) { Show-Error 'Node.js 18 or newer is required. Install it from https://nodejs.org (LTS), then run the install command again.' }
 
 $listener = Get-NetTCPConnection -LocalPort $port -State Listen -ErrorAction SilentlyContinue | Select-Object -First 1
 if ($listener) {
@@ -64,10 +69,10 @@ if ($listener) {
 
 if (-not $listener) {
   # The full path of server.js stays in the command line so install.ps1 and this script can tell which copy is running.
-  Start-Process $node.Source -ArgumentList ('"' + $ServerJs + '"') -WorkingDirectory $Dir -WindowStyle Hidden
+  Start-Process $node -ArgumentList ('"' + $ServerJs + '"') -WorkingDirectory $Dir -WindowStyle Hidden
   $deadline = (Get-Date).AddSeconds(15)
   while (-not (Get-NetTCPConnection -LocalPort $port -State Listen -ErrorAction SilentlyContinue)) {
-    if ((Get-Date) -gt $deadline) { Show-Error "The server did not start on $url. Run this to see the error:`n`nnode ""$ServerJs""" }
+    if ((Get-Date) -gt $deadline) { Show-Error "The server did not start on $url. Run this to see the error:`n`n""$node"" ""$ServerJs""" }
     Start-Sleep -Milliseconds 300
   }
 }
