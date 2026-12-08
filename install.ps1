@@ -7,7 +7,8 @@
     & ([scriptblock]::Create((irm https://raw.githubusercontent.com/Sathaporn24/agent-office/main/install.ps1))) -Uninstall
 
   What it does: checks Node.js 18+, puts the app in %USERPROFILE%\.agent-office\app, adds the `ao` command to your PATH,
-  starts the server hidden at sign-in (Startup folder shortcut), starts it now and opens http://localhost:4317.
+  starts the server hidden at sign-in (Startup folder shortcut), puts an "Agent Office" icon on the desktop (open.ps1:
+  starts the server if needed and opens the office in its own window), starts it now and opens http://localhost:4317.
   Your data stays on this machine: the server listens on 127.0.0.1 only and only reads local logs.
 
   Options when run as a file or scriptblock (or set the AO_* environment variable before `irm | iex`):
@@ -15,6 +16,7 @@
     -NoAutostart          do not start with Windows                        (AO_NO_AUTOSTART=1)
     -NoPath               do not add `ao` to PATH                          (AO_NO_PATH=1)
     -NoOpen               do not open the browser                          (AO_NO_OPEN=1)
+    -NoDesktop            do not put an icon on the desktop                (AO_NO_DESKTOP=1)
     -Uninstall            stop the server and remove the app (keeps ~\.agent-office\runs and config.json)
 #>
 param(
@@ -22,6 +24,7 @@ param(
   [switch]$NoAutostart = ($env:AO_NO_AUTOSTART -eq '1'),
   [switch]$NoPath = ($env:AO_NO_PATH -eq '1'),
   [switch]$NoOpen = ($env:AO_NO_OPEN -eq '1'),
+  [switch]$NoDesktop = ($env:AO_NO_DESKTOP -eq '1'),
   [switch]$Uninstall
 )
 $ErrorActionPreference = 'Stop'
@@ -31,6 +34,7 @@ $AoHome = if ($env:AGENT_OFFICE_HOME) { $env:AGENT_OFFICE_HOME } else { Join-Pat
 $App = Join-Path $AoHome 'app'
 $Bin = Join-Path $App 'bin'
 $Lnk = Join-Path ([Environment]::GetFolderPath('Startup')) 'Agent Office server.lnk'
+$DesktopLnk = Join-Path ([Environment]::GetFolderPath('Desktop')) 'Agent Office.lnk'
 
 function Say($msg) { Write-Host "  $msg" }
 function Step($msg) { Write-Host "> $msg" -ForegroundColor Cyan }
@@ -68,6 +72,10 @@ if ($Uninstall) {
   # The same shortcut name is used by autostart-on.cmd in a git clone; only remove it when it starts this install.
   if ((Test-Path $Lnk) -and ((New-Object -ComObject WScript.Shell).CreateShortcut($Lnk).Arguments -like "*$App*")) {
     Remove-Item $Lnk -Force; Say 'removed the sign-in shortcut'
+  }
+  # A git clone can point the same desktop icon at itself (open.ps1 -Shortcut); leave that one alone.
+  if ((Test-Path $DesktopLnk) -and ((New-Object -ComObject WScript.Shell).CreateShortcut($DesktopLnk).Arguments -like "*$App*")) {
+    Remove-Item $DesktopLnk -Force; Say 'removed the desktop icon'
   }
   Set-UserPath $false
   if (Test-Path $App) { Remove-Item $App -Recurse -Force; Say "removed $App" }
@@ -151,7 +159,11 @@ if (-not $NoAutostart) {
   Say 'the server will start by itself when you sign in to Windows'
 }
 
-# 6. Start now and open
+# 6. Desktop icon
+# A separate process with Bypass, because the default policy on Windows refuses to run .ps1 files in this session.
+if (-not $NoDesktop) { powershell -NoProfile -ExecutionPolicy Bypass -File (Join-Path $App 'open.ps1') -Shortcut }
+
+# 7. Start now and open
 $port = Get-Port
 if (Test-Port $port) {
   Say "port $port is already in use (another Agent Office running from a clone?). Stop it or set ""port"" in $AoHome\config.json"
@@ -165,6 +177,6 @@ if (Test-Port $port) { Step "Agent Office is running: $url" } else { Say "the se
 if (-not $NoOpen) { Start-Process $url }
 Write-Host ''
 Say 'Tips'
-Say ' - Install it as an app: in Chrome or Edge click the install icon in the address bar.'
+Say ' - Open it any time with the Agent Office icon on your desktop (starts the server if needed).'
 Say ' - Claude Code and Codex show up by themselves. Any other agent tool:  ao run -- <command>'
 Say ' - Update: run the same install command again.'

@@ -29,6 +29,7 @@ node bin/ao.js --help               # คำสั่งรายงานงา
 | `dashboard.html` | UI ทั้งหมด (HTML, CSS, JS และ canvas pixel office) poll `api/state` ทุก 2.5 วิ และ `api/projects` ทุก 10 วิ · ถ้าเรียก API ไม่ได้จะสลับเป็น DEMO ที่ใช้ข้อมูลจำลอง (ใช้เป็น artifact preview บน claude.ai ได้ด้วย) |
 | `assets/` | GLB และ texture ของฉาก 3D (ผลิตด้วย Blender Python) เสิร์ฟผ่าน `GET /assets/*` |
 | `start.cmd` | เปิดเบราว์เซอร์แล้วรัน server · ถ้าพอร์ตถูกใช้อยู่จะบอกว่ารันอยู่แล้วและจบ |
+| `open.ps1` | สิ่งที่ไอคอน Agent Office บนเดสก์ท็อปรัน: เปิด server จากโฟลเดอร์ของตัวเองถ้ายังไม่รัน รีสตาร์ตถ้า `server.js`/`config.json` ใหม่กว่าตอน server เริ่ม หรือพอร์ตเป็นของ Agent Office ชุดอื่น แล้วเปิด Edge/Chrome `--app` · `-Shortcut` สร้างไอคอนบนเดสก์ท็อปที่ชี้มาที่ไฟล์นี้ (ตัวติดตั้งเรียกให้ · ใน clone รันเองครั้งเดียว) · error แสดงเป็น message box เพราะรันแบบซ่อนหน้าต่าง |
 | `start-silent.vbs`, `autostart-on.cmd`, `autostart-off.cmd` | รัน server แบบไม่มีหน้าต่าง · เปิด/ปิดการรันเองตอนเข้า Windows (shortcut ใน Startup ของผู้ใช้) |
 | `assets/app/` | PWA: `manifest.json` + ไอคอน · ติดตั้งจาก Chrome/Edge ได้ (ไอคอนติดตั้งในแถบที่อยู่) ไม่มี service worker เพื่อไม่ให้ cache หน้าเก่า |
 | `assets/vendor/npm/`, `tools/vendor.js` | สำเนา Three.js r170 + addons ที่ใช้ และฟอนต์ fontsource (โครงเดียวกับ path บน CDN) · สคริปต์คัดลอกตาม import และ `url()` ที่อ้างถึงต่อกัน |
@@ -62,7 +63,7 @@ node bin/ao.js --help               # คำสั่งรายงานงา
 - listen เฉพาะ `127.0.0.1` ข้อมูลใน transcript เป็นข้อมูลส่วนตัว ห้ามส่งออกนอกเครื่อง · `ao` ห้ามเก็บค่าหลัง flag ที่ชื่อมี key/token/secret/pass/auth
 - ข้อความจาก log ทุกจุดต้องผ่าน `esc()` ก่อนใส่ลง HTML
 - parse ไฟล์ซ้ำเฉพาะเมื่อ mtime หรือขนาดเปลี่ยน (ผ่าน `cached()`) เพราะ poll ถี่
-- ตัวติดตั้งหยุดได้เฉพาะ server ที่รันจาก `~/.agent-office/app` (`start-silent.vbs` ส่ง path เต็มของ `server.js` ให้หาเจอ) และลบ shortcut ใน Startup เฉพาะเมื่อชี้มาที่ install นั้น เพราะ `autostart-on.cmd` ของ git clone ใช้ชื่อ shortcut เดียวกัน · ข้อความในตัวติดตั้งเป็นภาษาอังกฤษ ASCII เพราะ PowerShell 5.1 อ่านไฟล์ UTF-8 ที่ไม่มี BOM เพี้ยน
+- ตัวติดตั้งหยุดได้เฉพาะ server ที่รันจาก `~/.agent-office/app` (`start-silent.vbs` ส่ง path เต็มของ `server.js` ให้หาเจอ) และลบ shortcut ใน Startup และไอคอนบนเดสก์ท็อปเฉพาะเมื่อชี้มาที่ install นั้น เพราะ `autostart-on.cmd` และ `open.ps1 -Shortcut` ของ git clone ใช้ชื่อ shortcut เดียวกัน · ข้อความในตัวติดตั้งเป็นภาษาอังกฤษ ASCII เพราะ PowerShell 5.1 อ่านไฟล์ UTF-8 ที่ไม่มี BOM เพี้ยน
 - UI เป็นภาษาไทย · ป้ายสถานะใช้ตัวอักษรอังกฤษ เพราะฟอนต์ pixel (Press Start 2P) ไม่มีตัวไทย · ฟอนต์มาจาก fontsource (สำเนาใน `assets/vendor/npm/@fontsource`)
 - คอมเมนต์อธิบายเฉพาะ "ทำไม" ห้ามใส่ ticket ID, วันที่ หรือประวัติงาน · ห้ามเก็บโค้ดเก่าไว้ในคอมเมนต์
 - รายงานผลเป็นภาษาไทย 3 ส่วน: สิ่งที่แก้ / ผลการตรวจ (คำสั่งที่รันจริง) / ข้อจำกัด

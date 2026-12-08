@@ -23,9 +23,10 @@ curl -fsSL https://raw.githubusercontent.com/Sathaporn24/agent-office/main/insta
 1. วางแอปไว้ที่ `~/.agent-office/app`
 2. เพิ่มคำสั่ง `ao` (Windows: เพิ่มใน PATH · macOS/Linux: `~/.local/bin/ao`)
 3. ตั้งให้ server รันเองตอนเข้าเครื่อง (Windows: Startup · macOS: launchd · Linux: systemd --user)
-4. เปิด http://localhost:4317
+4. Windows: วางไอคอน **Agent Office** บนเดสก์ท็อป กดแล้วจะเปิด server ให้ถ้ายังไม่รัน และเปิดออฟฟิศเป็นหน้าต่างแยก (Edge/Chrome `--app`)
+5. เปิด http://localhost:4317
 
-จากนั้นกดปุ่มติดตั้งแอปที่แถบที่อยู่ของ Chrome/Edge เพื่อเปิดเป็นหน้าต่างแยกได้ (PWA)
+ถ้าไม่ใช้ไอคอน กดปุ่มติดตั้งแอปที่แถบที่อยู่ของ Chrome/Edge เพื่อเปิดเป็นหน้าต่างแยกก็ได้ (PWA)
 
 - **อัปเดต**: รันคำสั่งติดตั้งเดิมอีกครั้ง
 - **ถอนการติดตั้ง**:
@@ -34,6 +35,14 @@ curl -fsSL https://raw.githubusercontent.com/Sathaporn24/agent-office/main/insta
   - ถอนแล้วยังเก็บ `~/.agent-office/runs` กับ `config.json` ไว้ ถ้าไม่ใช้แล้วลบเองได้
 
 รันจาก git clone ก็ได้: `node server.js` หรือดับเบิลคลิก `start.cmd` (ไม่ต้องติดตั้งแพ็กเกจเพิ่ม ใช้ออฟไลน์ได้ เพราะ Three.js และฟอนต์อยู่ใน `assets/vendor/` แล้ว)
+
+ไอคอนสำหรับคนที่แก้โค้ดใน clone (Windows): รันครั้งเดียว แล้วไอคอน Agent Office บนเดสก์ท็อปจะชี้มาที่ clone แทน
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\open.ps1 -Shortcut
+```
+
+ทุกครั้งที่กดไอคอน ถ้า `server.js` หรือ `config.json` ถูกแก้หลัง server เริ่มรัน หรือพอร์ตนั้นมี Agent Office ชุดอื่นรันอยู่ (เช่นตัวที่ติดตั้งไว้) จะรีสตาร์ตเป็นโค้ดของ clone ให้เอง ส่วน `dashboard.html` และ `assets/` แค่รีเฟรชหน้าต่างก็เห็นของใหม่
 
 ## ใครโผล่ในออฟฟิศบ้าง
 
