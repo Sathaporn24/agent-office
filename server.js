@@ -213,9 +213,90 @@ function describeTool(b) {
   const target = i.file_path ? path.basename(String(i.file_path).replace(/\\/g, '/'))
     : i.command ? String(i.command).split('\n')[0]
     : i.pattern ? `"${i.pattern}"`
-    : i.description || i.url || i.query || '';
+    : i.skill || i.description || i.url || i.query || '';
   return clip(`${b.name}${target ? ' ' + target : ''}`, 80);
 }
+
+// What a busy agent is doing, as a short Thai phrase for the bubble over its head. Works on the "Name target" text that
+// describeTool / codexToolText produce, so Claude Code, subagents, Codex and dispatch runs all read the same way.
+// mood "think" (reading, searching, planning) draws a thought cloud; "say" (changing, running, handing out work) a speech bubble.
+const BUG_RE = /bug|บั๊ก|บัค|error|exception|crash|fail|fix|พัง|ไม่ทำงาน|ใช้ไม่ได้|ไม่ขึ้น|ผิดพลาด|ค้าง|ติดอะไร|หาสาเหตุ/i;
+const act = (mood, text, target = '') => ({ mood, text, target: clip(String(target || '').replace(/^"|"$/g, ''), 40) });
+function bashActivity(cmd) {
+  const c = String(cmd).replace(/\brtk\s+/g, '');
+  const first = c.replace(/^\s*(?:cd\s+("[^"]+"|'[^']+'|\S+)\s*(?:&&|;)\s*)+/, '');
+  if (/\bcodex(?:\.exe|\.cmd)?\s+(?:exec|e|review)\b/.test(c)) return act('say', 'กำลังแจกงานให้ Codex');
+  if (/\bagy(?:\.exe|\.cmd)?\s/.test(c)) return act('say', 'กำลังแจกงานให้ agy');
+  if (/\bclaude(?:\.exe|\.cmd)?\s+(?:[^|;&]*\s)?(?:-p|--print)\b/.test(c)) return act('say', 'กำลังแจกงานให้ claude -p');
+  if (/\bgit\s+(?:commit|push|tag)\b/.test(c)) return act('say', 'กำลัง commit / push');
+  if (/\bgit\s+(?:diff|log|status|show|blame|fetch)\b/.test(c)) return act('think', 'กำลังดูประวัติ git');
+  if (/\bgit\s+(?:merge|rebase|reset|checkout|switch|pull|stash|branch)\b/.test(c)) return act('say', 'กำลังจัดการ branch');
+  if (/^(?:grep|rg|find|ls|cat|head|tail|sed\s+-n|wc|type|dir|Get-Content|Get-ChildItem|Select-String)\b/i.test(first)) return act('think', 'กำลังอ่านไฟล์');
+  if (/\b(?:test|tests|jest|vitest|pytest|playwright|rspec|phpunit|mocha)\b/.test(c)) return act('say', 'กำลังรันเทสต์');
+  if (/\b(?:build|tsc|lint|eslint|prettier|typecheck|clippy)\b|--check\b|\bcargo\s+check\b/.test(c)) return act('say', 'กำลังตรวจ build');
+  if (/\b(?:npm|pnpm|yarn|bun|pip|composer)\s+(?:i|install|add)\b|\bwinget\s+install\b/.test(c)) return act('say', 'กำลังติดตั้งแพ็กเกจ');
+  if (/\b(?:npm|pnpm|yarn|bun)\s+(?:run\s+)?(?:dev|start|serve)\b/.test(c)) return act('say', 'กำลังเปิด server');
+  if (/\bgh\s+(?:pr|issue|run|repo)\b/.test(c)) return act('think', 'กำลังดูงานบน GitHub');
+  if (/\b(?:curl|wget|Invoke-WebRequest|Invoke-RestMethod|irm)\b/i.test(c)) return act('think', 'กำลังเรียกข้อมูลจากเว็บ');
+  if (/\b(?:mkdir|cp|mv|rm|Copy-Item|Move-Item|Remove-Item|New-Item)\b/.test(c)) return act('say', 'กำลังจัดไฟล์');
+  return act('say', 'กำลังรันคำสั่ง');
+}
+const SKILL_ACTS = [
+  [/ticket-fix|debug|bug/i, 'think', 'กำลังไล่หาบั๊ก'], [/qa|review|audit|security/i, 'think', 'กำลังตรวจงาน'],
+  [/commit/i, 'say', 'กำลังเขียนข้อความ commit'], [/plan|orchestrat|design|requirement|proposal/i, 'think', 'กำลังวางแผนงาน'],
+  [/test/i, 'say', 'กำลังเขียนเทสต์'], [/manual|doc|handoff/i, 'say', 'กำลังทำเอกสาร'],
+];
+function activityOf(text, bug) {
+  const m = String(text || '').match(/^(\S+)\s*([\s\S]*)$/);
+  if (!m) return null;
+  const [, name, rest] = m;
+  if (name === 'Agent' || name === 'Task') {
+    const d = rest.match(/→\s*(\S+?)(?::\s+([\s\S]*))?$/);
+    return act('say', `กำลังแจกงานให้ ${d ? d[1].trim().replace(/^[\w-]+:/, '') : 'ลูกทีม'}`, d && d[2]);
+  }
+  if (/^(Read|NotebookRead|Glob|LS|ToolSearch)$/.test(name)) return act('think', bug ? 'กำลังหาสาเหตุ' : 'กำลังอ่านโค้ด', rest);
+  if (name === 'Grep') return act('think', bug ? 'กำลังหาสาเหตุ' : 'กำลังค้นในโค้ด', rest);
+  if (/^(Edit|MultiEdit|NotebookEdit|apply_patch)$/.test(name)) return act('say', bug ? 'กำลังแก้บั๊ก' : 'กำลังแก้โค้ด', rest);
+  if (name === 'Write') return act('say', 'กำลังเขียนไฟล์', rest);
+  if (name === 'Bash' || name === 'PowerShell') return bashActivity(rest);
+  if (/^(WebSearch|WebFetch)$/.test(name)) return act('think', 'กำลังค้นข้อมูลบนเว็บ', rest);
+  if (/^(TodoWrite|TaskCreate|TaskUpdate|TaskList|EnterPlanMode|ExitPlanMode|update_plan|mcp__ccd_turn__update_plan)$/.test(name)) return act('think', 'กำลังวางแผนงาน');
+  if (name === 'AskUserQuestion') return act('say', 'มีคำถามถึงคุณ');
+  if (name === 'Skill') {
+    const hit = SKILL_ACTS.find(([re]) => re.test(rest));
+    return hit ? act(hit[1], hit[2]) : act('think', 'กำลังเปิดคู่มือสกิล', rest.replace(/^[\w-]+:/, ''));
+  }
+  if (/^(KillShell|KillBash|TaskStop)$/.test(name)) return act('say', 'กำลังหยุดงานที่ค้าง');
+  if (/^(BashOutput|TaskOutput|Monitor)$/.test(name)) return act('think', 'กำลังเช็กงานเบื้องหลัง');
+  if (/^mcp__(Claude_Browser|claude-in-chrome)__/.test(name)) return act('say', 'กำลังลองในเบราว์เซอร์');
+  if (name === 'mcp__ccd_turn__wrap_up') return act('say', 'กำลังสรุปงาน');
+  if (/^mcp__claude-artifacts__/.test(name)) return act('say', 'กำลังทำหน้าเว็บ artifact');
+  if (/^mcp__/.test(name)) return act('say', 'กำลังใช้ ' + name.split('__').pop().replace(/_/g, ' '));
+  return act('say', 'กำลังทำงาน', name);
+}
+// The step an agent marked in progress in its own task list (desktop app update_plan, TodoWrite, TaskCreate/TaskUpdate).
+function trackPlan(s, b, ts) {
+  const i = b.input || {};
+  const set = list => { s.plan = list; s.planAt = ts; };
+  if (b.name === 'mcp__ccd_turn__update_plan') {
+    const plan = (s.plan || []).map(x => ({ ...x }));
+    if (Array.isArray(i.items)) return set(i.items.map(x => ({ text: String(x.content || ''), status: x.status })));
+    const cur = plan.findIndex(x => x.status === 'in_progress');
+    if (i.advance && cur >= 0) { plan[cur].status = 'completed'; const nx = plan.findIndex((x, k) => k > cur && x.status === 'pending'); if (nx >= 0) plan[nx].status = 'in_progress'; }
+    for (const n of i.done || []) if (plan[n - 1]) plan[n - 1].status = 'completed';
+    if (i.start && plan[i.start - 1]) { plan.forEach(x => { if (x.status === 'in_progress') x.status = 'pending'; }); plan[i.start - 1].status = 'in_progress'; }
+    return set(plan);
+  }
+  // wrap_up checks off the whole list in the desktop app.
+  if (b.name === 'mcp__ccd_turn__wrap_up') return set((s.plan || []).map(x => ({ ...x, status: 'completed' })));
+  if (b.name === 'TodoWrite' && Array.isArray(i.todos)) return set(i.todos.map(t => ({ text: String(t.activeForm || t.content || ''), status: t.status })));
+  // TaskCreate ids are handed out in order (#1, #2, …) within a session.
+  if (b.name === 'TaskCreate') return set([...(s.plan || []), { id: String((s.plan || []).length + 1), text: String(i.activeForm || i.subject || ''), status: 'pending' }]);
+  if (b.name === 'TaskUpdate') {
+    return set((s.plan || []).map(x => x.id === String(i.taskId) ? { ...x, status: i.status || x.status, text: String(i.activeForm || i.subject || x.text) } : x));
+  }
+}
+const currentStep = plan => { const x = (plan || []).find(p => p.status === 'in_progress'); return x ? clip(x.text, 70) : ''; };
 // The desktop app wraps pasted text in <pasted_content id="…">…</pasted_content>; what is inside is still the user's prompt.
 const PASTED = /<\/?pasted_content\b[^>]*>/g;
 const promptText = t => String(t || '').replace(PASTED, ' ').trim();
@@ -281,6 +362,7 @@ function parseTranscript(file) {
   const s = {
     file, sidechain: /[\\/]subagents[\\/]/.test(file), cwd: '', branch: '', title: '', summary: '', firstPrompt: '',
     model: '', lastActivity: 0, lastTool: '', lastKind: '', messages: 0, sessionId: path.basename(file, '.jsonl'),
+    lastPrompt: '', promptAt: 0, activity: null, plan: [], planAt: 0, step: '',
     tokens: emptyTokens(), tokensToday: 0, cost: 0, costToday: 0, events: [], delegations: [], shells: [], ended: false,
   };
   const usageById = new Map(), openCalls = new Map(), openShells = new Map();
@@ -319,6 +401,7 @@ function parseTranscript(file) {
         const t = promptText(textOf(m.content));
         if (!s.firstPrompt) s.firstPrompt = t;
         if (!s.title) s.title = clip(t, 90);
+        s.lastPrompt = t; s.promptAt = ts; s.activity = act('think', 'กำลังอ่านคำสั่ง');
         s.events.push({ t: ts, text: 'คุณสั่ง: ' + clip(t, 70) });
         s.lastKind = 'prompt';
       } else s.lastKind = 'tool_result';
@@ -333,6 +416,8 @@ function parseTranscript(file) {
     const tools = (Array.isArray(m.content) ? m.content : []).filter(b => b && b.type === 'tool_use');
     for (const b of tools) {
       s.lastTool = describeTool(b);
+      s.activity = activityOf(s.lastTool, BUG_RE.test(s.lastPrompt || s.firstPrompt));
+      trackPlan(s, b, ts);
       s.events.push({ t: ts, text: s.lastTool });
       if (b.name === 'Bash' && b.input && b.input.run_in_background) {
         const sh = { toolUseId: b.id, command: String(b.input.command || ''), description: b.input.description || '',
@@ -355,6 +440,8 @@ function parseTranscript(file) {
     if (!tools.length && m.stop_reason === 'end_turn') s.events.push({ t: ts, text: 'ตอบเสร็จ · รอคุณ' });
   }
   s.ended = s.lastKind === 'text';
+  // A list left over from an earlier request does not describe the current one.
+  s.step = s.planAt >= s.promptAt ? currentStep(s.plan) : '';
   if (sidechainLines && !mainLines) s.sidechain = true;
   const today = startOfToday();
   for (const { ts, model, u } of usageById.values()) {
@@ -590,6 +677,7 @@ function codexToolText(p) {
 function parseCodexSession(file, size) {
   const s = { file, id: '', cwd: '', originator: '', source: '', exec: false, branch: '', model: '', effort: '', title: '',
     started: 0, lastActivity: 0, turnOpen: false, pendingCall: false, aborted: false, lastTool: '', lastMessage: '', error: '',
+    activity: null, step: '',
     tokens: emptyTokens(), tokensBeforeToday: 0, rateLimits: null, events: [], importedTurns: 0, ownTurns: 0 };
   const today = startOfToday();
   const whole = size <= CODEX_HEAD + CODEX_TAIL;
@@ -619,7 +707,7 @@ function parseCodexSession(file, size) {
         else if (p.type === 'user_message') {
           const t = String(p.message || '').split('\n').map(l => l.replace(/^#+\s*/, '').trim()).find(l => l && !l.startsWith('[') && !l.startsWith('<')) || '';
           if (t && !s.title) s.title = clip(t, 90);
-          if (t) s.events.push({ t: ts, text: 'คุณสั่ง: ' + clip(t, 70) });
+          if (t) { s.events.push({ t: ts, text: 'คุณสั่ง: ' + clip(t, 70) }); s.step = ''; s.activity = act('think', 'กำลังอ่านคำสั่ง'); }
         } else if (p.type === 'agent_message' && p.message) s.events.push({ t: ts, text: '“' + clip(p.message, 90) + '”' });
         else if (p.type === 'token_count' && p.info && p.info.total_token_usage) {
           const u = p.info.total_token_usage, cachedIn = u.cached_input_tokens || 0;
@@ -639,7 +727,13 @@ function parseCodexSession(file, size) {
         if (/(^|_)call$/.test(p.type || '')) {
           items++; s.pendingCall = true;
           // `wait` only polls a command that is still running, so keep showing that command
-          if (p.name !== 'wait') { s.lastTool = codexToolText(p); s.events.push({ t: ts, text: s.lastTool }); }
+          if (p.name !== 'wait') {
+            s.lastTool = codexToolText(p); s.activity = activityOf(s.lastTool, BUG_RE.test(s.title));
+            s.events.push({ t: ts, text: s.lastTool });
+          }
+          if (p.name === 'update_plan') {
+            try { s.step = currentStep((JSON.parse(p.arguments || '{}').plan || []).map(x => ({ text: x.step, status: x.status }))); } catch { /* partial line */ }
+          }
         } else if (/_output$/.test(p.type || '')) { items++; s.pendingCall = false; }
       }
     }
@@ -802,14 +896,16 @@ function collect(ctx) {
     if (waitingOn && status !== 'working') { status = 'waiting'; label = `WAIT ×${waitingOn}`; }
     people.push({ id: 'lead:' + s.sessionId, kind: 'lead', name: 'หัวหน้างาน', title: s.title, branch: s.branch, model: s.model,
       status, label, waitingOn, lastTool: s.lastTool, lastActivity: s.lastActivity, tokens: s.tokens, tokensToday: s.tokensToday,
-      cost: s.cost, costToday: s.costToday, resume: s.sessionId, tool: 'Claude Code' });
+      cost: s.cost, costToday: s.costToday, resume: s.sessionId, tool: 'Claude Code',
+      doing: status === 'working' ? s.activity : null, step: s.step });
     events.push(...s.events.map(e => ({ ...e, who: 'lead:' + s.sessionId })));
   }
   for (const s of codex.filter(x => !x.exec)) {
     const id = 'lead:cx:' + s.id, [status, label] = codexLeadStatus(s, now);
     people.push({ id, kind: 'lead', name: 'หัวหน้างาน', title: s.title || 'Codex session', branch: s.branch, model: s.model, effort: s.effort,
       status, label, waitingOn: 0, lastTool: status === 'working' ? s.lastTool : '', lastActivity: s.lastActivity, tokens: s.tokens,
-      tokensToday: s.tokensToday, cost: 0, costToday: 0, resume: s.id, tool: 'Codex', app: s.originator });
+      tokensToday: s.tokensToday, cost: 0, costToday: 0, resume: s.id, tool: 'Codex', app: s.originator,
+      doing: status === 'working' ? s.activity : null, step: s.step });
     events.push(...s.events.map(e => ({ ...e, who: id })));
   }
   for (const r of reports.filter(x => x.role === 'lead')) {
@@ -818,7 +914,8 @@ function collect(ctx) {
       : ['LIMIT', 'FAILED', 'DENIED'].includes(r.label) ? ['blocked', r.label] : ['idle', 'IDLE'];
     people.push({ id, kind: 'lead', name: 'หัวหน้างาน', title: r.title || r.tool, model: r.model, effort: r.effort, status, label, waitingOn: 0,
       lastTool: status === 'working' ? r.note : '', lastActivity: r.lastActivity, tokens: r.tokens,
-      tokensToday: r.lastActivity >= today ? sumTokens(r.tokens) : 0, cost: 0, costToday: 0, resume: r.resume, tool: r.tool });
+      tokensToday: r.lastActivity >= today ? sumTokens(r.tokens) : 0, cost: 0, costToday: 0, resume: r.resume, tool: r.tool,
+      doing: status === 'working' && r.note ? act('say', clip(r.note, 40)) : null, step: '' });
     events.push(...r.events.map(e => ({ ...e, who: id })));
   }
   if (!people.some(p => p.kind === 'lead')) people.push({ id: 'lead', kind: 'lead', name: 'หัวหน้างาน', title: 'ไม่มี session ของหัวหน้างานใน 24 ชม.',
@@ -856,12 +953,14 @@ function collect(ctx) {
     people.push({ id: 'sa:' + r.name, kind: 'subagent', scope: r.scope, name: r.name, title: r.name, model: (t && t.model) || r.model, declaredModel: r.model,
       effort: r.effort, readOnly: r.readOnly, tools: r.tools, description: r.description, file: r.file, status, label,
       task: last ? last.description : '', lastTool: open.length ? ((t && t.lastTool) || last.description) : '',
+      doing: open.length ? (t && t.activity) || act('think', 'กำลังอ่านงานที่ได้รับ') : null, step: open.length ? (t && t.step) || '' : '',
       lastActivity: last ? (last.end || (t && t.lastActivity) || last.start) : 0, calls: mine.length, ...subStats(mine), tool: 'Subagent' });
   }
   for (const d of delegations.filter(d => d.open && !idFor(d.type))) {
     const t = d.transcript;
     people.push({ id: 'adhoc:' + d.toolUseId, kind: 'adhoc', name: d.type, title: d.type, model: t && t.model, status: 'working', label: 'WORKING',
       task: d.description, lastTool: (t && t.lastTool) || d.description, lastActivity: (t && t.lastActivity) || d.start,
+      doing: (t && t.activity) || act('think', 'กำลังอ่านงานที่ได้รับ'), step: (t && t.step) || '',
       ...subStats([d]), tool: 'Subagent (built-in)' });
   }
 
@@ -883,6 +982,8 @@ function collect(ctx) {
     people.push({ id: 'ext:' + tool, kind: 'external', name: tool, title: tool === 'agy' ? 'agy (Antigravity)' : tool, tool, status, label,
       models: laneModels(tool), usedModels, quests: mine.map(q => q.id), focus: top ? top.task : '',
       lastTool: top && top.status === 'working' ? top.lastTool : '', retryAt: top && top.retryAt,
+      doing: top && top.status === 'working' ? activityOf(top.lastTool, BUG_RE.test(top.title)) || act('say', 'กำลังทำงาน') : null,
+      step: top && top.status === 'working' ? top.title : '',
       lastActivity: mine.reduce((m, q) => Math.max(m, q.lastActivity), 0), tokens, tokensToday: todayTok, cost: 0, costToday: 0,
       quota: tool === 'Codex' ? codexQuota(now) : null });
   }
