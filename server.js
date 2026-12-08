@@ -362,7 +362,7 @@ function parseTranscript(file) {
   const s = {
     file, sidechain: /[\\/]subagents[\\/]/.test(file), cwd: '', branch: '', title: '', summary: '', firstPrompt: '',
     model: '', lastActivity: 0, lastTool: '', lastKind: '', messages: 0, sessionId: path.basename(file, '.jsonl'),
-    lastPrompt: '', promptAt: 0, activity: null, plan: [], planAt: 0, step: '',
+    lastPrompt: '', promptAt: 0, started: 0, origin: '', activity: null, plan: [], planAt: 0, step: '',
     tokens: emptyTokens(), tokensToday: 0, cost: 0, costToday: 0, events: [], delegations: [], shells: [], ended: false,
   };
   const usageById = new Map(), openCalls = new Map(), openShells = new Map();
@@ -379,7 +379,7 @@ function parseTranscript(file) {
     if (e.cwd) s.cwd = e.cwd;
     if (e.gitBranch) s.branch = e.gitBranch;
     const ts = e.timestamp ? Date.parse(e.timestamp) : 0;
-    if (ts) s.lastActivity = Math.max(s.lastActivity, ts);
+    if (ts) { s.lastActivity = Math.max(s.lastActivity, ts); if (!s.started) s.started = ts; }
     s.messages++;
     const m = e.message || {};
     if (e.type === 'user') {
@@ -400,6 +400,7 @@ function parseTranscript(file) {
       if (isHumanPrompt(e) || (!s.firstPrompt && typeof m.content === 'string')) {
         const t = promptText(textOf(m.content));
         if (!s.firstPrompt) s.firstPrompt = t;
+        if (!s.origin && e.turnOrigin) s.origin = e.turnOrigin;
         if (!s.title) s.title = clip(t, 90);
         s.lastPrompt = t; s.promptAt = ts; s.activity = act('think', 'กำลังอ่านคำสั่ง');
         s.events.push({ t: ts, text: 'คุณสั่ง: ' + clip(t, 70) });
@@ -611,12 +612,87 @@ function shellLabel(sh, logLabel, now) {
   if (sh.end) return sh.killed ? 'STOPPED' : sh.exit === 0 ? 'DONE' : 'FAILED';
   return now - sh.start > 6 * 3600e3 ? 'STALE?' : 'RUNNING';
 }
-function loadBackgroundQuests(ctx, leads, dispatchQuests, now) {
+// A `claude -p` run, often hidden behind a wrapper script and run in another repo, writes its own transcript under the
+// folder it ran in. It is the lead's worker there, not a lead of that folder, so it is matched back to the lead's shell.
+const SESSION_ID_RE = /\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b/gi;
+const SCRIPT_RE = /\.(?:sh|ps1|cmd|bat|py|js|mjs)\b/i;
+const WORKER_START_MS = 60e3;
+function claudeSessions(now) {
+  const files = cached('claude-files', Math.floor(now / 30e3), () => walkJsonl(CLAUDE_PROJECTS).filter(f => !/[\\/]subagents[\\/]/.test(f)));
   const out = [];
+  for (const file of files) {
+    let st; try { st = fs.statSync(file); } catch { continue; }
+    if (now - st.mtimeMs > LOOKBACK_MS) continue;
+    const s = cached(file, st.mtimeMs + ':' + st.size, () => parseTranscript(file));
+    if (!s.sidechain && s.started) out.push(s);
+  }
+  return out;
+}
+// Arguments that look like task ids (CMT-gw, a4-T5, FIX3-svc): they name the run and appear in its brief.
+function taskNames(cmd) {
+  const words = String(cmd).match(/(?<![\w/\\.$:-])[A-Za-z][\w.]*-[\w.-]+/g) || [];
+  return [...new Set(words.filter(w => /\d|[A-Z]/.test(w) && !/^[0-9a-f]{8}-/i.test(w)))];
+}
+// lead shell -> the claude -p sessions it started. A session id in the command is a resumed run. Otherwise the session
+// must start within a minute of the shell and not be typed by a person; a task id from the command that appears in the
+// session's first prompt decides between runs that started together, then the closest start time.
+function workerRuns(now) {
+  return cached('worker-runs', Math.floor(now / 5e3), () => {
+    const sessions = claudeSessions(now), byId = new Map(sessions.map(s => [s.sessionId.toLowerCase(), s]));
+    const shells = [], runs = [], taken = new Set();
+    for (const lead of sessions) for (const sh of lead.shells) {
+      const info = parseWorkerCommand(sh);
+      if (info ? info.tool !== 'claude -p' : !SCRIPT_RE.test(sh.command)) continue;
+      shells.push({ lead, sh, names: taskNames(sh.command), found: false });
+    }
+    const add = (x, s, task) => { runs.push({ leadId: x.lead.sessionId, sh: x.sh, session: s, task }); x.found = true; };
+    for (const x of shells) for (const id of x.sh.command.match(SESSION_ID_RE) || []) {
+      const s = byId.get(id.toLowerCase());
+      if (s && s !== x.lead) add(x, s, x.names[0] || '');
+    }
+    const fresh = (x, s) => s !== x.lead && !taken.has(s.sessionId) && s.origin !== 'human'
+      && s.started >= x.sh.start - 2e3 && s.started - x.sh.start <= WORKER_START_MS;
+    const nearest = (x, list) => list.sort((a, b) => Math.abs(a.started - x.sh.start) - Math.abs(b.started - x.sh.start))[0];
+    const claim = (x, s, task) => { taken.add(s.sessionId); add(x, s, task); };
+    for (const x of shells) if (!x.found) for (const name of x.names) {
+      const hits = sessions.filter(s => fresh(x, s) && s.firstPrompt.includes(name));
+      // A brief may mention sibling tasks; the one that names this task first is its own.
+      const first = Math.min(...hits.map(s => s.firstPrompt.indexOf(name)));
+      const s = nearest(x, hits.filter(h => h.firstPrompt.indexOf(name) === first));
+      if (s) claim(x, s, name);
+    }
+    for (const x of shells.filter(y => !y.found).sort((a, b) => a.sh.start - b.sh.start)) {
+      const s = nearest(x, sessions.filter(y => fresh(x, y)));
+      if (s) claim(x, s, x.names[0] || '');
+    }
+    return runs;
+  });
+}
+function sessionQuest(run, siblings, s, now) {
+  const { sh, session: w } = run;
+  let label = shellLabel(sh, null, now);
+  // One shell can start several runs; each is done when its own transcript ends.
+  if (label === 'RUNNING' && siblings > 1 && w.ended) label = 'DONE';
+  if (label === 'RUNNING' && now - w.lastActivity > STALE_MS) label = 'STALE?';
+  const task = run.task || clip(sh.description || w.title, 40);
+  const repo = path.basename(w.cwd || '');
+  const events = [{ t: sh.start, text: `แจกงานเบื้องหลัง → claude -p${repo ? ' ใน ' + repo : ''}` },
+    ...w.events.filter(e => !e.text.startsWith('คุณสั่ง') && !e.text.startsWith('ตอบเสร็จ')).slice(-8)];
+  if (label !== 'RUNNING') events.push({ t: sh.end || w.lastActivity, text: label === 'DONE' ? 'ส่งงานแล้ว ✓' : `${label}${sh.exit != null && sh.exit !== 0 ? ' (exit ' + sh.exit + ')' : ''}` });
+  return { id: 'bg:' + sh.toolUseId + ':' + w.sessionId, task, tool: 'claude -p', title: w.title, repo, model: w.model, effort: '',
+    background: true, shellId: sh.shellId, exit: sh.exit, logsAt: '', leadId: 'lead:' + s.sessionId, session: w.sessionId,
+    resume: w.sessionId, lastTool: w.lastTool, doing: w.activity, step: w.step, error: '', retryAt: '', summary: '',
+    tokens: w.tokens, cost: w.cost, started: sh.start, lastActivity: Math.max(w.lastActivity, sh.end || 0),
+    label, status: QUEST_STATUS[label], archived: false, events };
+}
+function loadBackgroundQuests(ctx, leads, dispatchQuests, now) {
+  const out = [], runs = workerRuns(now);
   for (const s of leads) for (const sh of s.shells) {
     const info = parseWorkerCommand(sh);
+    const hasLog = !!info && ['run.jsonl', 'run.json'].some(n => info.F[n] && fs.existsSync(info.F[n]));
+    const mine = hasLog ? [] : runs.filter(r => r.sh.toolUseId === sh.toolUseId && r.leadId === s.sessionId);
+    if (mine.length) { out.push(...mine.map(r => sessionQuest(r, mine.length, s, now))); continue; }
     if (!info) continue;
-    const hasLog = ['run.jsonl', 'run.json'].some(n => info.F[n] && fs.existsSync(info.F[n]));
     const sig = Object.values(info.F).map(mtime).join(':');
     const name = info.dir ? path.basename(info.dir) : clip(sh.description || info.tool, 40);
     const run = hasLog ? cached('bg:' + sh.toolUseId, sig, () => parseRun(name, info.F)) : null;
@@ -868,7 +944,8 @@ function collect(ctx) {
   const teamNames = team.map(r => r.name);
   const { file: lanesFile, lanes } = loadLanes(ctx, team);
   const transcripts = loadTranscripts(ctx, now);
-  const leads = transcripts.filter(t => !t.sidechain);
+  const workers = new Set(workerRuns(now).map(r => r.session.sessionId));
+  const leads = transcripts.filter(t => !t.sidechain && !workers.has(t.sessionId));
   const subTranscripts = transcripts.filter(t => t.sidechain);
   const dispatchQuests = loadQuests(ctx, now);
   const quests = [...loadBackgroundQuests(ctx, leads, dispatchQuests, now), ...dispatchQuests];
@@ -964,13 +1041,31 @@ function collect(ctx) {
       ...subStats([d]), tool: 'Subagent (built-in)' });
   }
 
+  // A claude -p run matched to its own transcript is a person of its own while busy or just finished, named by its task.
+  const bySession = new Map();
+  for (const q of quests.filter(x => x.session && !x.archived && !x.oldRound)) {
+    const cur = bySession.get(q.session);
+    if (!cur || q.started > cur.started) bySession.set(q.session, q);
+  }
+  for (const q of bySession.values()) {
+    if (q.status === 'done' && now - q.lastActivity > RECENT_DONE_MS) continue;
+    const id = 'ext:cp:' + q.session, mine = quests.filter(x => x.session === q.session);
+    for (const x of mine) x.worker = id;
+    const working = q.status === 'working';
+    people.push({ id, kind: 'external', name: q.task, title: q.repo ? `${q.task} · ${q.repo}` : q.task, tool: q.tool, status: q.status,
+      label: q.label, models: [], usedModels: q.model ? [q.model] : [], quests: mine.map(x => x.id), focus: q.task,
+      lastTool: working ? q.lastTool : '', doing: working ? q.doing || act('say', 'กำลังทำงาน') : null, step: working ? q.step : '',
+      lastActivity: q.lastActivity, tokens: q.tokens, tokensToday: q.lastActivity >= today ? sumTokens(q.tokens) : 0,
+      cost: q.cost, costToday: 0 });
+  }
+
   // External workers: one person per tool, busy while any of their runs is
   const laneModels = tool => [...new Set(lanes.flatMap(l => [l.primaryText, l.backupText])
     .flatMap(t => t.match(tool === 'Codex' ? /gpt-[\w.-]+/g : /gemini-[\w.-]+/g) || []))];
-  const tools = [...new Set([...externalTools(), ...quests.map(q => q.tool).filter(t => t && t !== '-')])];
+  const tools = [...new Set([...externalTools(), ...quests.filter(q => !q.worker).map(q => q.tool).filter(t => t && t !== '-')])];
   const PRI = ['working', 'blocked', 'stale', 'queued', 'done', 'idle'];
   for (const tool of tools) {
-    const mine = quests.filter(q => q.tool === tool && !q.archived && !q.oldRound);
+    const mine = quests.filter(q => q.tool === tool && !q.worker && !q.archived && !q.oldRound);
     const active = mine.filter(q => q.status !== 'done' || now - q.lastActivity < LOOKBACK_MS);
     const top = active.slice().sort((a, b) => PRI.indexOf(a.status) - PRI.indexOf(b.status) || b.lastActivity - a.lastActivity)[0];
     const running = mine.filter(q => q.status === 'working');
@@ -987,7 +1082,7 @@ function collect(ctx) {
       lastActivity: mine.reduce((m, q) => Math.max(m, q.lastActivity), 0), tokens, tokensToday: todayTok, cost: 0, costToday: 0,
       quota: tool === 'Codex' ? codexQuota(now) : null });
   }
-  for (const q of quests) events.push(...(q.events || []).map(e => ({ ...e, who: 'ext:' + q.tool, quest: q.task })));
+  for (const q of quests) events.push(...(q.events || []).map(e => ({ ...e, who: q.worker || 'ext:' + q.tool, quest: q.task })));
 
   const current = quests.filter(q => !q.archived && !q.oldRound);
   const rel = f => f ? (f.startsWith(ctx.root) ? path.relative(ctx.root, f) : f.replace(HOME, '~')).replace(/\\/g, '/') : '';
@@ -1000,7 +1095,7 @@ function collect(ctx) {
       team: { project: team.filter(a => a.scope === 'project').length, user: team.filter(a => a.scope === 'user').length,
         plugin: team.filter(a => a.scope === 'plugin').length } },
     people, lanes,
-    quests: quests.map(({ events: _e, ...q }) => q),
+    quests: quests.map(({ events: _e, doing: _d, ...q }) => q),
     round: { total: current.length, done: current.filter(q => q.label === 'DONE').length,
       stuck: current.filter(q => q.status === 'blocked' || q.status === 'stale').length },
     events: events.filter(e => e.t).sort((a, b) => b.t - a.t).slice(0, 80),
@@ -1020,7 +1115,7 @@ function firstCwd(file) {
 }
 function listProjects() {
   return cached('projects', Math.floor(Date.now() / 5e3), () => {
-    const byPath = new Map();
+    const byPath = new Map(), workers = new Set(workerRuns(Date.now()).map(r => r.session.sessionId));
     const put = (root, lastActivity) => {
       if (!exists(root)) return;
       const key = normPath(root);
@@ -1034,7 +1129,8 @@ function listProjects() {
         .sort((a, b) => b.m - a.m);
       if (!files.length) continue;
       const cwd = cached('cwd:' + dir, files[0].f, () => files.map(x => firstCwd(x.f)).find(Boolean) || '');
-      if (cwd) put(gitRoot(cwd), files[0].m);
+      const own = files.find(x => !workers.has(path.basename(x.f, '.jsonl')));
+      if (cwd) put(gitRoot(cwd), own ? own.m : 0);
     }
     const now = Date.now();
     for (const s of codexSessions(now)) put(gitRoot(s.cwd), s.lastActivity);
