@@ -180,6 +180,7 @@ function hellDesk(d){
 }
 function initHellCamera(layout){
   const rm=layout.room, W=rm.width, D=rm.depth;
+  office.wholePts=[];
   office.fitPts=[[0,-1.1,0],[W,-1.1,0],[0,-1.1,D],[W,-1.1,D],[0,rm.height,0],[W,rm.height,0],[0,rm.height,D]];
   const t=layout.camera?.target||[W/2,1.35,D/2];
   target.set(t[0],t[1],t[2]);camDir.set(1,1,1).normalize();office.baseAzimuth=ISO_YAW;office.basePolar=ISO_POLAR;

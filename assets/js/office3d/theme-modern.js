@@ -426,6 +426,11 @@ function updateFit(n){
     ...boxFitPoints(8,38,-.32,1.1,20,D),
     ...rooms.slice(0,Math.max(2,n)).flatMap(roomFitPoints),
   ];
+  office.wholePts=[
+    ...boxFitPoints(ATRIUM_LEFT,ATRIUM_RIGHT,-.32,UPPER_Y+2.15,0,D),
+    ...boxFitPoints(8,38,-.32,1.1,20,D),
+    ...rooms.flatMap(roomFitPoints),
+  ];
 }
 
 function roomFitPoints(r){
@@ -490,7 +495,8 @@ function wantedPools(p,leads){
   if(leads.get(roomOf(p))===p.id)return [R('lead'),'common'];
   if(p.label==='LIMIT'||p.label==='RESUME?')return ['quota',R('extra'),'common'];
   if(p.status==='waiting')return [R('queue'),R('extra'),'common'];
-  if(p.status==='idle'||p.status==='done')return [R('rest'),'cafe','meeting','common'];
+  // Finished agents keep to their own room's armchairs; the shared atrium seats would fill with a big team's history.
+  if(p.status==='idle'||p.status==='done')return [R('rest'),R('extra')];
   return [R('desk'),R('extra'),'common'];
 }
 
@@ -518,7 +524,10 @@ function assign(people){
   }
   prepareArrivals(people,leads);
 
-  const choices=people.map(p=>({p,pools:wantedPools(p,leads)}));
+  // Seats go to whoever needs attention first, so a full room shows the live work and drops the oldest finished agents.
+  const urgency=p=>leads.get(roomOf(p))===p.id?0:p.status==='blocked'?1:p.status==='waiting'?2:p.status==='working'?3:4;
+  const choices=people.map(p=>({p,pools:wantedPools(p,leads)}))
+    .sort((a,b)=>urgency(a.p)-urgency(b.p)||(b.p.lastActivity||0)-(a.p.lastActivity||0));
   const next=new Map(), used=new Set();
   const claim=(p,s)=>{next.set(p.id,s);used.add(s)};
   // Reserve existing seats in each preference before filling its vacancies.
@@ -538,7 +547,7 @@ function assign(people){
   const result=new Map();
   for(const p of people){
     const s=next.get(p.id);
-    if(!s)continue;
+    if(!s){const r=roomOf(p);office.unseated[r]=(office.unseated[r]||0)+1;continue}
     assignments.set(p.id,s);
     const anim=s.pool==='lead'&&isDispatching(p)?'talk':s.screens&&p.status==='working'?'sit_type':s.anim;
     result.set(p.id,{spot:s,key:s.id,anim});

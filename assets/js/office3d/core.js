@@ -225,6 +225,15 @@ function fit(resetCam=false){
     const {half}=measureFit(roomPoints,camera,aspect,1.18);
     setFrame({x:(camera.left+camera.right)/2,y:(camera.top+camera.bottom)/2,half},aspect);
   }else setFrame(measureFit(office.fitPts,camera,aspect,office.useBaked?1.1:1.02),aspect);
+  allowZoomOutTo(office.wholePts,aspect);
+}
+
+// The default view frames only the busy rooms; zooming out should still reach the whole building.
+function allowZoomOutTo(points,aspect){
+  if(!controls)return;
+  const half=(camera.top-camera.bottom)/2;
+  const whole=points?.length?measureFit(points,camera,aspect,1.05).half:0;
+  controls.minZoom=Math.min(.75,whole?half/whole:.75);
 }
 
 /* ---------- asset loading & instancing ---------- */
@@ -292,7 +301,9 @@ function fillRoomPills(pills,state){
     const r=bySlot[i], s=r?.stats;
     const dots=s?[['working',s.working],['waiting',s.waiting],['blocked',s.blocked]].filter(([,n])=>n)
       .map(([k,n])=>`<i class="sd" style="--c:${STATUS_COL[k]}">${esc(n)}</i>`).join(''):'';
-    const html=r?`<span>${esc(r.name)}</span>${dots}`:'';
+    // Agents with no seat are left out of the scene; the pill keeps them counted.
+    const more=office.unseated?.[i];
+    const html=r?`<span>${esc(r.name)}</span>${dots}${more?`<i class="sd more" title="ไม่ได้แสดงในฉาก ${esc(more)} ตัว">+${esc(more)}</i>`:''}`:'';
     if(el.dataset.h!==html){el.dataset.h=html;el.innerHTML=html}
     el.disabled=!r;
     el.style.visibility=r?'':'hidden';
@@ -524,6 +535,7 @@ function sync(state,sel){
   if(instant){lastProjKey=projKey;office.theme.resetAssignments?.()}
   const ids=new Set(people.map(p=>p.id));
   for(const id of [...chars.keys()])if(!ids.has(id))dropChar(id);
+  office.unseated={};
   const assign=office.theme.assign(people);
 
   for(const d of DESKS)d.owner=null;
@@ -849,7 +861,7 @@ export const office={
   /** @type {Theme | null} */
   theme:null,
   layout:null, qName:QUALITY[store('ao.quality')]?store('ao.quality'):'medium',
-  selId:null, useBaked:false, world:new THREE.Group(), fitPts:[], baseAzimuth:ISO_YAW, basePolar:ISO_POLAR,
+  selId:null, useBaked:false, world:new THREE.Group(), fitPts:[], wholePts:[], baseAzimuth:ISO_YAW, basePolar:ISO_POLAR,
   host, app, renderer, labels, target, camDir, hemi, warmFill, moon, bloomPass, vignettePass,
   MATS:{}, EMISSIVE_STRENGTH, shared, T, ACCT, ACCSOCK, base:null, clips:[],
   DESKS, SP, HELL:null, OBST, deskById, chars, pointLights, cityMeshes,
