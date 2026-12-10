@@ -1,0 +1,189 @@
+{
+  "batch": "hell/furniture",
+  "items": [
+    {
+      "file": "hell/furniture/desk_obsidian.glb",
+      "tris": 216,
+      "bbox": [
+        1.6,
+        1.0,
+        0.8
+      ],
+      "materials": [
+        "H_basalt",
+        "H_basalt_dark",
+        "H_cracked_stone",
+        "H_obsidian"
+      ]
+    },
+    {
+      "file": "hell/furniture/chair_spiked.glb",
+      "tris": 202,
+      "bbox": [
+        0.555,
+        1.55,
+        0.54
+      ],
+      "materials": [
+        "H_basalt_dark",
+        "H_iron_rust"
+      ]
+    },
+    {
+      "file": "hell/furniture/throne_yama.glb",
+      "tris": 631,
+      "bbox": [
+        1.531,
+        2.4,
+        0.955
+      ],
+      "materials": [
+        "H_basalt",
+        "H_basalt_dark",
+        "H_bone",
+        "H_cloth_red",
+        "H_cracked_stone",
+        "H_gold_trim",
+        "H_obsidian"
+      ]
+    },
+    {
+      "file": "hell/furniture/desk_yama.glb",
+      "tris": 476,
+      "bbox": [
+        2.1,
+        1.258,
+        0.8
+      ],
+      "materials": [
+        "H_basalt",
+        "H_basalt_dark",
+        "H_cloth_red",
+        "H_cracked_stone",
+        "H_gold_trim",
+        "H_iron_rust",
+        "H_obsidian",
+        "H_paper_old",
+        "M_screen"
+      ]
+    },
+    {
+      "file": "hell/furniture/altar_meeting.glb",
+      "tris": 422,
+      "bbox": [
+        3.6,
+        0.801,
+        1.4
+      ],
+      "materials": [
+        "H_basalt",
+        "H_basalt_dark",
+        "H_copper",
+        "H_cracked_stone",
+        "H_obsidian",
+        "LAVA_flow"
+      ]
+    },
+    {
+      "file": "hell/furniture/furnace_server.glb",
+      "tris": 516,
+      "bbox": [
+        0.8,
+        2.2,
+        1.0
+      ],
+      "materials": [
+        "EMBER_glow",
+        "H_basalt",
+        "H_basalt_dark",
+        "H_cracked_stone",
+        "H_iron_rust",
+        "H_obsidian"
+      ]
+    },
+    {
+      "file": "hell/furniture/storage_cage_shelf.glb",
+      "tris": 196,
+      "bbox": [
+        1.2,
+        2.0,
+        0.4
+      ],
+      "materials": [
+        "H_iron_rust",
+        "H_paper_old"
+      ]
+    },
+    {
+      "file": "hell/furniture/scroll_niche.glb",
+      "tris": 96,
+      "bbox": [
+        1.0,
+        1.6,
+        0.4
+      ],
+      "materials": [
+        "H_basalt",
+        "H_basalt_dark",
+        "H_cracked_stone",
+        "H_paper_old"
+      ]
+    },
+    {
+      "file": "hell/furniture/monitor_crt_hell.glb",
+      "tris": 114,
+      "bbox": [
+        0.5,
+        0.552,
+        0.334
+      ],
+      "materials": [
+        "H_basalt_dark",
+        "H_iron_rust",
+        "H_obsidian",
+        "M_screen"
+      ]
+    },
+    {
+      "file": "hell/furniture/keyboard_bone.glb",
+      "tris": 120,
+      "bbox": [
+        0.44,
+        0.044,
+        0.175
+      ],
+      "materials": [
+        "H_bone",
+        "H_iron_rust"
+      ]
+    },
+    {
+      "file": "hell/furniture/paper_stack.glb",
+      "tris": 120,
+      "bbox": [
+        0.405,
+        0.287,
+        0.312
+      ],
+      "materials": [
+        "H_basalt_dark",
+        "H_paper_old"
+      ]
+    },
+    {
+      "file": "hell/furniture/mug_skull.glb",
+      "tris": 111,
+      "bbox": [
+        0.212,
+        0.126,
+        0.129
+      ],
+      "materials": [
+        "H_basalt_dark",
+        "H_bone",
+        "H_iron_rust",
+        "H_obsidian"
+      ]
+    }
+  ]
+}

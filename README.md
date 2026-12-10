@@ -1,7 +1,7 @@
 # Agent Office
 
 แดชบอร์ดออฟฟิศ 3D สำหรับดูทีม AI agent ทำงานแบบเรียลไทม์ ใช้ได้ทุกโปรเจกต์ในเครื่อง หน้าตาเหมือนกันทุกโปรเจกต์ แต่ทีมเปลี่ยนตามโปรเจกต์ที่เปิดอยู่
-ข้อมูลอยู่ในเครื่องเท่านั้น: server ฟังแค่ `127.0.0.1` และอ่าน log ในเครื่องอย่างเดียว
+ข้อมูลอยู่ในเครื่องเท่านั้น: server ฟังแค่ `127.0.0.1` และอ่าน log ในเครื่องอย่างเดียว (เรียก GitHub API เฉพาะตอนตรวจเวอร์ชันล่าสุดโดยไม่ส่งข้อมูลใด ๆ ในเครื่องออกไป)
 
 ## ติดตั้ง (คำสั่งเดียว)
 
@@ -28,7 +28,7 @@ curl -fsSL https://raw.githubusercontent.com/Sathaporn24/agent-office/main/insta
 
 ถ้าไม่ใช้ไอคอน กดปุ่มติดตั้งแอปที่แถบที่อยู่ของ Chrome/Edge เพื่อเปิดเป็นหน้าต่างแยกก็ได้ (PWA)
 
-- **อัปเดต**: รันคำสั่งติดตั้งเดิมอีกครั้ง
+- **อัปเดต**: กดปุ่มอัปเดตในหน้าแดชบอร์ดเมื่อมีเวอร์ชันใหม่ (เฉพาะเครื่องที่ติดตั้งผ่านตัวติดตั้ง — server จะเรียกตัวติดตั้งเดิมให้อัตโนมัติและรีสตาร์ตโดยไม่เปิดแท็บซ้ำ) หรือรันคำสั่งติดตั้งเดิมอีกครั้ง · ถ้ารันจาก git clone ให้ใช้ `git pull` แทน
 - **ถอนการติดตั้ง**:
   - Windows: `& ([scriptblock]::Create((irm https://raw.githubusercontent.com/Sathaporn24/agent-office/main/install.ps1))) -Uninstall`
   - macOS/Linux: `curl -fsSL https://raw.githubusercontent.com/Sathaporn24/agent-office/main/install.sh | sh -s -- --uninstall`
@@ -50,7 +50,7 @@ powershell -ExecutionPolicy Bypass -File .\open.ps1 -Shortcut
 |---|---|---|
 | หัวหน้างาน (มงกุฎ) | session ของ Claude Code (`~/.claude/projects`) และ session ของ Codex ที่คุยเอง (CLI, แอป desktop, IDE ใน `~/.codex/sessions`) | ไม่ต้อง |
 | ทีมโปรเจกต์ / ส่วนตัว / ทีมกลาง | `<project>/.claude/agents/*.md`, `~/.claude/agents/*.md`, agents ของ plugin | ไม่ต้อง |
-| Codex / agy (หูฟัง) | งานใน `<project>/.tmp/dispatch/<task>/`, background task ที่หัวหน้างานสั่ง, และ `codex exec` ทุกรอบ (พร้อมโควตา 5 ชม. / รายสัปดาห์ของ Codex) | ไม่ต้อง |
+| Codex / agy (หูฟัง) | หนึ่งตัวละครต่องานจาก dispatch, background task หรือ `codex exec` พร้อมโควตา 5 ชม. / รายสัปดาห์ของ Codex | ไม่ต้อง |
 | เครื่องมืออื่น (OpenCode, Cursor, Cline, Gemini CLI, Grok, OpenBot ฯลฯ) | รายงานผ่านคำสั่ง `ao` | ใช้ `ao run` หรือ `ao report` ด้านล่าง |
 | ช่องงาน (lanes) | ตาราง `\| ช่องงาน \| ผู้ทำหลัก \| สำรอง \|` ใน `.claude/notes/*.md`, `AGENTS.md`, `CLAUDE.md` หรือ `context/*.md` ของ plugin | ไม่บังคับ |
 
@@ -74,21 +74,34 @@ ao report working --id ob-42 --note "Edit login.tsx"
 ao report done    --id ob-42
 ```
 
-state ที่ใช้ได้: `start`, `working`, `waiting`, `done`, `failed`, `limit`, `denied`, `stopped` · ดูตัวเลือกทั้งหมดด้วย `ao --help` · ดูรายงานล่าสุดด้วย `ao list`
+state ที่ใช้ได้: `start`, `working` (ใช้ `running` ได้), `waiting`, `done`, `failed`, `limit`, `denied`, `stopped` · ดูตัวเลือกทั้งหมดด้วย `ao --help` · ดูรายงานล่าสุดด้วย `ao list`
 
 รายงานเก็บเป็นไฟล์ JSON lines ที่ `~/.agent-office/runs/` (เก็บ 14 วัน) ไม่ส่งออกนอกเครื่อง ชื่อเรื่องที่สร้างจากคำสั่งจะตัดค่าหลัง flag อย่าง `--api-key` / `--token` ออก
 
-เกี่ยวกับ OpenBot: ถ้า OpenBot สั่งงานผ่าน Claude Code หรือ Codex ออฟฟิศจะเห็นเองจาก log ของสองตัวนั้น ส่วนเครื่องมืออื่นที่ OpenBot เรียกใช้ ให้รายงานผ่าน `ao`
+ใช้ `--team "ชื่อทีม"` กับ `ao run` หรือ `ao report` เพื่อส่งงานไปห้องของทีมนั้น ชื่อทีมยาวได้ 60 ตัว ใช้ `--lead` สำหรับหัวหน้า และกำหนด `--id` ให้ต่างกันสำหรับแต่ละคนที่รายงานพร้อมกัน ใช้ ID เดิมตอนอัปเดตสถานะ
+
+```sh
+ao report working --team "ทีมผลิตซีรีส์" --lead --tool OpenBot --id series-lead --title "หัวหน้าทีม"
+ao report working --team "ทีมผลิตซีรีส์" --tool OpenBot --id series-script --title "เขียนบท"
+ao report done --id series-script
+```
+
+ทีมปรากฏในรายการโปรเจกต์เป็น `team:ทีมผลิตซีรีส์` และรายงานชุดนี้อยู่ในห้องทีมเท่านั้น
+
+## โหมดทุกโปรเจกต์
+
+`GET /api/state?project=all` และ `node server.js --once --project all` คืนข้อมูลรวม โดยค่าเริ่มต้นเลือกโปรเจกต์และทีมที่เคลื่อนไหวใน 12 ชั่วโมงล่าสุด สูงสุด 8 ห้อง รวมโปรเจกต์ในโหมด **อัตโนมัติ** ด้วย แต่ละทีมใช้ห้องเดิมตราบใดที่อยู่ในรายการ
 
 ## ตั้งค่า
 
 ค่าตั้งของเครื่องอยู่ที่ `~/.agent-office/config.json` (ไม่บังคับ):
 
 ```json
-{ "port": 4317, "roots": ["C:\\src", "D:\\work"], "lookbackHours": 24 }
+{ "port": 4317, "roots": ["C:\\src", "D:\\work"], "lookbackHours": 24, "roomHours": 12, "maxRooms": 8 }
 ```
 
 - `roots`: โฟลเดอร์ที่จะค้นหาโปรเจกต์เพิ่ม (นอกจากที่เจอจาก log)
+- `roomHours` และ `maxRooms`: ช่วงเวลาและจำนวนห้องของโหมดทุกโปรเจกต์ กำหนดทับได้ด้วย `ROOM_HOURS` และ `MAX_ROOMS`
 - ต่อโปรเจกต์: `<project>/.claude/agent-office.json` → `{ "dispatchDir": ".tmp/dispatch", "lanesFile": ".claude/notes/team.md" }`
 
 ตัวเลือกบรรทัดคำสั่งของ `server.js`: `--port`, `--roots "C:\src;D:\work"`, `--project <path>` (ล็อกไว้โปรเจกต์เดียว), `--once` (พิมพ์ข้อมูลแล้วจบ), `--diagnose` (เขียน `diagnose.json` ไว้ตรวจรูปแบบ log)

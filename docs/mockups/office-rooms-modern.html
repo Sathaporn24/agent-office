@@ -1,0 +1,2011 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Agent Office · ผังออฟฟิศ Modern หลายทีม (Mockup)</title>
+<style>
+  :root {
+    --bg: #0E1016;
+    --bg-grad: #161A24;
+    --card: rgba(20, 24, 33, 0.84);
+    --card-solid: #151923;
+    --line: rgba(255, 255, 255, 0.10);
+    --line-strong: rgba(255, 255, 255, 0.18);
+    --text: #F4F4F5;
+    --mute: #A1A7B5;
+    --faint: #6E7687;
+    --warm: #E5B982;
+    --oak: #C8A27A;
+    --ok: #34D399;
+    --warn: #FBBF24;
+    --err: #F87171;
+    --done: #38BDF8;
+    --idle: #9CA3AF;
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: radial-gradient(circle at 50% 38%, #1A1F2B 0%, #0E1016 70%, #090B10 100%);
+    color: var(--text);
+    font: 13px/1.45 "Segoe UI", "Noto Sans Thai", "Tahoma", system-ui, sans-serif;
+    user-select: none;
+    -webkit-font-smoothing: antialiased;
+  }
+  #stage {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    cursor: grab;
+    display: block;
+  }
+  #stage:active { cursor: grabbing; }
+
+  .panel {
+    background: var(--card);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.38);
+  }
+
+  /* แถบควบคุมด้านบน */
+  .topbar {
+    position: fixed;
+    top: 12px;
+    left: 12px;
+    right: 12px;
+    z-index: 20;
+    padding: 8px 14px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px 14px;
+  }
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    margin-right: 4px;
+  }
+  .brand-mark {
+    width: 28px;
+    height: 28px;
+    border-radius: 8px;
+    background: linear-gradient(135deg, #C8A27A, #6B4A33);
+    border: 1px solid rgba(255, 217, 168, 0.35);
+    display: grid;
+    place-items: center;
+    font-weight: 700;
+    font-size: 13px;
+    color: #161412;
+  }
+  .brand-title {
+    font-weight: 700;
+    font-size: 13.5px;
+    letter-spacing: 0.01em;
+    line-height: 1.15;
+  }
+  .brand-sub {
+    font-size: 11px;
+    color: var(--mute);
+  }
+  .sep {
+    width: 1px;
+    height: 24px;
+    background: var(--line);
+  }
+  .group {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+  }
+  .group-label {
+    font-size: 11.5px;
+    color: var(--mute);
+    margin-right: 3px;
+    white-space: nowrap;
+  }
+  .seg {
+    display: inline-flex;
+    background: rgba(255, 255, 255, 0.04);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 2px;
+    gap: 2px;
+  }
+  .seg button {
+    border: 0;
+    background: transparent;
+    color: var(--mute);
+    font: inherit;
+    font-size: 12px;
+    font-weight: 600;
+    min-width: 28px;
+    height: 26px;
+    padding: 0 7px;
+    border-radius: 6px;
+    cursor: pointer;
+    transition: background 0.15s, color 0.15s;
+  }
+  .seg button:hover {
+    color: var(--text);
+    background: rgba(255, 255, 255, 0.07);
+  }
+  .seg button.active {
+    background: #C8A27A;
+    color: #15120F;
+  }
+
+  .btn {
+    border: 1px solid var(--line-strong);
+    background: rgba(255, 255, 255, 0.06);
+    color: var(--text);
+    font: inherit;
+    font-size: 12px;
+    font-weight: 600;
+    height: 30px;
+    padding: 0 11px;
+    border-radius: 8px;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    white-space: nowrap;
+    transition: background 0.15s, border-color 0.15s, transform 0.08s;
+  }
+  .btn:hover {
+    background: rgba(255, 255, 255, 0.12);
+    border-color: rgba(255, 255, 255, 0.28);
+  }
+  .btn:active { transform: translateY(1px); }
+  .btn-warm {
+    background: rgba(200, 162, 122, 0.18);
+    border-color: rgba(200, 162, 122, 0.45);
+    color: #F6DFC2;
+  }
+  .btn-warm:hover {
+    background: rgba(200, 162, 122, 0.28);
+    border-color: rgba(200, 162, 122, 0.7);
+  }
+
+  .spacer { flex: 1; }
+  .stats {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    font-size: 12px;
+    color: var(--mute);
+  }
+  .stats b { color: var(--text); font-weight: 700; }
+  .dot {
+    display: inline-block;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    margin-right: 5px;
+    vertical-align: middle;
+  }
+
+  /* แถบคำอธิบายสถานะและมุมมอง (ซ้ายล่าง) */
+  .legend-box {
+    position: fixed;
+    left: 12px;
+    bottom: 12px;
+    z-index: 20;
+    padding: 10px 12px;
+    width: 300px;
+    max-width: calc(100vw - 24px);
+  }
+  .legend-title {
+    font-size: 11.5px;
+    font-weight: 700;
+    color: var(--warm);
+    margin-bottom: 6px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .legend-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 4px 10px;
+    font-size: 11.5px;
+    color: var(--mute);
+  }
+  .legend-item {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .legend-meta {
+    margin-top: 8px;
+    padding-top: 7px;
+    border-top: 1px solid var(--line);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    font-size: 11px;
+    color: var(--mute);
+  }
+  .mini-select {
+    background: rgba(255, 255, 255, 0.06);
+    color: var(--text);
+    border: 1px solid var(--line-strong);
+    border-radius: 6px;
+    padding: 3px 6px;
+    font: inherit;
+    font-size: 11px;
+    cursor: pointer;
+  }
+  .mini-select option { background: #181C26; color: #F4F4F5; }
+
+  /* การ์ดข้อมูลห้องที่เลือก (ซ้ายบนใต้ topbar) */
+  .room-inspector {
+    position: fixed;
+    left: 12px;
+    top: 68px;
+    z-index: 20;
+    width: 268px;
+    padding: 11px 13px;
+    display: none;
+  }
+  .room-inspector.open { display: block; }
+  .ri-head {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 6px;
+  }
+  .ri-swatch {
+    width: 11px;
+    height: 11px;
+    border-radius: 3px;
+    flex: none;
+  }
+  .ri-name { font-weight: 700; font-size: 13.5px; }
+  .ri-close {
+    margin-left: auto;
+    border: 0;
+    background: transparent;
+    color: var(--mute);
+    cursor: pointer;
+    font-size: 15px;
+    line-height: 1;
+    padding: 2px 5px;
+  }
+  .ri-close:hover { color: var(--text); }
+  .ri-sub { font-size: 11.5px; color: var(--mute); margin-bottom: 8px; }
+  .ri-list {
+    max-height: 220px;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .ri-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    font-size: 11.5px;
+    padding: 4px 6px;
+    border-radius: 6px;
+    background: rgba(255, 255, 255, 0.035);
+  }
+  .ri-badge {
+    font-size: 10.5px;
+    font-weight: 600;
+    padding: 1px 6px;
+    border-radius: 999px;
+    border: 1px solid;
+    white-space: nowrap;
+  }
+
+  /* กล่องข้อเสนอ / ข้อสันนิษฐาน (ขวาล่าง) */
+  .notes-box {
+    position: fixed;
+    right: 12px;
+    bottom: 12px;
+    z-index: 20;
+    width: 356px;
+    max-width: calc(100vw - 24px);
+    overflow: hidden;
+  }
+  .notes-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 9px 12px;
+    cursor: pointer;
+    border-bottom: 1px solid var(--line);
+  }
+  .notes-head b {
+    font-size: 12px;
+    color: var(--warm);
+  }
+  .notes-head span {
+    font-size: 11px;
+    color: var(--mute);
+  }
+  .notes-body {
+    padding: 9px 12px 11px;
+    max-height: 270px;
+    overflow-y: auto;
+  }
+  .notes-box.collapsed .notes-body { display: none; }
+  .notes-box.collapsed .notes-head { border-bottom: 0; }
+  .notes-body ol {
+    margin: 0;
+    padding-left: 17px;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    font-size: 11.5px;
+    color: #D7DCE5;
+  }
+  .notes-body li b { color: #F5E6D3; }
+
+  /* ปุ่มกล้องมุมขวาบนใต้ topbar */
+  .cam-tools {
+    position: fixed;
+    right: 12px;
+    top: 68px;
+    z-index: 20;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+  }
+  .cam-btn {
+    width: 34px;
+    height: 34px;
+    border-radius: 9px;
+    border: 1px solid var(--line);
+    background: var(--card);
+    color: var(--text);
+    font-size: 15px;
+    font-weight: 700;
+    cursor: pointer;
+    display: grid;
+    place-items: center;
+    backdrop-filter: blur(12px);
+  }
+  .cam-btn:hover { background: rgba(255, 255, 255, 0.14); }
+
+  /* แถบแจ้งเตือนเหตุการณ์ */
+  .toast {
+    position: fixed;
+    left: 50%;
+    top: 68px;
+    transform: translateX(-50%) translateY(-8px);
+    z-index: 25;
+    padding: 7px 14px;
+    font-size: 12px;
+    color: #F6DFC2;
+    border-color: rgba(200, 162, 122, 0.45);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.25s, transform 0.25s;
+  }
+  .toast.show {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
+  }
+
+  @media (max-width: 960px) {
+    .stats { display: none; }
+    .notes-box { width: 300px; }
+  }
+</style>
+</head>
+<body>
+
+<canvas id="stage"></canvas>
+
+<!-- แถบควบคุมหลัก -->
+<header class="topbar panel">
+  <div class="brand">
+    <div class="brand-mark">AO</div>
+    <div>
+      <div class="brand-title">ออฟฟิศ Modern หลายทีม</div>
+      <div class="brand-sub">ผังสถาปัตย์ 2.5D Isometric · 1 ทีม = 1 ห้อง</div>
+    </div>
+  </div>
+
+  <div class="sep"></div>
+
+  <div class="group">
+    <span class="group-label">จำนวนห้อง</span>
+    <div class="seg" id="roomCountBar">
+      <button data-n="1">1</button>
+      <button data-n="2">2</button>
+      <button data-n="3">3</button>
+      <button data-n="4">4</button>
+      <button data-n="6">6</button>
+      <button data-n="8" class="active">8</button>
+      <button data-n="10">10</button>
+    </div>
+  </div>
+
+  <div class="sep"></div>
+
+  <div class="group">
+    <button class="btn btn-warm" id="btnAddTeam">＋ เพิ่มทีม</button>
+    <button class="btn" id="btnAddMember">＋ เพิ่มลูกทีม</button>
+    <button class="btn" id="btnShuffle">↻ สุ่มสถานะ</button>
+  </div>
+
+  <div class="spacer"></div>
+
+  <div class="stats" id="statsBar"></div>
+</header>
+
+<!-- การ์ดรายละเอียดห้องเมื่อคลิก -->
+<aside class="room-inspector panel" id="roomInspector">
+  <div class="ri-head">
+    <span class="ri-swatch" id="riSwatch"></span>
+    <span class="ri-name" id="riName"></span>
+    <button class="ri-close" id="riClose" title="ปิด">×</button>
+  </div>
+  <div class="ri-sub" id="riSub"></div>
+  <div class="ri-list" id="riList"></div>
+</aside>
+
+<!-- แจ้งเตือนเหตุการณ์ -->
+<div class="toast panel" id="toast"></div>
+
+<!-- ปุ่มควบคุมกล้อง -->
+<div class="cam-tools">
+  <button class="cam-btn" id="camIn" title="ซูมเข้า">+</button>
+  <button class="cam-btn" id="camOut" title="ซูมออก">−</button>
+  <button class="cam-btn" id="camFit" title="จัดกล้องให้พอดีทั้งออฟฟิศ">⌖</button>
+</div>
+
+<!-- คำอธิบายสถานะและโหมดป้ายชื่อ -->
+<section class="legend-box panel">
+  <div class="legend-title">
+    <span>สถานะและพื้นที่เดินจริง</span>
+    <span style="color:var(--mute);font-weight:400">คลิกห้องเพื่อดูรายชื่อ</span>
+  </div>
+  <div class="legend-grid">
+    <div class="legend-item"><span class="dot" style="background:var(--ok)"></span>ทำงาน (นั่งโต๊ะ)</div>
+    <div class="legend-item"><span class="dot" style="background:var(--warn)"></span>รอคุณ (หน้าโต๊ะหัวหน้า)</div>
+    <div class="legend-item"><span class="dot" style="background:var(--err)"></span>ติดโควตา (โซนรอคิว)</div>
+    <div class="legend-item"><span class="dot" style="background:var(--done)"></span>เสร็จ (ฉลอง→พัก)</div>
+    <div class="legend-item"><span class="dot" style="background:var(--idle)"></span>ว่าง (มุมพัก/คาเฟ่)</div>
+    <div class="legend-item"><span style="color:#EAB308;margin-right:3px">♛</span>หัวหน้าทีม (1/ห้อง)</div>
+  </div>
+  <div class="legend-meta">
+    <span>ป้ายชื่อตัวละคร:</span>
+    <select class="mini-select" id="labelMode">
+      <option value="smart" selected>อัตโนมัติ (ไม่ซ้อน)</option>
+      <option value="priority">เฉพาะรอคุณ / ติดโควตา</option>
+      <option value="off">ซ่อนชื่อคน (ดูจุดสี)</option>
+    </select>
+  </div>
+</section>
+
+<!-- กล่องข้อเสนอและข้อสันนิษฐาน -->
+<section class="notes-box panel" id="notesBox">
+  <div class="notes-head" id="notesToggle">
+    <b>ข้อเสนอ / ข้อสันนิษฐานผัง Modern (7 ข้อ)</b>
+    <span id="notesArrow">พับ ▾</span>
+  </div>
+  <div class="notes-body">
+    <ol>
+      <li><b>ขนาดห้องทีม 12×9 ม. (108 ตร.ม.)</b>: หัวห้องวางโต๊ะหัวหน้า (2.2×0.95 ม.) + แถวรอหน้าโต๊ะ, กลางห้องวาง <b>3 pod × 4 โต๊ะ</b> (12 ที่นั่ง) หันหน้าชนกัน, มุมหน้าห้องเป็นโซฟามุมพักเล็ก</li>
+      <li><b>ความจุต่อห้อง 1 หัวหน้า + 4–12 ลูกทีม</b>: 1 งานที่รันอยู่ = 1 ตัวละคร (เช่น Codex 3 งาน = 3 ตัว) รองรับ 8–10 ห้อง (60–100+ ตัวละคร) โดยแต่ละห้องยังมีทางเดินหายใจได้</li>
+      <li><b>ผังขยายแบบ Modular Grid สูงสุด 4 คอลัมน์</b>: 1→1×1, 2→2×1, 3–4→2×2, 6→3×2, 8→4×2, 10→4×3 เพื่อรักษาสัดส่วนอาคารใกล้จัตุรัสในมุม isometric ไม่ให้ยาวเฉียงจนอ่านชื่อห้องไม่ออก</li>
+      <li><b>ทางเดินหลัก 3.0 ม.</b>: ทางเดินแนวนอนหน้าทุกแถวห้อง + แกนทางเดินแนวตั้งตรงกลาง เชื่อมลงโถงส่วนกลางโดยตรง เดินไปโซนรอคิวหรือคาเฟ่ได้โดยไม่ตัดผ่านห้องทีมอื่น</li>
+      <li><b>ส่วนกลาง 5 จุดรวมด้านหน้า (ลึก 6.5 ม.)</b>: ห้องเซิร์ฟเวอร์กระจกสีควัน, ห้องประชุมกระจก, ลิฟต์/ทางเข้าตรงกลาง, โซนรอคิวโควตา (Rate Limit) และคาเฟ่รวม — วางด้านหน้าเพื่อไม่บังห้องทีมด้านหลัง</li>
+      <li><b>ป้ายชื่อไม่ซ้อน (Smart LOD)</b>: ชื่อห้อง+ตัวเลขสรุปแสดงตลอดเวลา ส่วนชื่อตัวละครเมื่อมีหลายห้องจะแสดงเฉพาะคนที่ <b>รอคุณ / ติดโควตา</b> และทุกคนในห้องที่คลิกเลือกหรือชี้เมาส์ ที่เหลือแสดงเป็นจุดสีสถานะ</li>
+      <li><b>วัสดุสถาปัตย์ Modern</b>: พื้นไม้วอลนัท (#6B4A33), โต๊ะไม้โอ๊ค (#C8A27A), โครงเหล็กดำ, ผนังกระจกตัดขวาง (cutaway) และไฟ LED อุ่น (#FFD9A8) คุมโทนสะอาดไม่ใช้สี neon</li>
+    </ol>
+  </div>
+</section>
+
+<script>
+(() => {
+  'use strict';
+
+  // ==================== ค่าคงที่ผังอาคาร (หน่วย: เมตร) ====================
+  const RW = 12;          // ความกว้างห้องทีม (แกน X)
+  const RD = 9;           // ความลึกห้องทีม (แกน Z)
+  const ROOM_GAP = 0.6;   // ผนังร่วมระหว่างห้องติดกัน
+  const CORRIDOR = 3.0;   // ความกว้างทางเดินแนวนอนและแกนกลาง
+  const HUB_D = 6.6;      // ความลึกพื้นที่ส่วนกลางด้านหน้า
+  const SLAB_PAD = 0.9;   // ขอบฐานคอนกรีตยื่นรอบอาคาร
+
+  const TEAMS_POOL = [
+    { name: 'agent-office',     tag: 'แดชบอร์ด 3D',     color: '#C96F4E' },
+    { name: 'demo-shop',        tag: 'ร้านค้าออนไลน์',  color: '#3B82A6' },
+    { name: 'openbot-support',  tag: 'กลุ่มแชทลูกค้า',  color: '#5D9B7E' },
+    { name: 'billing-core',     tag: 'ระบบชำระเงิน',    color: '#B88746' },
+    { name: 'mobile-app',       tag: 'แอปมือถือ',       color: '#8B6BB1' },
+    { name: 'data-pipeline',    tag: 'ท่อข้อมูล ETL',   color: '#4F8F9D' },
+    { name: 'qa-automation',    tag: 'ทดสอบอัตโนมัติ',  color: '#A9667A' },
+    { name: 'openbot-sales',    tag: 'กลุ่มแชทฝ่ายขาย', color: '#7D9254' },
+    { name: 'design-system',    tag: 'ระบบ UI กลาง',    color: '#C47D59' },
+    { name: 'infra-cloud',      tag: 'โครงสร้างระบบ',   color: '#5F779A' },
+    { name: 'docs-portal',      tag: 'คู่มือและเอกสาร', color: '#9E8558' },
+    { name: 'analytics-bi',     tag: 'รายงานวิเคราะห์', color: '#6E8B74' }
+  ];
+
+  // บทบาทและสีตาม asset-spec.md
+  const ROLES = [
+    { id: 'codex',    label: 'Codex',     top: '#2F4A6D', bot: '#2E3238', acc: 'headset' },
+    { id: 'agy',      label: 'agy',       top: '#6E8B74', bot: '#3B3F3A', acc: 'visor' },
+    { id: 'reviewer', label: 'QA',        top: '#8A8F98', bot: '#34373C', acc: 'glasses' },
+    { id: 'research', label: 'Research',  top: '#B49A6A', bot: '#44403A', acc: 'glasses' },
+    { id: 'dev1',     label: 'Dev',       top: '#5E7C8A', bot: '#33363B', acc: 'none' },
+    { id: 'dev2',     label: 'Dev',       top: '#9C6B5A', bot: '#33363B', acc: 'none' },
+    { id: 'dev3',     label: 'Dev',       top: '#7A8450', bot: '#33363B', acc: 'none' },
+    { id: 'dev4',     label: 'Dev',       top: '#6D6A8C', bot: '#33363B', acc: 'none' }
+  ];
+
+  const SKIN_TONES = ['#F0C8A8', '#E4B590', '#D49E76', '#F4D3B8'];
+  const HAIR_TONES = ['#2B2623', '#43342B', '#1F2024', '#5A4332'];
+
+  const STATUS_META = {
+    WORKING: { label: 'ทำงาน',    color: '#34D399', border: '#1E6E52' },
+    WAIT:    { label: 'รอคุณ',    color: '#FBBF24', border: '#7A5B14' },
+    LIMIT:   { label: 'ติดโควตา', color: '#F87171', border: '#7F2D2D' },
+    DONE:    { label: 'เสร็จแล้ว', color: '#38BDF8', border: '#1E5B7A' },
+    IDLE:    { label: 'ว่าง',     color: '#9CA3AF', border: '#4B5563' }
+  };
+
+  // ==================== สถานะหลักของจำลอง ====================
+  const canvas = document.getElementById('stage');
+  const ctx = canvas.getContext('2d');
+  let dpr = Math.min(window.devicePixelRatio || 1, 2);
+  let viewW = window.innerWidth;
+  let viewH = window.innerHeight;
+
+  let rooms = [];
+  let agents = [];
+  let layout = null;
+  let nextAgentId = 1;
+  let selectedRoomId = null;
+  let hoveredRoomId = null;
+  let labelMode = 'smart';
+  let liftDoorOpen = 0; // 0..1 อนิเมชันเปิดประตูลิฟต์
+  let liftDoorTimer = 0;
+
+  // กล้อง isometric (pan + zoom พร้อม smooth interpolation)
+  const cam = {
+    x: 0, y: 0, zoom: 18,
+    tx: 0, ty: 0, tzoom: 18,
+    dragging: false, dragMoved: false,
+    lx: 0, ly: 0
+  };
+
+  // ตัวสุ่ม deterministic สำหรับสร้างฉากตั้งต้นให้ดูสวยสมดุล
+  function makeRng(seed) {
+    let s = seed >>> 0;
+    return () => {
+      s = (s * 1664525 + 1013904223) >>> 0;
+      return s / 4294967296;
+    };
+  }
+
+  // ==================== คำนวณผังอาคารตามจำนวนห้อง ====================
+  function gridShape(count) {
+    if (count <= 1) return { cols: 1, rows: 1 };
+    if (count === 2) return { cols: 2, rows: 1 };
+    if (count <= 4) return { cols: 2, rows: 2 };
+    if (count <= 6) return { cols: 3, rows: 2 };
+    if (count <= 8) return { cols: 4, rows: 2 };
+    return { cols: 4, rows: Math.ceil(count / 4) };
+  }
+
+  function computeLayout(count) {
+    const { cols, rows } = gridShape(count);
+    const hasSpine = cols >= 2;
+    const leftCols = hasSpine ? Math.ceil(cols / 2) : cols;
+    const rightCols = cols - leftCols;
+
+    const colX = [];
+    let curX = 0;
+    for (let c = 0; c < cols; c++) {
+      if (hasSpine && c === leftCols) {
+        curX += CORRIDOR - ROOM_GAP;
+      }
+      colX.push(curX);
+      curX += RW + ROOM_GAP;
+    }
+    const gridW = curX - ROOM_GAP;
+    const spineX = hasSpine
+      ? colX[leftCols - 1] + RW + CORRIDOR * 0.5
+      : gridW * 0.5;
+
+    const rowZ = [];
+    for (let r = 0; r < rows; r++) {
+      rowZ.push(r * (RD + CORRIDOR));
+    }
+
+    const totalW = Math.max(gridW, 25);
+    const gridOffsetX = (totalW - gridW) * 0.5;
+    const shiftedColX = colX.map(x => x + gridOffsetX);
+    const shiftedSpineX = spineX + gridOffsetX;
+
+    const hubZ = rows * (RD + CORRIDOR);
+    const totalD = hubZ + HUB_D;
+
+    // แบ่งพื้นที่ส่วนกลางด้านหน้า 5 โซนตามสัดส่วนความกว้างอาคาร
+    const segs = [
+      { id: 'server',  name: 'ห้องเซิร์ฟเวอร์',  ratio: 0.17 },
+      { id: 'meeting', name: 'ห้องประชุมกระจก',  ratio: 0.22 },
+      { id: 'lobby',   name: 'โถงลิฟต์ / ทางเข้า', ratio: 0.20 },
+      { id: 'limit',   name: 'โซนรอคิวโควตา',     ratio: 0.21 },
+      { id: 'cafe',    name: 'คาเฟ่ / มุมพักรวม', ratio: 0.20 }
+    ];
+    let hx = 0;
+    const hubZones = segs.map(s => {
+      const w = totalW * s.ratio;
+      const zObj = { id: s.id, name: s.name, x: hx, z: hubZ, w, d: HUB_D };
+      hx += w;
+      return zObj;
+    });
+
+    const lobbyZone = hubZones.find(z => z.id === 'lobby');
+    const limitZone = hubZones.find(z => z.id === 'limit');
+    const cafeZone  = hubZones.find(z => z.id === 'cafe');
+
+    // จุดลิฟต์ (จุดเริ่มต้นเมื่อทีม/คนใหม่มาถึง)
+    const liftSpawn = {
+      x: lobbyZone.x + lobbyZone.w * 0.5,
+      z: lobbyZone.z + lobbyZone.d - 1.5
+    };
+
+    // จุดนั่ง/ยืนในโซนรอคิวโควตา (รองรับสูงสุด 16 คน)
+    const limitSlots = [];
+    for (let i = 0; i < 16; i++) {
+      const col = i % 4;
+      const row = Math.floor(i / 4);
+      limitSlots.push({
+        x: limitZone.x + 1.0 + (col / 3) * Math.max(1.2, limitZone.w - 2.0),
+        z: limitZone.z + 1.4 + row * 1.15
+      });
+    }
+
+    // จุดพักในคาเฟ่กลาง
+    const cafeSlots = [];
+    for (let i = 0; i < 10; i++) {
+      const col = i % 5;
+      const row = Math.floor(i / 5);
+      cafeSlots.push({
+        x: cafeZone.x + 0.9 + (col / 4) * Math.max(1.2, cafeZone.w - 1.8),
+        z: cafeZone.z + 1.9 + row * 2.0
+      });
+    }
+
+    // ตำแหน่งสล็อตห้องทั้งหมด (เรียงแถวบน→ล่าง ซ้าย→ขวา)
+    const roomSlots = [];
+    for (let r = 0; r < rows; r++) {
+      for (let c = 0; c < cols; c++) {
+        roomSlots.push({
+          col: c,
+          row: r,
+          x: shiftedColX[c],
+          z: rowZ[r],
+          w: RW,
+          d: RD,
+          doorX: shiftedColX[c] + RW * 0.5,
+          doorZ: rowZ[r] + RD,
+          corridorZ: rowZ[r] + RD + CORRIDOR * 0.5
+        });
+      }
+    }
+
+    return {
+      cols, rows, hasSpine, leftCols, rightCols,
+      totalW, totalD, hubZ,
+      spineX: shiftedSpineX,
+      corridorZs: rowZ.map(z => z + RD + CORRIDOR * 0.5),
+      hubZones, lobbyZone, limitZone, cafeZone,
+      liftSpawn, limitSlots, cafeSlots, roomSlots
+    };
+  }
+
+  // ==================== จุดเฟอร์นิเจอร์ภายในแต่ละห้องทีม (พิกัดท้องถิ่น 0..12, 0..9) ====================
+  function getRoomSpots(room) {
+    const ox = room.x;
+    const oz = room.z;
+    // โต๊ะหัวหน้า (หัวห้อง ด้านหลังกลาง)
+    const leadSeat = { x: ox + 6.0, z: oz + 1.35 };
+
+    // แถวรอหน้าโต๊ะหัวหน้า (WAIT)
+    const waitQueue = [
+      { x: ox + 4.9, z: oz + 2.85 },
+      { x: ox + 6.0, z: oz + 2.85 },
+      { x: ox + 7.1, z: oz + 2.85 },
+      { x: ox + 5.45, z: oz + 3.45 },
+      { x: ox + 6.55, z: oz + 3.45 }
+    ];
+
+    // 3 pod โต๊ะทำงาน (pod ละ 4 ที่นั่ง หันหน้าชนกัน 2×2 = 12 ที่นั่ง)
+    const podCenters = [
+      { x: ox + 2.5, z: oz + 5.35 },
+      { x: ox + 6.0, z: oz + 5.35 },
+      { x: ox + 9.5, z: oz + 5.35 }
+    ];
+    const desks = [];
+    podCenters.forEach((pc, pIdx) => {
+      // แถวบนของ pod หันเข้า +Z, แถวล่างหันเข้า -Z
+      desks.push({ x: pc.x - 0.78, z: pc.z - 0.98, dir: 1, pod: pIdx });
+      desks.push({ x: pc.x + 0.78, z: pc.z - 0.98, dir: 1, pod: pIdx });
+      desks.push({ x: pc.x - 0.78, z: pc.z + 0.98, dir: -1, pod: pIdx });
+      desks.push({ x: pc.x + 0.78, z: pc.z + 0.98, dir: -1, pod: pIdx });
+    });
+
+    // มุมพักเล็กในห้อง (ด้านหน้าซ้าย & ขวา ข้างประตู)
+    const loungeSpots = [
+      { x: ox + 1.4, z: oz + 7.95 },
+      { x: ox + 2.4, z: oz + 7.95 },
+      { x: ox + 3.4, z: oz + 7.95 },
+      { x: ox + 9.1, z: oz + 7.95 },
+      { x: ox + 10.3, z: oz + 7.95 }
+    ];
+
+    return { leadSeat, waitQueue, podCenters, desks, loungeSpots };
+  }
+
+  // ==================== เส้นทางเดินแบบ Manhattan ผ่านประตูและทางเดิน ====================
+  function buildPath(agent, targetX, targetZ, targetRoomId) {
+    const pts = [];
+    const curX = agent.x;
+    const curZ = agent.z;
+    const sameRoom = agent.inRoomId !== null && agent.inRoomId === targetRoomId;
+
+    if (sameRoom) {
+      pts.push({ x: targetX, z: targetZ });
+      return pts;
+    }
+
+    // ถ้าอยู่ในห้องเดิม ให้เดินออกประตูห้องสู่ทางเดินก่อน
+    if (agent.inRoomId !== null) {
+      const srcRoom = rooms.find(r => r.id === agent.inRoomId);
+      if (srcRoom) {
+        pts.push({ x: srcRoom.doorX, z: srcRoom.doorZ - 0.6 });
+        pts.push({ x: srcRoom.doorX, z: srcRoom.corridorZ });
+      }
+    }
+
+    // ถ้าเป้าหมายอยู่ในห้องทีม
+    if (targetRoomId !== null) {
+      const dstRoom = rooms.find(r => r.id === targetRoomId);
+      if (dstRoom) {
+        // ถ้ามาจากโถงกลางหรือแถวอื่น ให้เดินผ่านแกนทางเดินกลาง (spineX)
+        const lastZ = pts.length ? pts[pts.length - 1].z : curZ;
+        if (Math.abs(lastZ - dstRoom.corridorZ) > 0.5) {
+          pts.push({ x: layout.spineX, z: lastZ });
+          pts.push({ x: layout.spineX, z: dstRoom.corridorZ });
+        }
+        pts.push({ x: dstRoom.doorX, z: dstRoom.corridorZ });
+        pts.push({ x: dstRoom.doorX, z: dstRoom.doorZ - 0.7 });
+      }
+    } else {
+      // เป้าหมายอยู่ในพื้นที่ส่วนกลาง (Front Hub)
+      const hubWalkZ = layout.hubZ - CORRIDOR * 0.5;
+      const lastZ = pts.length ? pts[pts.length - 1].z : curZ;
+      if (lastZ < layout.hubZ - 0.2) {
+        pts.push({ x: layout.spineX, z: lastZ });
+        pts.push({ x: layout.spineX, z: hubWalkZ });
+        pts.push({ x: targetX, z: hubWalkZ });
+      } else {
+        pts.push({ x: targetX, z: layout.hubZ + 0.6 });
+      }
+    }
+
+    pts.push({ x: targetX, z: targetZ });
+    return pts;
+  }
+
+  function sendAgentToStatus(agent, status, immediate = false) {
+    const room = rooms.find(r => r.id === agent.roomId);
+    if (!room) return;
+    const spots = getRoomSpots(room);
+
+    agent.status = status;
+    if (status === 'DONE') {
+      // ฉลองที่โต๊ะก่อน แล้วค่อยเดินไปพัก
+      agent.celebrateTimer = 2.4;
+      const desk = spots.desks[agent.deskIdx % spots.desks.length];
+      if (immediate) {
+        agent.x = desk.x; agent.z = desk.z; agent.inRoomId = room.id;
+        agent.path = [];
+      } else {
+        agent.path = buildPath(agent, desk.x, desk.z, room.id);
+        agent.destRoomId = room.id;
+      }
+      return;
+    }
+
+    let tx, tz, destRoomId = room.id;
+    if (agent.isLead) {
+      tx = spots.leadSeat.x;
+      tz = spots.leadSeat.z;
+    } else if (status === 'WORKING') {
+      const desk = spots.desks[agent.deskIdx % spots.desks.length];
+      tx = desk.x; tz = desk.z;
+    } else if (status === 'WAIT') {
+      const waiters = agents.filter(a => a.roomId === room.id && !a.isLead && a.status === 'WAIT' && a.id !== agent.id);
+      const slot = spots.waitQueue[waiters.length % spots.waitQueue.length];
+      tx = slot.x; tz = slot.z;
+    } else if (status === 'LIMIT') {
+      const limiters = agents.filter(a => a.status === 'LIMIT' && a.id !== agent.id);
+      const slot = layout.limitSlots[limiters.length % layout.limitSlots.length];
+      tx = slot.x; tz = slot.z; destRoomId = null;
+    } else {
+      // IDLE: ส่วนใหญ่อยู่มุมพักในห้อง บางคนเดินไปคาเฟ่กลาง
+      if (agent.id % 4 === 0) {
+        const cafeUsers = agents.filter(a => a.status === 'IDLE' && a.inRoomId === null && a.id !== agent.id);
+        const slot = layout.cafeSlots[cafeUsers.length % layout.cafeSlots.length];
+        tx = slot.x; tz = slot.z; destRoomId = null;
+      } else {
+        const loungers = agents.filter(a => a.roomId === room.id && a.status === 'IDLE' && a.id !== agent.id);
+        const slot = spots.loungeSpots[loungers.length % spots.loungeSpots.length];
+        tx = slot.x; tz = slot.z;
+      }
+    }
+
+    if (immediate) {
+      agent.x = tx; agent.z = tz;
+      agent.inRoomId = destRoomId;
+      agent.destRoomId = destRoomId;
+      agent.path = [];
+    } else {
+      agent.path = buildPath(agent, tx, tz, destRoomId);
+      agent.destRoomId = destRoomId;
+    }
+  }
+
+  // ==================== สร้างชุดห้องและตัวละคร ====================
+  function createMember(room, deskIdx, rng, spawnFromLift = false, initialStatus = 'WORKING') {
+    const role = ROLES[Math.floor(rng() * ROLES.length)];
+    const sameRoleCount = agents.filter(a => a.roomId === room.id && a.roleId === role.id).length;
+    const suffix = sameRoleCount > 0 ? '-' + (sameRoleCount + 1) : '';
+    const ag = {
+      id: nextAgentId++,
+      roomId: room.id,
+      isLead: false,
+      roleId: role.id,
+      name: role.label + suffix,
+      topColor: role.top,
+      botColor: role.bot,
+      skinColor: SKIN_TONES[Math.floor(rng() * SKIN_TONES.length)],
+      hairColor: HAIR_TONES[Math.floor(rng() * HAIR_TONES.length)],
+      acc: role.acc,
+      deskIdx,
+      status: initialStatus,
+      x: spawnFromLift ? layout.liftSpawn.x + (rng() - 0.5) * 1.0 : room.x + 6,
+      z: spawnFromLift ? layout.liftSpawn.z + (rng() - 0.5) * 0.6 : room.z + 5,
+      inRoomId: spawnFromLift ? null : room.id,
+      destRoomId: room.id,
+      path: [],
+      speed: 4.4 + rng() * 1.0,
+      phase: rng() * Math.PI * 2,
+      celebrateTimer: 0
+    };
+    agents.push(ag);
+    sendAgentToStatus(ag, initialStatus, !spawnFromLift);
+    return ag;
+  }
+
+  function createLead(room, rng, spawnFromLift = false) {
+    const ag = {
+      id: nextAgentId++,
+      roomId: room.id,
+      isLead: true,
+      roleId: 'lead',
+      name: 'Claude (หัวหน้า)',
+      topColor: '#C96F4E',
+      botColor: '#3A3A3C',
+      skinColor: SKIN_TONES[Math.floor(rng() * SKIN_TONES.length)],
+      hairColor: '#2B2623',
+      acc: 'crown',
+      deskIdx: -1,
+      status: 'WORKING',
+      x: spawnFromLift ? layout.liftSpawn.x : room.x + 6,
+      z: spawnFromLift ? layout.liftSpawn.z : room.z + 1.35,
+      inRoomId: spawnFromLift ? null : room.id,
+      destRoomId: room.id,
+      path: [],
+      speed: 4.8,
+      phase: rng() * Math.PI * 2,
+      celebrateTimer: 0
+    };
+    agents.push(ag);
+    sendAgentToStatus(ag, 'WORKING', !spawnFromLift);
+    return ag;
+  }
+
+  function pickInitialStatus(rng) {
+    const r = rng();
+    if (r < 0.58) return 'WORKING';
+    if (r < 0.74) return 'WAIT';
+    if (r < 0.86) return 'IDLE';
+    return 'LIMIT';
+  }
+
+  function buildOffice(roomCount) {
+    const rng = makeRng(202604 + roomCount * 97);
+    layout = computeLayout(roomCount);
+    rooms = [];
+    agents = [];
+    nextAgentId = 1;
+    selectedRoomId = null;
+    closeInspector();
+
+    for (let i = 0; i < roomCount; i++) {
+      const slot = layout.roomSlots[i];
+      const tpl = TEAMS_POOL[i % TEAMS_POOL.length];
+      const room = {
+        id: i + 1,
+        name: tpl.name,
+        tag: tpl.tag,
+        color: tpl.color,
+        x: slot.x,
+        z: slot.z,
+        w: slot.w,
+        d: slot.d,
+        doorX: slot.doorX,
+        doorZ: slot.doorZ,
+        corridorZ: slot.corridorZ,
+        reveal: 1,      // 0..1 อนิเมชันห้องโผล่ขึ้นจากพื้น
+        badgePop: 1     // 0..1 อนิเมชันป้ายชื่อเด้ง
+      };
+      rooms.push(room);
+
+      createLead(room, rng, false);
+      // 6–9 ลูกทีมต่อห้อง (8 ห้อง = ~64–72 ตัวละครตาม brief)
+      const memberCount = 6 + Math.floor(rng() * 4);
+      for (let m = 0; m < memberCount; m++) {
+        createMember(room, m, rng, false, pickInitialStatus(rng));
+      }
+    }
+
+    syncRoomButtons();
+    updateStats();
+    fitCamera(true);
+  }
+
+  // ==================== การกระทำจากปุ่ม ====================
+  function addTeamAnimated() {
+    if (rooms.length >= 12) {
+      showToast('จำลองสูงสุด 12 ห้องแล้ว (รองรับกว่า 100 ตัวละคร)');
+      return;
+    }
+    const newCount = rooms.length + 1;
+    const newLayout = computeLayout(newCount);
+    const oldRooms = rooms;
+
+    // ย้ายพิกัดห้องเดิมให้ตรงกับผังใหม่ (ถ้าจำนวนคอลัมน์หรือแถวเปลี่ยน)
+    layout = newLayout;
+    oldRooms.forEach((rm, idx) => {
+      const slot = layout.roomSlots[idx];
+      const dx = slot.x - rm.x;
+      const dz = slot.z - rm.z;
+      rm.x = slot.x; rm.z = slot.z;
+      rm.doorX = slot.doorX; rm.doorZ = slot.doorZ;
+      rm.corridorZ = slot.corridorZ;
+      if (Math.abs(dx) > 0.01 || Math.abs(dz) > 0.01) {
+        agents.forEach(a => {
+          if (a.roomId === rm.id && a.inRoomId === rm.id) {
+            a.x += dx; a.z += dz;
+            a.path.forEach(p => { p.x += dx; p.z += dz; });
+          } else if (a.inRoomId === null) {
+            sendAgentToStatus(a, a.status, true);
+          }
+        });
+      }
+    });
+
+    const idx = rooms.length;
+    const slot = layout.roomSlots[idx];
+    const tpl = TEAMS_POOL[idx % TEAMS_POOL.length];
+    const rng = makeRng(Date.now() & 0xffff);
+    const room = {
+      id: idx + 1,
+      name: tpl.name,
+      tag: tpl.tag,
+      color: tpl.color,
+      x: slot.x,
+      z: slot.z,
+      w: slot.w,
+      d: slot.d,
+      doorX: slot.doorX,
+      doorZ: slot.doorZ,
+      corridorZ: slot.corridorZ,
+      reveal: 0.001,
+      badgePop: 0.001
+    };
+    rooms.push(room);
+
+    // เปิดประตูลิฟต์ แล้วให้หัวหน้า + ลูกทีม 5 คนเดินเข้าห้องใหม่
+    liftDoorTimer = 2.8;
+    createLead(room, rng, true);
+    const members = 5;
+    for (let m = 0; m < members; m++) {
+      const ag = createMember(room, m, rng, true, m === 4 ? 'WAIT' : 'WORKING');
+      ag.z += 0.45 * (m + 1); // เดินเรียงแถวออกจากลิฟต์
+    }
+
+    syncRoomButtons();
+    updateStats();
+    fitCamera(false);
+    showToast(`ห้องใหม่ "${room.name}" มาถึงแล้ว — ทีมกำลังเดินออกจากลิฟต์`);
+  }
+
+  function addMemberAnimated() {
+    // ถ้าเลือกห้องไว้อยู่ ให้เพิ่มเข้าห้องนั้น ไม่งั้นสุ่มห้องที่ยังมีโต๊ะว่าง
+    let targetRoom = rooms.find(r => r.id === selectedRoomId);
+    if (!targetRoom || countMembersInRoom(targetRoom.id) >= 12) {
+      const avail = rooms.filter(r => countMembersInRoom(r.id) < 12);
+      if (!avail.length) {
+        showToast('ทุกห้องเต็ม 12 โต๊ะแล้ว กด "เพิ่มทีม" เพื่อขยายห้องใหม่');
+        return;
+      }
+      targetRoom = avail[Math.floor(Math.random() * avail.length)];
+    }
+
+    const usedDesks = new Set(
+      agents.filter(a => a.roomId === targetRoom.id && !a.isLead).map(a => a.deskIdx)
+    );
+    let freeDesk = 0;
+    while (usedDesks.has(freeDesk) && freeDesk < 12) freeDesk++;
+
+    const rng = makeRng((Date.now() + nextAgentId * 31) & 0xffff);
+    liftDoorTimer = 1.8;
+    const ag = createMember(targetRoom, freeDesk, rng, true, 'WORKING');
+
+    updateStats();
+    if (selectedRoomId === targetRoom.id) renderInspector(targetRoom);
+    showToast(`${ag.name} เดินออกจากลิฟต์ไปประจำโต๊ะที่ห้อง ${targetRoom.name}`);
+  }
+
+  function shuffleStatuses() {
+    const pool = ['WORKING', 'WORKING', 'WORKING', 'WAIT', 'LIMIT', 'IDLE', 'DONE'];
+    let moved = 0;
+    agents.forEach(ag => {
+      if (ag.isLead) return;
+      if (Math.random() < 0.65) {
+        const nextSt = pool[Math.floor(Math.random() * pool.length)];
+        sendAgentToStatus(ag, nextSt, false);
+        moved++;
+      }
+    });
+    updateStats();
+    if (selectedRoomId !== null) {
+      const rm = rooms.find(r => r.id === selectedRoomId);
+      if (rm) renderInspector(rm);
+    }
+    showToast(`สุ่มเปลี่ยนสถานะ ${moved} ตัวละคร — กำลังเดินย้ายโซนตามสถานะจริง`);
+  }
+
+  function countMembersInRoom(roomId) {
+    return agents.filter(a => a.roomId === roomId && !a.isLead).length;
+  }
+
+  // ==================== การแปลงพิกัด Isometric ====================
+  const COS30 = Math.cos(Math.PI / 6); // 0.8660254
+  const SIN30 = 0.5;
+
+  function isoRaw(x, y, z) {
+    return {
+      x: (x - z) * COS30,
+      y: (x + z) * SIN30 - y
+    };
+  }
+
+  function iso(x, y, z) {
+    const r = isoRaw(x, y, z);
+    return {
+      x: viewW * 0.5 + (r.x - cam.x) * cam.zoom,
+      y: viewH * 0.5 + (r.y - cam.y) * cam.zoom
+    };
+  }
+
+  function screenToGround(sx, sy) {
+    const rx = (sx - viewW * 0.5) / cam.zoom + cam.x;
+    const ry = (sy - viewH * 0.5) / cam.zoom + cam.y;
+    const a = rx / COS30;
+    const b = ry / SIN30;
+    return { x: (a + b) * 0.5, z: (b - a) * 0.5 };
+  }
+
+  function fitCamera(instant = false) {
+    const corners = [
+      isoRaw(-SLAB_PAD, 0, -SLAB_PAD),
+      isoRaw(layout.totalW + SLAB_PAD, 0, -SLAB_PAD),
+      isoRaw(-SLAB_PAD, 0, layout.totalD + SLAB_PAD),
+      isoRaw(layout.totalW + SLAB_PAD, 0, layout.totalD + SLAB_PAD),
+      isoRaw(layout.totalW * 0.5, 4.2, 0)
+    ];
+    let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+    corners.forEach(p => {
+      if (p.x < minX) minX = p.x;
+      if (p.x > maxX) maxX = p.x;
+      if (p.y < minY) minY = p.y;
+      if (p.y > maxY) maxY = p.y;
+    });
+    const spanX = maxX - minX;
+    const spanY = maxY - minY;
+    const availW = Math.max(360, viewW - 80);
+    const availH = Math.max(300, viewH - 165);
+    const targetZoom = Math.max(7.5, Math.min(26, Math.min(availW / spanX, availH / spanY) * 0.94));
+
+    cam.tx = (minX + maxX) * 0.5;
+    cam.ty = (minY + maxY) * 0.5 - 1.0;
+    cam.tzoom = targetZoom;
+    if (instant) {
+      cam.x = cam.tx; cam.y = cam.ty; cam.zoom = cam.tzoom;
+    }
+  }
+
+  // ==================== ฟังก์ชันวาดรูปทรง 2.5D ====================
+  function poly(pts, fill, stroke, lineWidth = 1) {
+    ctx.beginPath();
+    ctx.moveTo(pts[0].x, pts[0].y);
+    for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i].x, pts[i].y);
+    ctx.closePath();
+    if (fill) { ctx.fillStyle = fill; ctx.fill(); }
+    if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = lineWidth; ctx.stroke(); }
+  }
+
+  function drawQuadGround(x, z, w, d, y, fill, stroke, lw = 1) {
+    const p1 = iso(x, y, z);
+    const p2 = iso(x + w, y, z);
+    const p3 = iso(x + w, y, z + d);
+    const p4 = iso(x, y, z + d);
+    poly([p1, p2, p3, p4], fill, stroke, lw);
+  }
+
+  function drawBox(x, y, z, w, h, d, topCol, leftCol, rightCol, strokeCol = null) {
+    if (h <= 0.005) return;
+    const t1 = iso(x, y + h, z);
+    const t2 = iso(x + w, y + h, z);
+    const t3 = iso(x + w, y + h, z + d);
+    const t4 = iso(x, y + h, z + d);
+
+    const b2 = iso(x + w, y, z);
+    const b3 = iso(x + w, y, z + d);
+    const b4 = iso(x, y, z + d);
+
+    // หน้าซ้าย (+Z facing)
+    poly([t4, t3, b3, b4], leftCol, strokeCol, 0.7);
+    // หน้าขวา (+X facing)
+    poly([t2, t3, b3, b2], rightCol, strokeCol, 0.7);
+    // ด้านบน (+Y facing)
+    poly([t1, t2, t3, t4], topCol, strokeCol, 0.7);
+  }
+
+  function drawGlassPanelX(x, y, z, w, h, fill, frameCol) {
+    if (h <= 0.01) return;
+    const p1 = iso(x, y, z);
+    const p2 = iso(x + w, y, z);
+    const p3 = iso(x + w, y + h, z);
+    const p4 = iso(x, y + h, z);
+    poly([p1, p2, p3, p4], fill, frameCol, Math.max(1, cam.zoom * 0.09));
+    // เสาเหล็กแบ่งช่องกระจก
+    const panels = Math.max(1, Math.round(w / 2.2));
+    ctx.strokeStyle = frameCol;
+    ctx.lineWidth = Math.max(0.8, cam.zoom * 0.06);
+    for (let i = 1; i < panels; i++) {
+      const mx = x + (w * i) / panels;
+      const a = iso(mx, y, z);
+      const b = iso(mx, y + h, z);
+      ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
+    }
+  }
+
+  function drawGlassPanelZ(x, y, z, d, h, fill, frameCol) {
+    if (h <= 0.01) return;
+    const p1 = iso(x, y, z);
+    const p2 = iso(x, y, z + d);
+    const p3 = iso(x, y + h, z + d);
+    const p4 = iso(x, y + h, z);
+    poly([p1, p2, p3, p4], fill, frameCol, Math.max(1, cam.zoom * 0.09));
+    const panels = Math.max(1, Math.round(d / 2.2));
+    ctx.strokeStyle = frameCol;
+    ctx.lineWidth = Math.max(0.8, cam.zoom * 0.06);
+    for (let i = 1; i < panels; i++) {
+      const mz = z + (d * i) / panels;
+      const a = iso(x, y, mz);
+      const b = iso(x, y + h, mz);
+      ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
+    }
+  }
+
+  // ==================== วาดฉากหลัก ====================
+  function drawBaseAndFloors() {
+    const W = layout.totalW;
+    const D = layout.totalD;
+
+    // เงาใต้ฐานอาคาร
+    const s1 = iso(-SLAB_PAD + 0.6, -0.55, -SLAB_PAD + 0.9);
+    const s2 = iso(W + SLAB_PAD + 0.6, -0.55, -SLAB_PAD + 0.9);
+    const s3 = iso(W + SLAB_PAD + 0.6, -0.55, D + SLAB_PAD + 0.9);
+    const s4 = iso(-SLAB_PAD + 0.6, -0.55, D + SLAB_PAD + 0.9);
+    poly([s1, s2, s3, s4], 'rgba(0,0,0,0.45)');
+
+    // ฐานคอนกรีต slab (M_concrete_dark + M_concrete)
+    drawBox(
+      -SLAB_PAD, -0.55, -SLAB_PAD,
+      W + SLAB_PAD * 2, 0.55, D + SLAB_PAD * 2,
+      '#B8B5AF', '#7C7974', '#63605B', 'rgba(20,20,24,0.35)'
+    );
+
+    // พื้นทางเดินคอนกรีตขัดมัน (M_concrete)
+    drawQuadGround(0, 0, W, D, 0.01, '#C9C6C0', 'rgba(42,42,44,0.2)', 1);
+
+    // เส้นรอยต่อแผ่นพื้นทางเดิน (เพิ่มความรู้สึกสถาปัตย์)
+    ctx.strokeStyle = 'rgba(70, 68, 64, 0.16)';
+    ctx.lineWidth = 0.8;
+    for (let x = 3; x < W; x += 3) {
+      const a = iso(x, 0.015, 0);
+      const b = iso(x, 0.015, D);
+      ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
+    }
+    for (let z = 3; z < D; z += 3) {
+      const a = iso(0, 0.015, z);
+      const b = iso(W, 0.015, z);
+      ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
+    }
+
+    // แถบไฟนำทางอุ่นบนแกนทางเดินกลาง (M_led_warm)
+    if (layout.hasSpine) {
+      drawQuadGround(layout.spineX - 0.12, 0.5, 0.24, layout.hubZ - 0.7, 0.02, 'rgba(255, 217, 168, 0.45)');
+    }
+    layout.corridorZs.forEach(cz => {
+      drawQuadGround(0.5, cz - 0.09, W - 1.0, 0.18, 0.02, 'rgba(255, 217, 168, 0.35)');
+    });
+
+    // พื้นโถงส่วนกลางด้านหน้า (5 โซน)
+    layout.hubZones.forEach(hz => {
+      let floorCol = '#D9D4CC'; // M_tile
+      if (hz.id === 'server')  floorCol = '#353942';
+      if (hz.id === 'meeting') floorCol = '#BFA88F';
+      if (hz.id === 'lobby')   floorCol = '#DCD7CE';
+      if (hz.id === 'limit')   floorCol = '#D4C7BC';
+      if (hz.id === 'cafe')    floorCol = '#856044';
+      drawQuadGround(hz.x + 0.12, hz.z + 0.12, hz.w - 0.24, hz.d - 0.24, 0.025, floorCol, 'rgba(42,42,44,0.28)', 1);
+
+      // แถบเตือนนุ่มๆ รอบโซนรอคิวโควตา
+      if (hz.id === 'limit') {
+        drawQuadGround(hz.x + 0.25, hz.z + 0.25, hz.w - 0.5, 0.22, 0.03, 'rgba(248, 113, 113, 0.55)');
+      }
+      // พรมต้อนรับโถงลิฟต์
+      if (hz.id === 'lobby') {
+        drawQuadGround(hz.x + hz.w * 0.22, hz.z + 1.0, hz.w * 0.56, hz.d - 2.0, 0.03, '#4A4E57');
+      }
+    });
+
+    // พื้นห้องทีม (ไม้วอลนัท M_walnut + แถบสีประจำทีม)
+    rooms.forEach(rm => {
+      const s = easeOutCubic(rm.reveal);
+      const cx = rm.x + rm.w * 0.5;
+      const cz = rm.z + rm.d * 0.5;
+      const w = rm.w * s;
+      const d = rm.d * s;
+      const rx = cx - w * 0.5;
+      const rz = cz - d * 0.5;
+
+      const isSel = rm.id === selectedRoomId;
+      const isHov = rm.id === hoveredRoomId;
+
+      // พื้นไม้วอลนัท
+      drawQuadGround(rx, rz, w, d, 0.03, '#6B4A33', isSel ? '#FFD9A8' : '#2A2A2C', isSel ? 2.2 : 1.1);
+
+      // ลายแผ่นไม้วอลนัทบางๆ
+      if (s > 0.7) {
+        ctx.strokeStyle = 'rgba(40, 24, 14, 0.22)';
+        ctx.lineWidth = 0.7;
+        for (let lx = rx + 1.5; lx < rx + w; lx += 1.5) {
+          const a = iso(lx, 0.035, rz);
+          const b = iso(lx, 0.035, rz + d);
+          ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
+        }
+      }
+
+      // พรมสีประจำทีมใต้โซนหัวหน้า + แถบสีหน้าประตู
+      if (s > 0.4) {
+        drawQuadGround(rm.x + 3.4, rm.z + 0.55, 5.2, 2.35, 0.04, hexAlpha(rm.color, 0.42), hexAlpha(rm.color, 0.85), 1);
+        // แถบสีประจำทีมตรงธรณีประตู
+        drawQuadGround(rm.doorX - 1.1, rm.doorZ - 0.35, 2.2, 0.35, 0.045, rm.color);
+        // พรมมุมพักเล็ก
+        drawQuadGround(rm.x + 0.6, rm.z + 7.1, 3.6, 1.55, 0.04, '#7A7D75');
+      }
+
+      // ไฮไลต์ห้องเมื่อเลือกหรือชี้เมาส์
+      if (isSel || isHov) {
+        drawQuadGround(
+          rm.x, rm.z, rm.w, rm.d, 0.05,
+          isSel ? hexAlpha(rm.color, 0.14) : 'rgba(255,255,255,0.06)',
+          isSel ? '#FFD9A8' : 'rgba(255,255,255,0.5)',
+          isSel ? 2.2 : 1.2
+        );
+      }
+    });
+  }
+
+  // ==================== สร้างรายการวัตถุ 3D เพื่อเรียง Depth (Painter's Algorithm) ====================
+  function collectSceneDrawables(time) {
+    const list = [];
+    const push = (depth, fn) => list.push({ depth, fn });
+
+    // 1. ผนังด้านหลังและด้านข้างของแต่ละห้องทีม
+    rooms.forEach(rm => {
+      const ease = easeOutBack(Math.min(1, rm.reveal));
+      const hWall = 2.65 * ease;
+      const hGlass = 2.2 * ease;
+      const hLow = 0.85 * ease;
+      if (hWall <= 0.02) return;
+
+      // ผนังหลัง (z = rm.z) ปูนขาว M_plaster + แถบไฟ LED อุ่นบนหัวผนัง
+      push(rm.x + rm.w * 0.5 + rm.z - 0.1, () => {
+        drawBox(rm.x, 0, rm.z, rm.w, hWall, 0.22, '#F4F2ED', '#DDD9D0', '#C6C2B9', 'rgba(42,42,44,0.28)');
+        // แถบไฟ LED อุ่น + แถบสีประจำทีม
+        drawBox(rm.x + 0.6, hWall - 0.24, rm.z + 0.22, rm.w - 1.2, 0.10, 0.04, '#FFD9A8', '#FFD9A8', '#F2BE82');
+        drawBox(rm.x + 3.6, 1.05 * ease, rm.z + 0.22, 4.8, 0.95 * ease, 0.06, '#1E222B', '#141820', '#0E1116', '#2A2A2C');
+        // แถบสีทีมใต้จอหัวห้อง
+        drawBox(rm.x + 3.6, 0.93 * ease, rm.z + 0.23, 4.8, 0.10 * ease, 0.05, rm.color, rm.color, rm.color);
+      });
+
+      // ผนังซ้าย (x = rm.x) ปูนขาวครึ่งล่าง + กระจกครึ่งบน
+      push(rm.x + rm.z + rm.d * 0.5 - 0.15, () => {
+        drawBox(rm.x, 0, rm.z + 0.22, 0.18, hLow, rm.d - 0.22, '#EDEBE6', '#D5D1C8', '#BDB9B0');
+        drawGlassPanelZ(rm.x + 0.09, hLow, rm.z + 0.22, rm.d - 0.22, Math.max(0, hGlass - hLow), 'rgba(221,232,238,0.18)', '#2A2A2C');
+      });
+
+      // ผนังขวา (x = rm.x + rm.w) กระจกใสกรอบเหล็กดำ
+      push(rm.x + rm.w + rm.z + rm.d * 0.5 + 0.05, () => {
+        drawBox(rm.x + rm.w - 0.14, 0, rm.z + 0.22, 0.14, hLow * 0.7, rm.d - 0.22, '#35363A', '#2A2A2C', '#1D1E20');
+        drawGlassPanelZ(rm.x + rm.w - 0.07, hLow * 0.7, rm.z + 0.22, rm.d - 0.22, Math.max(0, hGlass - hLow * 0.7), 'rgba(221,232,238,0.16)', '#2A2A2C');
+      });
+
+      // ผนังกระจกด้านหน้า (z = rm.z + rm.d) แบบ cutaway เตี้ย 1.35 ม. เว้นช่องประตูกลางกว้าง 2.2 ม.
+      const doorHalf = 1.1;
+      const leftW = rm.w * 0.5 - doorHalf;
+      const rightX = rm.x + rm.w * 0.5 + doorHalf;
+      const frontH = 1.35 * ease;
+      push(rm.x + leftW * 0.5 + rm.z + rm.d + 0.2, () => {
+        drawGlassPanelX(rm.x, 0, rm.z + rm.d, leftW, frontH, 'rgba(221,232,238,0.22)', '#2A2A2C');
+      });
+      push(rightX + leftW * 0.5 + rm.z + rm.d + 0.2, () => {
+        drawGlassPanelX(rightX, 0, rm.z + rm.d, leftW, frontH, 'rgba(221,232,238,0.22)', '#2A2A2C');
+      });
+
+      // 2. เฟอร์นิเจอร์ภายในห้องทีม
+      if (ease < 0.25) return;
+      const spots = getRoomSpots(rm);
+
+      // โต๊ะหัวหน้า (M_walnut + ขาเหล็กดำ + จอคู่)
+      push(rm.x + 6.0 + rm.z + 1.9, () => {
+        const sc = ease;
+        drawBox(rm.x + 4.85, 0, rm.z + 1.45, 2.3, 0.76 * sc, 0.95, '#C8A27A', '#9A7856', '#7F6143', 'rgba(42,42,44,0.35)');
+        // จอ 2 จอ
+        drawBox(rm.x + 5.25, 0.76 * sc, rm.z + 1.72, 0.65, 0.42 * sc, 0.06, '#2A2A2C', '#11151D', '#0E1116');
+        drawBox(rm.x + 6.10, 0.76 * sc, rm.z + 1.72, 0.65, 0.42 * sc, 0.06, '#2A2A2C', '#11151D', '#0E1116');
+      });
+
+      // 3 pod โต๊ะลูกทีม (หันหน้าชนกัน 2×2)
+      const activeDesks = new Set(
+        agents.filter(a => a.roomId === rm.id && !a.isLead && a.status === 'WORKING' && a.path.length === 0)
+              .map(a => a.deskIdx)
+      );
+      spots.podCenters.forEach((pc, pIdx) => {
+        push(pc.x + pc.z, () => {
+          const sc = ease;
+          // แผ่นโต๊ะรวม 2×2 ไม้โอ๊ค
+          drawBox(pc.x - 1.45, 0, pc.z - 0.78, 2.9, 0.72 * sc, 1.56, '#C8A27A', '#A58360', '#8C6D4E', 'rgba(42,42,44,0.3)');
+          // ฉากกั้นเตี้ยตรงกลาง pod
+          drawBox(pc.x - 1.35, 0.72 * sc, pc.z - 0.05, 2.7, 0.34 * sc, 0.10, '#7E907A', '#647461', '#546251');
+          // จอคอม 4 ตัว
+          const offsets = [
+            { dx: -0.78, dz: -0.22, idx: pIdx * 4 + 0 },
+            { dx:  0.78, dz: -0.22, idx: pIdx * 4 + 1 },
+            { dx: -0.78, dz:  0.16, idx: pIdx * 4 + 2 },
+            { dx:  0.78, dz:  0.16, idx: pIdx * 4 + 3 }
+          ];
+          offsets.forEach(o => {
+            const lit = activeDesks.has(o.idx);
+            const scrCol = lit ? '#68B89A' : '#181C24';
+            drawBox(pc.x + o.dx - 0.28, 0.72 * sc, pc.z + o.dz, 0.56, 0.36 * sc, 0.05, '#2A2A2C', scrCol, '#10131A');
+          });
+        });
+      });
+
+      // มุมพักเล็กในห้อง (โซฟาผ้าสีเทา + โต๊ะกลาง + กระถางต้นไม้)
+      push(rm.x + 2.2 + rm.z + 8.1, () => {
+        const sc = ease;
+        drawBox(rm.x + 0.9, 0, rm.z + 7.95, 2.2, 0.45 * sc, 0.8, '#8C8F86', '#72756D', '#5F625B');
+        drawBox(rm.x + 0.9, 0.45 * sc, rm.z + 8.55, 2.2, 0.35 * sc, 0.2, '#7D8078', '#676A63', '#555851');
+        // ต้นไม้หน้าห้อง
+        drawPlant(rm.x + 10.9, rm.z + 8.0, sc);
+      });
+    });
+
+    // 3. เฟอร์นิเจอร์และผนังในโถงส่วนกลางด้านหน้า (5 โซน)
+    layout.hubZones.forEach(hz => {
+      if (hz.id === 'server') {
+        // ห้องเซิร์ฟเวอร์: กระจกสีควัน + ตู้ rack 4 ตู้
+        const rackCount = Math.max(3, Math.min(5, Math.floor((hz.w - 1.0) / 1.1)));
+        const step = (hz.w - 1.2) / rackCount;
+        for (let i = 0; i < rackCount; i++) {
+          const rx = hz.x + 0.7 + i * step;
+          const rz = hz.z + 1.0;
+          push(rx + rz, () => {
+            drawBox(rx, 0, rz, 0.75, 2.1, 1.0, '#2F333B', '#1F2228', '#15171C', '#3E434E');
+            // ไฟสถานะเล็กๆ สีเขียว/อุ่น
+            const blink = Math.sin(time * 2.5 + i * 1.7) > -0.3;
+            drawBox(rx + 0.12, 1.65, rz + 1.0, 0.14, 0.08, 0.03, blink ? '#34D399' : '#1E4D3B', blink ? '#34D399' : '#1E4D3B', '#1E4D3B');
+            drawBox(rx + 0.34, 1.65, rz + 1.0, 0.14, 0.08, 0.03, '#FFD9A8', '#FFD9A8', '#B89566');
+          });
+        }
+        // ผนังกระจกสีควันด้านหน้า (cutaway 1.4 ม.)
+        push(hz.x + hz.w * 0.5 + hz.z + hz.d + 0.1, () => {
+          drawGlassPanelX(hz.x + 0.15, 0, hz.z + hz.d - 0.15, hz.w - 0.3, 1.45, 'rgba(89,96,106,0.42)', '#2A2A2C');
+        });
+      }
+
+      if (hz.id === 'meeting') {
+        // ห้องประชุมกระจก: โต๊ะประชุมใหญ่ 8 ที่ + ผนังกระจกใส
+        const tx = hz.x + hz.w * 0.5;
+        const tz = hz.z + hz.d * 0.5;
+        push(tx + tz, () => {
+          const tw = Math.min(3.8, hz.w - 2.0);
+          drawBox(tx - tw * 0.5, 0, tz - 0.75, tw, 0.75, 1.5, '#C8A27A', '#9E7B57', '#826345', 'rgba(42,42,44,0.35)');
+          // เก้าอี้รอบโต๊ะ
+          for (let i = -1; i <= 1; i++) {
+            const cx = tx + i * (tw * 0.32);
+            drawBox(cx - 0.25, 0, tz - 1.25, 0.5, 0.55, 0.4, '#A97C50', '#87603B', '#6E4E30');
+            drawBox(cx - 0.25, 0, tz + 0.9,  0.5, 0.55, 0.4, '#A97C50', '#87603B', '#6E4E30');
+          }
+        });
+        push(hz.x + hz.w * 0.5 + hz.z + hz.d + 0.1, () => {
+          drawGlassPanelX(hz.x + 0.15, 0, hz.z + hz.d - 0.15, hz.w - 0.3, 1.35, 'rgba(221,232,238,0.22)', '#2A2A2C');
+        });
+      }
+
+      if (hz.id === 'lobby') {
+        // ลิฟต์/ประตูทางเข้า + ประตูเลื่อนเปิดได้
+        const lx = hz.x + hz.w * 0.5;
+        const lz = hz.z + hz.d - 0.55;
+        push(lx + lz + 0.2, () => {
+          // โครงลิฟต์กรอบเหล็กดำ + ไฟ LED อุ่นด้านบน
+          drawBox(lx - 1.5, 0, lz - 0.3, 3.0, 2.45, 0.45, '#34363C', '#24262B', '#1A1B1F', '#4A4D56');
+          drawBox(lx - 1.1, 2.28, lz + 0.16, 2.2, 0.12, 0.04, '#FFD9A8', '#FFD9A8', '#E5B982');
+          // บานประตูลิฟต์ (เลื่อนเปิดซ้าย-ขวาตาม liftDoorOpen)
+          const gap = liftDoorOpen * 0.85;
+          const doorW = Math.max(0.12, 1.0 - gap);
+          drawBox(lx - 1.05, 0.05, lz + 0.08, doorW, 2.15, 0.08, '#B8BCC2', '#9DA2A8', '#83878D');
+          drawBox(lx + 1.05 - doorW, 0.05, lz + 0.08, doorW, 2.15, 0.08, '#B8BCC2', '#9DA2A8', '#83878D');
+          // แสงอุ่นด้านในลิฟต์เมื่อเปิด
+          if (liftDoorOpen > 0.05) {
+            drawBox(lx - gap, 0.08, lz + 0.02, gap * 2, 2.1, 0.05, '#FFE8C2', '#FFE8C2', '#E5C392');
+          }
+        });
+        // กระถางต้นไม้ขนาบลิฟต์
+        push(hz.x + 0.8 + hz.z + 1.2, () => drawPlant(hz.x + 0.8, hz.z + 1.2, 1));
+        push(hz.x + hz.w - 0.8 + hz.z + 1.2, () => drawPlant(hz.x + hz.w - 0.8, hz.z + 1.2, 1));
+      }
+
+      if (hz.id === 'limit') {
+        // โซนรอคิวโควตา: เก้าอี้แถวรอ + ป้ายตั้งนับเวลา reset
+        const cx = hz.x + hz.w * 0.5;
+        push(cx + hz.z + 1.1, () => {
+          const bw = Math.min(3.6, hz.w - 1.4);
+          drawBox(cx - bw * 0.5, 0, hz.z + 0.9, bw, 0.48, 0.65, '#8C8F86', '#72756D', '#5F625B');
+          // ป้ายตั้งบอกสถานะ Rate Limit
+          drawBox(hz.x + 0.65, 0, hz.z + 0.75, 0.6, 1.55, 0.2, '#2A2A2C', '#1D2028', '#14161C');
+          drawBox(hz.x + 0.72, 0.95, hz.z + 0.96, 0.46, 0.45, 0.04, '#F87171', '#F87171', '#C24A4A');
+        });
+      }
+
+      if (hz.id === 'cafe') {
+        // คาเฟ่ / มุมพักรวม: เคาน์เตอร์กาแฟ + โซฟาสีเขียวเสจ + ต้นไม้
+        push(hz.x + hz.w * 0.5 + hz.z + 1.1, () => {
+          const cw = Math.min(3.2, hz.w - 1.6);
+          drawBox(hz.x + 0.8, 0, hz.z + 0.75, cw, 0.95, 0.75, '#C8A27A', '#6B4A33', '#523826');
+          // เครื่องชงกาแฟทองแดง M_copper
+          drawBox(hz.x + 1.2, 0.95, hz.z + 0.95, 0.55, 0.45, 0.4, '#B87333', '#965B26', '#7A491E');
+        });
+        push(hz.x + hz.w * 0.5 + hz.z + 4.8, () => {
+          const sw = Math.min(2.4, hz.w - 2.2);
+          drawBox(hz.x + 1.0, 0, hz.z + 4.6, sw, 0.46, 0.85, '#7E907A', '#657561', '#536150');
+          drawPlant(hz.x + hz.w - 0.9, hz.z + 4.9, 1.15);
+        });
+      }
+    });
+
+    // 4. ตัวละครทั้งหมด
+    agents.forEach(ag => {
+      push(ag.x + ag.z + 0.05, () => drawCharacter(ag, time));
+    });
+
+    list.sort((a, b) => a.depth - b.depth);
+    return list;
+  }
+
+  function drawPlant(x, z, sc = 1) {
+    if (sc <= 0.1) return;
+    drawBox(x - 0.3, 0, z - 0.3, 0.6, 0.55 * sc, 0.6, '#B9AFA3', '#9E9488', '#857C71');
+    drawBox(x - 0.42, 0.55 * sc, z - 0.42, 0.84, 0.62 * sc, 0.84, '#6E9A4B', '#4E7A3A', '#3C612C');
+    drawBox(x - 0.28, 1.12 * sc, z - 0.28, 0.56, 0.42 * sc, 0.56, '#7DAA59', '#5A8742', '#446B31');
+  }
+
+  function drawCharacter(ag, time) {
+    const walking = ag.path.length > 0;
+    const celebrating = ag.status === 'DONE' && ag.celebrateTimer > 0 && !walking;
+    const sitting = !walking && ag.status === 'WORKING';
+
+    let bounce = 0;
+    if (walking) bounce = Math.abs(Math.sin(time * 11 + ag.phase)) * 0.16;
+    else if (celebrating) bounce = Math.abs(Math.sin(time * 12 + ag.phase)) * 0.34;
+    else if (ag.status === 'WORKING') bounce = Math.sin(time * 4 + ag.phase) * 0.025;
+
+    const baseY = sitting ? 0.18 : 0;
+    const foot = iso(ag.x, 0.04, ag.z);
+
+    // เงาบนพื้น
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.32)';
+    ctx.beginPath();
+    ctx.ellipse(foot.x, foot.y, cam.zoom * 0.34, cam.zoom * 0.19, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // ลำตัว (บล็อก voxel เรียบง่าย)
+    const bodyH = sitting ? 0.55 : 0.72;
+    drawBox(
+      ag.x - 0.24, baseY + bounce, ag.z - 0.20,
+      0.48, bodyH, 0.40,
+      lighten(ag.topColor, 18), ag.topColor, darken(ag.topColor, 18),
+      'rgba(14,16,22,0.45)'
+    );
+
+    // หัว
+    const headY = baseY + bodyH + bounce;
+    const headSize = 0.44;
+    drawBox(
+      ag.x - headSize * 0.5, headY, ag.z - headSize * 0.5,
+      headSize, headSize, headSize,
+      ag.hairColor, ag.skinColor, darken(ag.skinColor, 14),
+      'rgba(14,16,22,0.4)'
+    );
+
+    // มงกุฎทองสำหรับหัวหน้าทีม
+    const topP = iso(ag.x, headY + headSize + 0.08, ag.z);
+    if (ag.isLead) {
+      const r = Math.max(4, cam.zoom * 0.28);
+      ctx.fillStyle = '#EAB308';
+      ctx.strokeStyle = '#713F12';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(topP.x - r, topP.y + 1);
+      ctx.lineTo(topP.x - r, topP.y - r * 0.75);
+      ctx.lineTo(topP.x - r * 0.4, topP.y - r * 0.25);
+      ctx.lineTo(topP.x, topP.y - r * 0.95);
+      ctx.lineTo(topP.x + r * 0.4, topP.y - r * 0.25);
+      ctx.lineTo(topP.x + r, topP.y - r * 0.75);
+      ctx.lineTo(topP.x + r, topP.y + 1);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+    } else if (ag.acc === 'headset') {
+      // หูฟังสำหรับ Codex
+      const r = Math.max(3, cam.zoom * 0.22);
+      ctx.strokeStyle = '#93C5FD';
+      ctx.lineWidth = Math.max(1.2, cam.zoom * 0.08);
+      ctx.beginPath();
+      ctx.arc(topP.x, topP.y + r * 0.4, r, Math.PI, 0);
+      ctx.stroke();
+    }
+
+    // จุดสีสถานะเหนือหัว (เห็นชัดแม้ซูมออก 10 ห้อง)
+    const st = STATUS_META[ag.status] || STATUS_META.IDLE;
+    const badgeY = topP.y - (ag.isLead ? Math.max(7, cam.zoom * 0.42) : Math.max(4, cam.zoom * 0.22));
+    const dotR = Math.max(2.6, Math.min(4.6, cam.zoom * 0.19));
+
+    if (ag.status === 'WAIT' || ag.status === 'LIMIT' || celebrating) {
+      // ป้ายไอคอนเด่นสำหรับสถานะที่ต้องสนใจ
+      const br = Math.max(6.5, Math.min(9, cam.zoom * 0.42));
+      ctx.fillStyle = st.color;
+      ctx.strokeStyle = '#0E1016';
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.arc(topP.x, badgeY - 3, br, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = '#0E1016';
+      ctx.font = `700 ${Math.round(br * 1.25)}px "Segoe UI", sans-serif`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      const sym = ag.status === 'WAIT' ? '!' : (ag.status === 'LIMIT' ? '⏱' : '★');
+      ctx.fillText(sym, topP.x, badgeY - 2.5);
+    } else {
+      ctx.fillStyle = st.color;
+      ctx.strokeStyle = '#0E1016';
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.arc(topP.x, badgeY, dotR, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+    }
+  }
+
+  // ==================== ป้ายชื่อห้อง + ป้ายโซน + ป้ายตัวละครไม่ซ้อน (Smart LOD) ====================
+  function drawOverlays() {
+    // 1. ป้ายชื่อพื้นที่ส่วนกลางด้านหน้า
+    layout.hubZones.forEach(hz => {
+      const p = iso(hz.x + hz.w * 0.5, 0.1, hz.z + hz.d + 0.55);
+      const fs = Math.max(10, Math.min(12, cam.zoom * 0.65));
+      ctx.font = `600 ${fs}px "Segoe UI", "Noto Sans Thai", sans-serif`;
+      const tw = ctx.measureText(hz.name).width;
+      const pw = tw + 12;
+      const ph = fs + 7;
+      roundRect(p.x - pw * 0.5, p.y - ph * 0.5, pw, ph, 5, 'rgba(14,16,22,0.78)', 'rgba(255,255,255,0.14)');
+      ctx.fillStyle = hz.id === 'limit' ? '#FCA5A5' : '#D5D9E2';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(hz.name, p.x, p.y + 0.5);
+    });
+
+    // 2. ป้ายชื่อห้องทีม (อ่านออกเสมอแม้ 10 ห้อง + สรุปจำนวนคน)
+    rooms.forEach(rm => {
+      if (rm.badgePop < 0.05) return;
+      const pop = easeOutBack(Math.min(1, rm.badgePop));
+      const roomAgents = agents.filter(a => a.roomId === rm.id);
+      const working = roomAgents.filter(a => a.status === 'WORKING').length;
+      const waiting = roomAgents.filter(a => a.status === 'WAIT').length;
+      const limited = roomAgents.filter(a => a.status === 'LIMIT').length;
+
+      const anchor = iso(rm.x + rm.w * 0.5, 2.85, rm.z + 0.15);
+      const isSel = rm.id === selectedRoomId;
+      const compact = rooms.length >= 8 && cam.zoom < 13;
+
+      const titleFs = compact ? 11.5 : 12.5;
+      const subFs = compact ? 9.5 : 10.5;
+      ctx.font = `700 ${titleFs}px "Segoe UI", "Noto Sans Thai", sans-serif`;
+      const titleW = ctx.measureText(rm.name).width;
+
+      const subParts = [`${roomAgents.length} คน`, `ทำงาน ${working}`];
+      if (waiting > 0) subParts.push(`รอ ${waiting}`);
+      if (limited > 0) subParts.push(`โควตา ${limited}`);
+      const subText = subParts.join(' · ');
+      ctx.font = `500 ${subFs}px "Segoe UI", "Noto Sans Thai", sans-serif`;
+      const subW = ctx.measureText(subText).width;
+
+      const boxW = (Math.max(titleW + 18, subW + 8) + 14) * pop;
+      const boxH = (titleFs + subFs + 13) * pop;
+      const bx = anchor.x - boxW * 0.5;
+      const by = anchor.y - boxH - 4;
+
+      roundRect(
+        bx, by, boxW, boxH, 7,
+        isSel ? 'rgba(30, 34, 46, 0.96)' : 'rgba(16, 19, 27, 0.88)',
+        isSel ? '#FFD9A8' : hexAlpha(rm.color, 0.85),
+        isSel ? 1.8 : 1.2
+      );
+
+      // จุดสีประจำทีม
+      ctx.fillStyle = rm.color;
+      ctx.beginPath();
+      ctx.arc(bx + 10, by + 5 + titleFs * 0.55, 4, 0, Math.PI * 2);
+      ctx.fill();
+
+      // ชื่อทีม
+      ctx.fillStyle = '#F4F4F5';
+      ctx.font = `700 ${titleFs}px "Segoe UI", "Noto Sans Thai", sans-serif`;
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(rm.name, bx + 18, by + 5 + titleFs * 0.55);
+
+      // แถวสรุปจำนวน
+      ctx.fillStyle = (waiting > 0 || limited > 0) ? '#FDE68A' : '#A1A7B5';
+      ctx.font = `500 ${subFs}px "Segoe UI", "Noto Sans Thai", sans-serif`;
+      ctx.fillText(subText, bx + 10, by + boxH - subFs * 0.55 - 4);
+    });
+
+    // 3. ป้ายชื่อตัวละครแบบไม่ซ้อน (Smart LOD + Collision Avoidance)
+    if (labelMode === 'off') return;
+    const crowded = rooms.length >= 4 || agents.length > 26;
+    const placedBoxes = [];
+
+    // เรียงลำดับความสำคัญ: ห้องที่เลือก/ชี้ → WAIT/LIMIT → หัวหน้า → อื่นๆ
+    const candidates = agents.filter(ag => {
+      const inFocusRoom = ag.roomId === selectedRoomId || ag.roomId === hoveredRoomId;
+      if (labelMode === 'priority') {
+        return ag.status === 'WAIT' || ag.status === 'LIMIT' || inFocusRoom;
+      }
+      // smart mode
+      if (inFocusRoom) return true;
+      if (ag.status === 'WAIT' || ag.status === 'LIMIT') return true;
+      if (!crowded && (ag.isLead || ag.status === 'WORKING')) return true;
+      if (cam.zoom >= 18 && ag.isLead) return true;
+      return false;
+    });
+
+    candidates.sort((a, b) => {
+      const pa = (a.roomId === selectedRoomId ? 3 : 0) + (a.status === 'WAIT' || a.status === 'LIMIT' ? 2 : 0) + (a.isLead ? 1 : 0);
+      const pb = (b.roomId === selectedRoomId ? 3 : 0) + (b.status === 'WAIT' || b.status === 'LIMIT' ? 2 : 0) + (b.isLead ? 1 : 0);
+      return pb - pa;
+    });
+
+    ctx.font = '600 10.5px "Segoe UI", "Noto Sans Thai", sans-serif';
+    candidates.forEach(ag => {
+      const p = iso(ag.x, 1.45, ag.z);
+      const txt = ag.isLead ? 'หัวหน้า' : ag.name;
+      const w = ctx.measureText(txt).width + 10;
+      const h = 16;
+      const rect = { x: p.x - w * 0.5, y: p.y - h - 10, w, h };
+
+      // ตรวจการซ้อนกับป้ายที่วาดไปแล้ว
+      const overlap = placedBoxes.some(b =>
+        rect.x < b.x + b.w + 3 && rect.x + rect.w + 3 > b.x &&
+        rect.y < b.y + b.h + 2 && rect.y + rect.h + 2 > b.y
+      );
+      if (overlap) return;
+      placedBoxes.push(rect);
+
+      const st = STATUS_META[ag.status] || STATUS_META.IDLE;
+      roundRect(rect.x, rect.y, rect.w, rect.h, 4, 'rgba(14,16,22,0.85)', hexAlpha(st.color, 0.7), 1);
+      ctx.fillStyle = '#F4F4F5';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(txt, rect.x + rect.w * 0.5, rect.y + rect.h * 0.5 + 0.5);
+    });
+  }
+
+  function roundRect(x, y, w, h, r, fill, stroke, lw = 1) {
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.arcTo(x + w, y, x + w, y + h, r);
+    ctx.arcTo(x + w, y + h, x, y + h, r);
+    ctx.arcTo(x, y + h, x, y, r);
+    ctx.arcTo(x, y, x + w, y, r);
+    ctx.closePath();
+    if (fill) { ctx.fillStyle = fill; ctx.fill(); }
+    if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = lw; ctx.stroke(); }
+  }
+
+  // ==================== อัปเดตลูปอนิเมชัน ====================
+  let lastTs = performance.now();
+  function tick(now) {
+    const dt = Math.min(0.05, (now - lastTs) / 1000);
+    lastTs = now;
+    const time = now / 1000;
+
+    // smooth camera
+    const k = 1 - Math.exp(-dt * 8);
+    cam.x += (cam.tx - cam.x) * k;
+    cam.y += (cam.ty - cam.y) * k;
+    cam.zoom += (cam.tzoom - cam.zoom) * k;
+
+    // อนิเมชันประตูลิฟต์
+    if (liftDoorTimer > 0) {
+      liftDoorTimer -= dt;
+      liftDoorOpen = Math.min(1, liftDoorOpen + dt * 3.5);
+    } else {
+      liftDoorOpen = Math.max(0, liftDoorOpen - dt * 2.5);
+    }
+
+    // อนิเมชันห้องใหม่โผล่ขึ้นจากพื้น + ป้ายชื่อเด้ง
+    rooms.forEach(rm => {
+      if (rm.reveal < 1) rm.reveal = Math.min(1, rm.reveal + dt * 1.45);
+      if (rm.reveal > 0.55 && rm.badgePop < 1) rm.badgePop = Math.min(1, rm.badgePop + dt * 2.4);
+    });
+
+    // การเดินของตัวละคร + ฉลองเสร็จแล้วเดินไปพัก
+    let statusChanged = false;
+    agents.forEach(ag => {
+      if (ag.path.length > 0) {
+        const target = ag.path[0];
+        const dx = target.x - ag.x;
+        const dz = target.z - ag.z;
+        const dist = Math.hypot(dx, dz);
+        const step = ag.speed * dt;
+        if (dist <= step) {
+          ag.x = target.x;
+          ag.z = target.z;
+          ag.path.shift();
+          if (ag.path.length === 0) {
+            ag.inRoomId = ag.destRoomId;
+          }
+        } else {
+          ag.x += (dx / dist) * step;
+          ag.z += (dz / dist) * step;
+        }
+      } else if (ag.status === 'DONE' && ag.celebrateTimer > 0) {
+        ag.celebrateTimer -= dt;
+        if (ag.celebrateTimer <= 0) {
+          sendAgentToStatus(ag, 'IDLE', false);
+          statusChanged = true;
+        }
+      }
+    });
+    if (statusChanged) updateStats();
+
+    // วาดเฟรม
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, viewW, viewH);
+
+    drawBaseAndFloors();
+    const drawables = collectSceneDrawables(time);
+    for (let i = 0; i < drawables.length; i++) drawables[i].fn();
+    drawOverlays();
+
+    requestAnimationFrame(tick);
+  }
+
+  // ==================== UI helpers ====================
+  function updateStats() {
+    const total = agents.length;
+    const working = agents.filter(a => a.status === 'WORKING').length;
+    const waiting = agents.filter(a => a.status === 'WAIT').length;
+    const limited = agents.filter(a => a.status === 'LIMIT').length;
+    document.getElementById('statsBar').innerHTML =
+      `<span><b>${rooms.length}</b> ห้อง</span>` +
+      `<span><b>${total}</b> ตัวละคร</span>` +
+      `<span><span class="dot" style="background:var(--ok)"></span><b>${working}</b> ทำงาน</span>` +
+      `<span><span class="dot" style="background:var(--warn)"></span><b>${waiting}</b> รอคุณ</span>` +
+      `<span><span class="dot" style="background:var(--err)"></span><b>${limited}</b> ติดโควตา</span>`;
+  }
+
+  function syncRoomButtons() {
+    document.querySelectorAll('#roomCountBar button').forEach(btn => {
+      btn.classList.toggle('active', Number(btn.dataset.n) === rooms.length);
+    });
+  }
+
+  function renderInspector(room) {
+    const box = document.getElementById('roomInspector');
+    document.getElementById('riSwatch').style.background = room.color;
+    document.getElementById('riName').textContent = room.name;
+    const list = agents.filter(a => a.roomId === room.id);
+    document.getElementById('riSub').textContent =
+      `${room.tag} · ${list.length} ตัวละคร (1 หัวหน้า + ${list.length - 1} ลูกทีม)`;
+
+    const rows = list.map(a => {
+      const st = STATUS_META[a.status] || STATUS_META.IDLE;
+      return `<div class="ri-row">
+        <span>${a.isLead ? '♛ ' : ''}${a.name}</span>
+        <span class="ri-badge" style="color:${st.color};border-color:${st.border}">${st.label}</span>
+      </div>`;
+    }).join('');
+    document.getElementById('riList').innerHTML = rows;
+    box.classList.add('open');
+  }
+
+  function closeInspector() {
+    selectedRoomId = null;
+    document.getElementById('roomInspector').classList.remove('open');
+  }
+
+  let toastTimer = null;
+  function showToast(msg) {
+    const el = document.getElementById('toast');
+    el.textContent = msg;
+    el.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => el.classList.remove('show'), 3200);
+  }
+
+  // ==================== ฟังก์ชันสี & Easing ====================
+  function easeOutCubic(t) { return 1 - Math.pow(1 - t, 3); }
+  function easeOutBack(t) {
+    const c1 = 1.35;
+    const c3 = c1 + 1;
+    return 1 + c3 * Math.pow(t - 1, 3) + c1 * Math.pow(t - 1, 2);
+  }
+  function hexAlpha(hex, a) {
+    const n = parseInt(hex.slice(1), 16);
+    return `rgba(${(n >> 16) & 255},${(n >> 8) & 255},${n & 255},${a})`;
+  }
+  function shiftColor(hex, delta) {
+    const n = parseInt(hex.slice(1), 16);
+    const r = Math.max(0, Math.min(255, ((n >> 16) & 255) + delta));
+    const g = Math.max(0, Math.min(255, ((n >> 8) & 255) + delta));
+    const b = Math.max(0, Math.min(255, (n & 255) + delta));
+    return `rgb(${r},${g},${b})`;
+  }
+  const lighten = (h, d) => shiftColor(h, d);
+  const darken  = (h, d) => shiftColor(h, -d);
+
+  // ==================== Events ====================
+  function resize() {
+    dpr = Math.min(window.devicePixelRatio || 1, 2);
+    viewW = window.innerWidth;
+    viewH = window.innerHeight;
+    canvas.width = Math.floor(viewW * dpr);
+    canvas.height = Math.floor(viewH * dpr);
+    if (layout) fitCamera(false);
+  }
+  window.addEventListener('resize', resize);
+
+  canvas.addEventListener('mousedown', e => {
+    cam.dragging = true;
+    cam.dragMoved = false;
+    cam.lx = e.clientX;
+    cam.ly = e.clientY;
+  });
+  window.addEventListener('mousemove', e => {
+    if (cam.dragging) {
+      const dx = e.clientX - cam.lx;
+      const dy = e.clientY - cam.ly;
+      if (Math.hypot(dx, dy) > 3) cam.dragMoved = true;
+      cam.tx -= dx / cam.zoom;
+      cam.ty -= dy / cam.zoom;
+      cam.x = cam.tx;
+      cam.y = cam.ty;
+      cam.lx = e.clientX;
+      cam.ly = e.clientY;
+      return;
+    }
+    const g = screenToGround(e.clientX, e.clientY);
+    const hit = rooms.find(r => g.x >= r.x && g.x <= r.x + r.w && g.z >= r.z && g.z <= r.z + r.d);
+    hoveredRoomId = hit ? hit.id : null;
+  });
+  window.addEventListener('mouseup', e => {
+    if (cam.dragging && !cam.dragMoved) {
+      const g = screenToGround(e.clientX, e.clientY);
+      const hit = rooms.find(r => g.x >= r.x && g.x <= r.x + r.w && g.z >= r.z && g.z <= r.z + r.d);
+      if (hit) {
+        selectedRoomId = hit.id;
+        renderInspector(hit);
+      } else {
+        closeInspector();
+      }
+    }
+    cam.dragging = false;
+  });
+
+  canvas.addEventListener('wheel', e => {
+    e.preventDefault();
+    const factor = e.deltaY < 0 ? 1.12 : 0.89;
+    cam.tzoom = Math.max(6.5, Math.min(34, cam.tzoom * factor));
+  }, { passive: false });
+
+  document.getElementById('roomCountBar').addEventListener('click', e => {
+    const btn = e.target.closest('button[data-n]');
+    if (!btn) return;
+    buildOffice(Number(btn.dataset.n));
+  });
+  document.getElementById('btnAddTeam').addEventListener('click', addTeamAnimated);
+  document.getElementById('btnAddMember').addEventListener('click', addMemberAnimated);
+  document.getElementById('btnShuffle').addEventListener('click', shuffleStatuses);
+  document.getElementById('riClose').addEventListener('click', closeInspector);
+
+  document.getElementById('camIn').addEventListener('click', () => {
+    cam.tzoom = Math.min(34, cam.tzoom * 1.2);
+  });
+  document.getElementById('camOut').addEventListener('click', () => {
+    cam.tzoom = Math.max(6.5, cam.tzoom * 0.82);
+  });
+  document.getElementById('camFit').addEventListener('click', () => fitCamera(false));
+
+  document.getElementById('labelMode').addEventListener('change', e => {
+    labelMode = e.target.value;
+  });
+
+  document.getElementById('notesToggle').addEventListener('click', () => {
+    const box = document.getElementById('notesBox');
+    box.classList.toggle('collapsed');
+    document.getElementById('notesArrow').textContent = box.classList.contains('collapsed') ? 'กาง ▴' : 'พับ ▾';
+  });
+
+  // ==================== เริ่มต้นฉาก (ตัวอย่าง 8 ห้องตาม brief) ====================
+  resize();
+  buildOffice(8);
+  requestAnimationFrame(tick);
+})();
+</script>
+</body>
+</html>

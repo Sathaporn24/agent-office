@@ -54,6 +54,52 @@ stop_server() {
   if [ "$OS" = Darwin ] && [ -f "$PLIST" ]; then launchctl unload "$PLIST" 2>/dev/null || true; fi
   if [ "$OS" = Linux ] && command -v systemctl >/dev/null 2>&1; then systemctl --user stop agent-office.service 2>/dev/null || true; fi
   if command -v pkill >/dev/null 2>&1; then pkill -f "$APP/server.js" 2>/dev/null || true; fi
+  # Give the old process a moment to release the port before restarting.
+  sleep 0.3
+}
+# GitHub codeload tarballs embed "comment=<40-char-sha>" in the leading pax_global_header.
+tar_commit() {
+  node -e '
+    const fs = require("fs"), zlib = require("zlib");
+    const chunks = []; let len = 0;
+    const r = fs.createReadStream(process.argv[1]), z = zlib.createGunzip();
+    const finish = () => {
+      const m = Buffer.concat(chunks).toString("latin1").match(/\bcomment=([0-9a-f]{40})\b/i);
+      if (m) process.stdout.write(m[1].toLowerCase());
+      process.exit(0);
+    };
+    r.on("error", () => process.exit(0));
+    z.on("error", () => process.exit(0));
+    z.on("data", c => { chunks.push(c); len += c.length; if (len >= 2048) finish(); });
+    z.on("end", finish);
+    r.pipe(z);
+  ' "$1" 2>/dev/null || true
+}
+git_commit() {
+  node -e '
+    const fs = require("fs"), path = require("path");
+    const read = f => { try { return fs.readFileSync(f, "utf8").trim(); } catch { return ""; } };
+    try {
+      const dir = process.argv[1], dg = path.join(dir, ".git"), st = fs.statSync(dg);
+      let gd = st.isDirectory() ? dg : "";
+      if (!gd && st.isFile()) { const m = read(dg).match(/^gitdir:\s*(.+)$/m); if (m) gd = path.resolve(dir, m[1].trim()); }
+      let sha = read(path.join(gd, "HEAD"));
+      if (sha.startsWith("ref:")) {
+        const ref = sha.slice(4).trim(), ct = read(path.join(gd, "commondir"));
+        const cd = ct ? path.resolve(gd, ct) : gd;
+        sha = read(path.join(gd, ref)) || read(path.join(cd, ref));
+        if (!sha) {
+          const l = read(path.join(cd, "packed-refs")).split(/\r?\n/).find(x => x && !x.startsWith("#") && !x.startsWith("^") && x.split(/\s+/)[1] === ref);
+          if (l) sha = l.split(/\s+/)[0];
+        }
+      }
+      if (/^[0-9a-f]{40}$/i.test(sha)) process.stdout.write(sha.toLowerCase());
+    } catch {}
+  ' "$1" 2>/dev/null || true
+}
+remote_commit() {
+  sha=$(curl -fsSL --max-time 5 -H 'User-Agent: agent-office' -H 'Accept: application/vnd.github.sha' "https://api.github.com/repos/$REPO/commits/$BRANCH" 2>/dev/null | tr -d '[:space:]' || true)
+  if printf '%s' "$sha" | grep -Eq '^[0-9a-fA-F]{40}$'; then printf '%s' "$sha" | tr 'A-F' 'a-f'; fi
 }
 
 if [ "$UNINSTALL" = 1 ]; then
@@ -91,16 +137,28 @@ say "node $(node --version)"
 TMP=$(mktemp -d 2>/dev/null || mktemp -d -t agent-office)
 trap 'rm -rf "$TMP"' EXIT
 mkdir -p "$TMP/src"
+VERSION=''
 if [ -n "$SOURCE" ] && [ -d "$SOURCE" ]; then
   step "Copying from $SOURCE"
   (cd "$SOURCE" && tar --exclude=.git --exclude=.tmp --exclude=node_modules --exclude=__pycache__ --exclude=_preview --exclude=diagnose.json -cf - .) | (cd "$TMP/src" && tar -xf -)
   SRC=$TMP/src
+  VERSION=$(git_commit "$SOURCE")
 else
-  if [ -n "$SOURCE" ]; then step "Using $SOURCE"; tar -xzf "$SOURCE" -C "$TMP/src"
-  else step "Downloading $REPO ($BRANCH)"; curl -fsSL "https://codeload.github.com/$REPO/tar.gz/refs/heads/$BRANCH" | tar -xz -C "$TMP/src"; fi
+  ARCHIVE=$TMP/app.tar.gz
+  if [ -n "$SOURCE" ]; then
+    step "Using $SOURCE"
+    ARCHIVE=$SOURCE
+  else
+    step "Downloading $REPO ($BRANCH)"
+    curl -fsSL "https://codeload.github.com/$REPO/tar.gz/refs/heads/$BRANCH" -o "$ARCHIVE"
+  fi
+  VERSION=$(tar_commit "$ARCHIVE")
+  if [ -z "$VERSION" ] && [ -z "$SOURCE" ]; then VERSION=$(remote_commit); fi
+  tar -xzf "$ARCHIVE" -C "$TMP/src"
   SRC=$(find "$TMP/src" -mindepth 1 -maxdepth 1 -type d | head -n 1)
 fi
 [ -f "$SRC/server.js" ] || { echo 'the download does not contain server.js' >&2; exit 1; }
+if [ -n "$VERSION" ]; then printf '%s\n' "$VERSION" > "$SRC/VERSION"; fi
 
 # 3. Replace the old copy; runs/ and config.json live outside app/ and are kept
 step "Installing to $APP"
@@ -133,6 +191,7 @@ if [ "$AUTOSTART" = 1 ] && [ "$OS" = Darwin ]; then
   <key>ProgramArguments</key><array><string>$NODE</string><string>$APP/server.js</string></array>
   <key>WorkingDirectory</key><string>$APP</string>
   <key>RunAtLoad</key><true/>
+  <key>AbandonProcessGroup</key><true/>
   <key>StandardOutPath</key><string>$LOG</string>
   <key>StandardErrorPath</key><string>$LOG</string>
 </dict></plist>
@@ -149,6 +208,7 @@ Description=Agent Office local server
 ExecStart="$NODE" "$APP/server.js"
 WorkingDirectory=$APP
 Restart=on-failure
+KillMode=process
 
 [Install]
 WantedBy=default.target
@@ -184,4 +244,4 @@ echo
 say 'Tips'
 say ' - Install it as an app: in Chrome or Edge click the install icon in the address bar.'
 say ' - Claude Code and Codex show up by themselves. Any other agent tool:  ao run -- <command>'
-say ' - Update: run the same install command again.'
+say ' - Update: use the update button in the dashboard, or run the same install command again.'

@@ -12,23 +12,26 @@
  *   - Project team:  <project>/.claude/agents/*.md
  *   - Personal team: ~/.claude/agents/*.md
  *   - Plugin team:   agents of installed Claude Code plugins (e.g. universal-team:*)
- *   - External:      Codex / agy (Antigravity) when installed, busy while their runs are running
+ *   - External:      one worker per run, with a READY seat when an installed tool has no visible work
  *                    (<project>/.tmp/dispatch/<task>/, Bash background tasks started by the lead, `codex exec` sessions)
  *                    and any other tool that reports through `ao run` / `ao report` (~/.agent-office/runs/*.jsonl)
  *   - Lanes:         a markdown table with columns "ช่องงาน | ผู้ทำหลัก | สำรอง" (or Lane | Primary | Backup)
  *                    in .claude/notes/*.md, AGENTS.md, CLAUDE.md or a plugin's context/*.md
  * Optional per-project overrides in <project>/.claude/agent-office.json:
  *   { "dispatchDir": ".tmp/dispatch", "lanesFile": ".claude/notes/team.md" }
- * Optional per-user settings in ~/.agent-office/config.json: { "port": 4317, "roots": ["C:\\src"], "lookbackHours": 24 }
+ * Optional per-user settings in ~/.agent-office/config.json: { "port": 4317, "roots": ["C:\\src"], "lookbackHours": 24, "roomHours": 12, "maxRooms": 8 }
  *
  * Flags: --port 4317  --roots "C:\src;D:\work"  --project <path> (pin one project)  --once  --diagnose
  * Env:   AGENT_OFFICE_HOME, CLAUDE_CONFIG_DIR, CODEX_HOME, AGENT_OFFICE_ROOTS, LOOKBACK_HOURS (24),
- *        DISPATCH_LOOKBACK_HOURS (168), STALE_MINUTES (20)
+ *        DISPATCH_LOOKBACK_HOURS (168), STALE_MINUTES (20), ROOM_HOURS (12), MAX_ROOMS (8)
  */
 const http = require('http');
+const https = require('https');
 const fs = require('fs');
 const path = require('path');
 const os = require('os');
+const { spawn } = require('child_process');
+const { createHash, randomBytes, timingSafeEqual } = require('crypto');
 
 const args = process.argv.slice(2);
 const arg = (name, def) => { const i = args.indexOf('--' + name); return i >= 0 && args[i + 1] ? args[i + 1] : def; };
@@ -46,6 +49,11 @@ const configRoots = Array.isArray(CONFIG.roots) ? CONFIG.roots.join(';') : CONFI
 const ROOTS = String(arg('roots', process.env.AGENT_OFFICE_ROOTS || configRoots || path.dirname(__dirname))).split(/[;,]/).map(s => s.trim()).filter(Boolean);
 const PINNED = arg('project', CONFIG.project || '');
 const LOOKBACK_MS = Number(process.env.LOOKBACK_HOURS || CONFIG.lookbackHours || 24) * 3600e3;
+const positiveNumber = (value, fallback) => Number.isFinite(+value) && +value > 0 ? +value : fallback;
+const ROOM_HOURS = positiveNumber(process.env.ROOM_HOURS || CONFIG.roomHours, 12);
+const MAX_ROOMS = Math.max(1, Math.floor(positiveNumber(process.env.MAX_ROOMS || CONFIG.maxRooms, 8)));
+const ROOM_WINDOW_MS = ROOM_HOURS * 3600e3;
+const DISCOVERY_MS = Math.max(LOOKBACK_MS, ROOM_WINDOW_MS);
 const DISPATCH_LOOKBACK_MS = Number(process.env.DISPATCH_LOOKBACK_HOURS || 168) * 3600e3;
 const STALE_MS = Number(process.env.STALE_MINUTES || 20) * 60e3;
 const LIMIT_RESET_MS = 5 * 3600e3;   // usage windows reset within ~5h, so an older LIMIT is worth resuming
@@ -86,6 +94,14 @@ function cached(key, signature, fn) {
   cache.set(key, { sig: signature, value });
   return value;
 }
+function fileSignature(file) {
+  try {
+    const st = fs.statSync(file);
+    return st.mtimeMs + ':' + st.size;
+  } catch { return ''; }
+}
+const cachedText = file => cached('text:' + file, fileSignature(file), () => readText(file));
+const cachedJson = file => cached('json:' + file, fileSignature(file), () => readJson(file));
 
 // ---------- team definitions ----------
 function readAgentFile(file, scope, prefix) {
@@ -106,7 +122,8 @@ function readAgentDir(dir, scope, prefix) {
   const walk = d => {
     for (const e of listDir(d, { withFileTypes: true })) {
       const p = path.join(d, e.name);
-      if (e.isDirectory()) walk(p); else if (e.name.endsWith('.md')) out.push(readAgentFile(p, scope, prefix));
+      if (e.isDirectory()) walk(p);
+      else if (e.name.endsWith('.md')) out.push(cached(`agent:${scope}:${prefix}:${p}`, fileSignature(p), () => readAgentFile(p, scope, prefix)));
     }
   };
   walk(dir);
@@ -170,34 +187,38 @@ function laneFiles(ctx) {
 function loadLanes(ctx, team) {
   const names = team.map(a => a.name).sort((a, b) => b.length - a.length);
   for (const file of laneFiles(ctx)) {
-    const lines = readText(file).split(/\r?\n/);
-    const start = lines.findIndex(l => LANE_HEAD.test(l));
-    if (start < 0) continue;
-    const actorsIn = cell => {
-      const found = [];
-      const add = (id, at) => { if (at >= 0 && !found.some(f => f.id === id)) found.push({ id, at }); };
-      let rest = cell;
-      for (const n of names) {
-        const i = rest.indexOf(n);
-        if (i >= 0) { add('sa:' + n, i); rest = rest.slice(0, i) + ' '.repeat(n.length) + rest.slice(i + n.length); }
-      }
-      add('ext:Codex', cell.search(/codex/i));
-      add('ext:agy', cell.search(/\bagy\b|antigravity/i));
-      add('lead', cell.search(/หัวหน้างาน|\blead\b/i));
-      return found.sort((a, b) => a.at - b.at).map(f => f.id);
-    };
-    const out = [];
-    for (const line of lines.slice(start + 2)) {
-      if (!line.startsWith('|')) break;
-      const cells = line.split('|').slice(1, -1).map(c => c.trim());
-      if (cells.length < 2) continue;
-      const plain = s => (s || '').replace(/`/g, '').replace(/\*\*/g, '');
-      out.push({ lane: plain(cells[0]), primaryText: plain(cells[1]), backupText: plain(cells[2] || '-'),
-        primary: actorsIn(cells[1]), backup: actorsIn(cells[2] || '') });
-    }
-    if (out.length) return { file, lanes: out };
+    const lanes = cached(`lanes:${ctx.match}:${file}`, fileSignature(file) + ':' + JSON.stringify(names), () => parseLanes(file, names));
+    if (lanes.length) return { file, lanes };
   }
   return { file: '', lanes: [] };
+}
+function parseLanes(file, names) {
+  const lines = cachedText(file).split(/\r?\n/);
+  const start = lines.findIndex(l => LANE_HEAD.test(l));
+  if (start < 0) return [];
+  const actorsIn = cell => {
+    const found = [];
+    const add = (id, at) => { if (at >= 0 && !found.some(f => f.id === id)) found.push({ id, at }); };
+    let rest = cell;
+    for (const n of names) {
+      const i = rest.indexOf(n);
+      if (i >= 0) { add('sa:' + n, i); rest = rest.slice(0, i) + ' '.repeat(n.length) + rest.slice(i + n.length); }
+    }
+    add('ext:Codex', cell.search(/codex/i));
+    add('ext:agy', cell.search(/\bagy\b|antigravity/i));
+    add('lead', cell.search(/หัวหน้างาน|\blead\b/i));
+    return found.sort((a, b) => a.at - b.at).map(f => f.id);
+  };
+  const out = [];
+  for (const line of lines.slice(start + 2)) {
+    if (!line.startsWith('|')) break;
+    const cells = line.split('|').slice(1, -1).map(c => c.trim());
+    if (cells.length < 2) continue;
+    const plain = s => (s || '').replace(/`/g, '').replace(/\*\*/g, '');
+    out.push({ lane: plain(cells[0]), primaryText: plain(cells[1]), backupText: plain(cells[2] || '-'),
+      primary: actorsIn(cells[1]), backup: actorsIn(cells[2] || '') });
+  }
+  return out;
 }
 
 // ---------- Claude Code transcripts ----------
@@ -592,7 +613,7 @@ function loadQuests(ctx, now) {
   let dirs; try { dirs = fs.readdirSync(ctx.dispatchDir, { withFileTypes: true }).filter(d => d.isDirectory()); } catch { return []; }
   return dirs.map(d => {
     const dir = path.join(ctx.dispatchDir, d.name);
-    const sig = RUN_FILES.map(n => mtime(path.join(dir, n))).join(':');
+    const sig = RUN_FILES.map(n => fileSignature(path.join(dir, n))).join(';');
     const w = cached(dir, sig, () => parseDispatch(dir));
     let label = w.label;
     if (label === 'RUNNING' && now - w.lastActivity > STALE_MS) label = 'STALE?';  // background twins are relabelled later
@@ -701,7 +722,11 @@ function loadBackgroundQuests(ctx, leads, dispatchQuests, now) {
     const extra = { model: info.model || '', effort: info.effort || '', background: true, shellId: sh.shellId, exit: sh.exit,
       logsAt: hasLog ? where : '', leadId: 'lead:' + s.sessionId };
     const twin = info.dir && dispatchQuests.find(q => q.dir && path.resolve(q.dir) === path.resolve(info.dir));
-    if (twin) { Object.assign(twin, extra, { label, status: QUEST_STATUS[label] }); continue; }
+    if (twin) {
+      const lastActivity = Math.max(twin.lastActivity, sh.end || sh.start);
+      Object.assign(twin, extra, { label, status: QUEST_STATUS[label], lastActivity, archived: now - lastActivity > DISPATCH_LOOKBACK_MS });
+      continue;
+    }
     const startTxt = `แจกงานเบื้องหลัง → ${info.tool}${info.model ? ' ' + info.model : ''}${info.effort ? ' · ' + info.effort : ''}`;
     const events = [{ t: sh.start, text: startTxt }, ...(run ? run.events.slice(-8).map(e => ({ t: run.lastActivity, text: e.text })) : [])];
     if (sh.end || (run && label !== 'RUNNING')) events.push({ t: sh.end || run.lastActivity, text: label === 'DONE' ? 'ส่งงานแล้ว ✓' : `${label}${sh.exit != null && sh.exit !== 0 ? ' (exit ' + sh.exit + ')' : ''}` });
@@ -725,13 +750,13 @@ function readSlice(file, start, len) {
   try { const buf = Buffer.alloc(len); const n = fs.readSync(fd, buf, 0, len, start); return buf.toString('utf8', 0, n); }
   catch { return ''; } finally { fs.closeSync(fd); }
 }
-function codexFiles(now) {
+function codexFiles(now, lookback) {
   const all = cached('codex-files', Math.floor(now / 10e3), () =>
     walkJsonl(path.join(CODEX_DIR, 'sessions')).filter(f => path.basename(f).startsWith('rollout-')));
   const out = [];
   for (const file of all) {
     let st; try { st = fs.statSync(file); } catch { continue; }
-    if (now - st.mtimeMs <= LOOKBACK_MS) out.push({ file, st });
+    if (now - st.mtimeMs <= lookback) out.push({ file, st });
   }
   return out;
 }
@@ -821,9 +846,10 @@ function parseCodexSession(file, size) {
   s.events = s.events.slice(-40);
   return s;
 }
-function codexSessions(now) {
-  return codexFiles(now).map(({ file, st }) =>
-    cached('cx:' + file, st.mtimeMs + ':' + st.size + ':' + startOfToday(), () => parseCodexSession(file, st.size)))
+function codexSessions(now, lookback) {
+  return codexFiles(now, lookback).map(({ file, st }) =>
+    cached('cx:' + file, st.mtimeMs + ':' + st.size + ':' + startOfToday(),
+      () => ({ ...parseCodexSession(file, st.size), fileMtime: st.mtimeMs })))
     // The desktop app can import another agent's chats (e.g. Claude Code) as threads; those are not Codex work.
     .filter(s => s.id && s.cwd && s.lastActivity && !(s.importedTurns && !s.ownTurns));
 }
@@ -844,12 +870,13 @@ function codexQuest(s, now) {
   if (label !== 'RUNNING') events.push({ t: s.lastActivity, text: label === 'DONE' ? 'ส่งงานแล้ว ✓' : `${label}${s.error ? ': ' + clip(s.error, 90) : ''}` });
   return { id: 'cx:' + s.id, task: clip(s.title, 32) || s.id.slice(0, 8), title: s.title || 'codex exec', tool: 'Codex',
     model: s.model, effort: s.effort, resume: s.id, lastTool: label === 'RUNNING' ? s.lastTool : '', error: s.error,
+    doing: s.activity, step: s.step,
     retryAt: retry ? retry[1].trim() : '', summary: clip(s.lastMessage, 300), tokens: s.tokens, cost: 0,
     started: s.started, lastActivity: s.lastActivity, label, status: QUEST_STATUS[label], archived: false, events };
 }
 // Quota is per account, not per project: take the newest numbers any recent session wrote.
-function codexQuota(now) {
-  const latest = codexSessions(now).filter(s => s.rateLimits).sort((a, b) => b.rateLimits.at - a.rateLimits.at)[0];
+function codexQuota(sessions) {
+  const latest = sessions.filter(s => s.rateLimits).sort((a, b) => b.rateLimits.at - a.rateLimits.at)[0];
   if (!latest) return null;
   const r = latest.rateLimits, win = w => w && { used: w.used_percent, resetsAt: (w.resets_at || 0) * 1000, minutes: w.window_minutes };
   return { at: r.at, plan: r.plan_type || '', primary: win(r.primary), secondary: win(r.secondary) };
@@ -857,17 +884,19 @@ function codexQuota(now) {
 
 // ---------- reports from any other tool (`ao run` / `ao report` → ~/.agent-office/runs/<id>.jsonl) ----------
 // One JSON object per line; later lines update earlier ones. Keys: t (ms), state, tool, title, cwd, model, effort,
-// role ("lead" | "worker"), pid (of the `ao run` wrapper), note, error, resume, exit, tokens {input, output, ...}.
+// team, role ("lead" | "worker"), pid (of the `ao run` wrapper), note, error, resume, exit, tokens {input, output, ...}.
 const REPORT_LABEL = { start: 'RUNNING', working: 'RUNNING', waiting: 'WAITING', done: 'DONE', failed: 'FAILED',
   limit: 'LIMIT', denied: 'DENIED', stopped: 'STOPPED' };
 function parseReport(file) {
-  const r = { file, id: path.basename(file, '.jsonl'), tool: '', title: '', cwd: '', model: '', effort: '', role: 'worker', pid: 0,
+  const r = { file, id: path.basename(file, '.jsonl'), tool: '', title: '', cwd: '', team: '', model: '', effort: '', role: 'worker', pid: 0,
     started: 0, lastActivity: 0, state: '', exit: null, note: '', error: '', resume: '', tokens: emptyTokens(), events: [] };
   for (const line of readText(file).split('\n')) {
     if (!line.startsWith('{')) continue;
     let e; try { e = JSON.parse(line); } catch { continue; }
-    const t = Number(e.t) || 0;
+    const timestamp = Number(e.t);
+    const t = Number.isFinite(timestamp) ? timestamp : 0;
     for (const k of ['tool', 'title', 'cwd', 'model', 'effort', 'role', 'resume']) if (e[k]) r[k] = String(e[k]);
+    if (typeof e.team === 'string' && e.team.trim()) r.team = Array.from(e.team.trim()).slice(0, 60).join('');
     if (e.pid) r.pid = Number(e.pid) || 0;
     if (t && !r.started) r.started = t;
     if (t) r.lastActivity = Math.max(r.lastActivity, t);
@@ -876,7 +905,7 @@ function parseReport(file) {
     if (e.tokens && typeof e.tokens === 'object') r.tokens = { input: +e.tokens.input || 0, output: +e.tokens.output || 0,
       cacheRead: +e.tokens.cacheRead || 0, cacheWrite: +e.tokens.cacheWrite || 0 };
     if (e.note) { r.note = clip(e.note, 80); r.events.push({ t, text: r.note }); }
-    if (e.state && REPORT_LABEL[e.state] && e.state !== r.state) {
+    if (typeof e.state === 'string' && Object.hasOwn(REPORT_LABEL, e.state) && e.state !== r.state) {
       const prev = r.state, lbl = REPORT_LABEL[e.state];
       r.state = e.state;
       const text = !prev && lbl === 'RUNNING' ? `เริ่มงาน → ${r.tool || 'tool'}` : lbl === 'RUNNING' ? (prev === 'waiting' ? 'ทำงานต่อ' : '')
@@ -890,23 +919,25 @@ function parseReport(file) {
   return r;
 }
 const pidAlive = pid => { try { process.kill(pid, 0); return true; } catch (e) { return e.code === 'EPERM'; } };
-function loadReports(now) {
+function loadReports(now, lookback) {
   const out = [];
   for (const name of listDir(RUNS_DIR)) {
     if (!name.endsWith('.jsonl')) continue;
     const file = path.join(RUNS_DIR, name);
     let st; try { st = fs.statSync(file); } catch { continue; }
-    if (now - st.mtimeMs > LOOKBACK_MS) continue;
+    if (now - st.mtimeMs > lookback) continue;
     const r = cached('ao:' + file, st.mtimeMs + ':' + st.size, () => parseReport(file));
-    if (!r.cwd || !r.started) continue;
+    if ((!r.cwd && !r.team) || !r.started) continue;
     let label = REPORT_LABEL[r.state] || 'RUNNING';
+    let { lastActivity } = r;
     // `ao run` touches its file every 30 s; a dead wrapper or a silent hook means the work stopped somewhere.
     if (label === 'RUNNING' || label === 'WAITING') {
+      if (r.pid) lastActivity = Math.max(lastActivity, st.mtimeMs);
       if (r.pid && !pidAlive(r.pid)) label = 'STOPPED';
       else if (now - st.mtimeMs > STALE_MS) label = 'STALE?';
     }
     if (label === 'LIMIT' && now - r.lastActivity > LIMIT_RESET_MS) label = 'RESUME?';
-    out.push({ ...r, label, lastActivity: Math.max(r.lastActivity, label === 'RUNNING' ? st.mtimeMs : 0) });
+    out.push({ ...r, label, lastActivity, fileMtime: st.mtimeMs });
   }
   return out;
 }
@@ -915,6 +946,44 @@ function reportQuest(r) {
     resume: r.resume, lastTool: r.label === 'RUNNING' ? r.note : '', error: r.error, retryAt: '', summary: '',
     tokens: r.tokens, cost: 0, exit: r.exit, started: r.started, lastActivity: r.lastActivity, label: r.label,
     status: QUEST_STATUS[r.label], archived: false, logsAt: r.file.replace(HOME, '~').replace(/\\/g, '/'), events: r.events };
+}
+function appendReportLeads(reports, people, events, today) {
+  for (const r of reports.filter(x => x.role === 'lead')) {
+    const id = 'lead:ao:' + r.id;
+    const [status, label] = r.label === 'RUNNING' ? ['working', 'WORKING'] : r.label === 'WAITING' ? ['waiting', 'YOUR TURN']
+      : ['LIMIT', 'FAILED', 'DENIED'].includes(r.label) ? ['blocked', r.label] : ['idle', 'IDLE'];
+    people.push({ id, kind: 'lead', name: 'หัวหน้างาน', title: r.title || r.tool, model: r.model, effort: r.effort, status, label, waitingOn: 0,
+      lastTool: status === 'working' ? r.note : '', lastActivity: r.lastActivity, tokens: r.tokens,
+      tokensToday: r.lastActivity >= today ? sumTokens(r.tokens) : 0, cost: 0, costToday: 0, resume: r.resume, tool: r.tool,
+      doing: status === 'working' && r.note ? act('say', clip(r.note, 40)) : null, step: '' });
+    events.push(...r.events.map(e => ({ ...e, who: id })));
+  }
+}
+
+// ---------- virtual teams ----------
+const TEAM_PREFIX = 'team:';
+const isVirtualProject = p => p.startsWith(TEAM_PREFIX);
+function loadVirtualTeams(reports) {
+  const teams = new Map();
+  for (const r of reports) {
+    if (!r.team) continue;
+    const key = TEAM_PREFIX + r.team;
+    const team = teams.get(key) || { name: r.team, path: key, lastActivity: 0, reports: [] };
+    team.lastActivity = Math.max(team.lastActivity, r.lastActivity);
+    team.reports.push(r);
+    teams.set(key, team);
+  }
+  return teams;
+}
+function collectVirtualTeam(ctx, now, team) {
+  const reports = team?.reports || [];
+  const quests = reports.filter(r => r.role !== 'lead').map(reportQuest);
+  const people = [], events = [];
+  const today = startOfToday();
+  markRounds(quests);
+  appendReportLeads(reports, people, events, today);
+  appendQuestWorkers(quests, people, now, today);
+  return officeState(ctx, now, { people, quests, events, lanes: [], sources: { ...emptySources(), reports: reports.length } });
 }
 
 // ---------- one project's office ----------
@@ -928,18 +997,20 @@ function gitRoot(p) {
   }
 }
 function makeCtx(root) {
+  if (isVirtualProject(root)) return { root, name: root.slice(TEAM_PREFIX.length), virtual: true };
   root = path.resolve(root);
-  const cfg = readJson(path.join(root, '.claude', 'agent-office.json')) || readJson(path.join(root, '.agent-office.json')) || {};
+  const cfg = cachedJson(path.join(root, '.claude', 'agent-office.json')) || cachedJson(path.join(root, '.agent-office.json')) || {};
   return { root, name: path.basename(root), match: normPath(root), cfg,
     dispatchDir: path.resolve(root, cfg.dispatchDir || path.join('.tmp', 'dispatch')) };
 }
-function gitBranch(root) {
-  const head = readText(path.join(root, '.git', 'HEAD')).trim();
+function gitBranch(ctx) {
+  const head = cachedText(path.join(ctx.root, '.git', 'HEAD')).trim();
   return head.startsWith('ref:') ? head.replace(/^ref:\s*refs\/heads\//, '') : head.slice(0, 8);
 }
 
-function collect(ctx) {
-  const now = Date.now(), today = startOfToday();
+function collect(ctx, now, inputs) {
+  if (ctx.virtual) return collectVirtualTeam(ctx, now, inputs.teams.get(ctx.root));
+  const today = startOfToday();
   const team = loadTeam(ctx);
   const teamNames = team.map(r => r.name);
   const { file: lanesFile, lanes } = loadLanes(ctx, team);
@@ -949,9 +1020,9 @@ function collect(ctx) {
   const subTranscripts = transcripts.filter(t => t.sidechain);
   const dispatchQuests = loadQuests(ctx, now);
   const quests = [...loadBackgroundQuests(ctx, leads, dispatchQuests, now), ...dispatchQuests];
-  const reports = loadReports(now).filter(r => underRoot(r.cwd, ctx));
+  const reports = inputs.reports.filter(r => r.cwd && !r.team && now - r.fileMtime <= LOOKBACK_MS && underRoot(r.cwd, ctx));
   quests.push(...reports.filter(r => r.role !== 'lead').map(reportQuest));
-  const codex = codexSessions(now).filter(s => underRoot(s.cwd, ctx));
+  const codex = inputs.codex.filter(s => underRoot(s.cwd, ctx));
   for (const s of codex.filter(x => x.exec)) {
     // `codex exec` started from a dispatch folder, a background shell or `ao run` is already a quest; only fill the gaps.
     const twin = quests.find(q => q.tool === 'Codex' && (q.resume === s.id || (!q.resume && Math.abs((q.started || 0) - s.started) < 120e3)));
@@ -960,10 +1031,10 @@ function collect(ctx) {
     if (!sumTokens(twin.tokens)) twin.tokens = s.tokens;
     if (!twin.model) twin.model = s.model;
     if (!twin.effort) twin.effort = s.effort;
+    if (!twin.doing) twin.doing = s.activity;
+    if (!twin.step) twin.step = s.step;
   }
-  // The current round = runs started within 12h of the newest one; older rounds stay listed but dimmed.
-  const newest = Math.max(0, ...quests.map(q => q.started || q.lastActivity));
-  for (const q of quests) q.oldRound = (q.started || q.lastActivity) < newest - 12 * 3600e3;
+  markRounds(quests);
   const people = [], events = [];
 
   // Lead sessions
@@ -985,16 +1056,7 @@ function collect(ctx) {
       doing: status === 'working' ? s.activity : null, step: s.step });
     events.push(...s.events.map(e => ({ ...e, who: id })));
   }
-  for (const r of reports.filter(x => x.role === 'lead')) {
-    const id = 'lead:ao:' + r.id;
-    const [status, label] = r.label === 'RUNNING' ? ['working', 'WORKING'] : r.label === 'WAITING' ? ['waiting', 'YOUR TURN']
-      : ['LIMIT', 'FAILED', 'DENIED'].includes(r.label) ? ['blocked', r.label] : ['idle', 'IDLE'];
-    people.push({ id, kind: 'lead', name: 'หัวหน้างาน', title: r.title || r.tool, model: r.model, effort: r.effort, status, label, waitingOn: 0,
-      lastTool: status === 'working' ? r.note : '', lastActivity: r.lastActivity, tokens: r.tokens,
-      tokensToday: r.lastActivity >= today ? sumTokens(r.tokens) : 0, cost: 0, costToday: 0, resume: r.resume, tool: r.tool,
-      doing: status === 'working' && r.note ? act('say', clip(r.note, 40)) : null, step: '' });
-    events.push(...r.events.map(e => ({ ...e, who: id })));
-  }
+  appendReportLeads(reports, people, events, today);
   if (!people.some(p => p.kind === 'lead')) people.push({ id: 'lead', kind: 'lead', name: 'หัวหน้างาน', title: 'ไม่มี session ของหัวหน้างานใน 24 ชม.',
     status: 'offline', label: 'NO LOG', lastActivity: 0, tokens: emptyTokens(), tokensToday: 0, cost: 0, costToday: 0, tool: '' });
 
@@ -1059,42 +1121,74 @@ function collect(ctx) {
       cost: q.cost, costToday: 0 });
   }
 
-  // External workers: one person per tool, busy while any of their runs is
+  appendQuestWorkers(quests, people, now, today);
+
+  // Lanes look up people by ID, so each tool points to the job whose status the lane should show.
+  const bestByTool = new Map();
+  const external = people.filter(p => p.kind === 'external').sort((a, b) =>
+    WORKER_PRIORITY.indexOf(a.status) - WORKER_PRIORITY.indexOf(b.status) || b.lastActivity - a.lastActivity);
+  for (const p of external) if (!bestByTool.has(p.tool)) bestByTool.set(p.tool, p.id);
+  const laneTools = lanes.flatMap(l => [...l.primary, ...l.backup]).filter(id => id.startsWith('ext:')).map(id => id.slice(4));
+  const tools = new Set([...externalTools(), ...laneTools, ...quests.map(q => q.tool).filter(t => t && t !== '-')]);
   const laneModels = tool => [...new Set(lanes.flatMap(l => [l.primaryText, l.backupText])
     .flatMap(t => t.match(tool === 'Codex' ? /gpt-[\w.-]+/g : /gemini-[\w.-]+/g) || []))];
-  const tools = [...new Set([...externalTools(), ...quests.filter(q => !q.worker).map(q => q.tool).filter(t => t && t !== '-')])];
-  const PRI = ['working', 'blocked', 'stale', 'queued', 'done', 'idle'];
+  const modelsByTool = new Map([...tools].map(tool => [tool, tool === 'Codex' || tool === 'agy' ? laneModels(tool) : []]));
   for (const tool of tools) {
-    const mine = quests.filter(q => q.tool === tool && !q.worker && !q.archived && !q.oldRound);
-    const active = mine.filter(q => q.status !== 'done' || now - q.lastActivity < LOOKBACK_MS);
-    const top = active.slice().sort((a, b) => PRI.indexOf(a.status) - PRI.indexOf(b.status) || b.lastActivity - a.lastActivity)[0];
-    const running = mine.filter(q => q.status === 'working');
-    const tokens = mine.reduce((acc, q) => addTokens(acc, q.tokens), emptyTokens());
-    const todayTok = mine.filter(q => q.lastActivity >= today).reduce((n, q) => n + sumTokens(q.tokens), 0);
-    let status = top ? top.status : 'idle', label = top ? top.label : 'READY';
-    if (status === 'working' && running.length > 1) label = `RUNNING ×${running.length}`;
-    const usedModels = [...new Set(running.filter(q => q.model).map(q => q.model + (q.effort ? ' · ' + q.effort : '')))];
-    people.push({ id: 'ext:' + tool, kind: 'external', name: tool, title: tool === 'agy' ? 'agy (Antigravity)' : tool, tool, status, label,
-      models: laneModels(tool), usedModels, quests: mine.map(q => q.id), focus: top ? top.task : '',
-      lastTool: top && top.status === 'working' ? top.lastTool : '', retryAt: top && top.retryAt,
-      doing: top && top.status === 'working' ? activityOf(top.lastTool, BUG_RE.test(top.title)) || act('say', 'กำลังทำงาน') : null,
-      step: top && top.status === 'working' ? top.title : '',
-      lastActivity: mine.reduce((m, q) => Math.max(m, q.lastActivity), 0), tokens, tokensToday: todayTok, cost: 0, costToday: 0,
-      quota: tool === 'Codex' ? codexQuota(now) : null });
+    if (bestByTool.has(tool)) continue;
+    const id = 'ext:' + tool;
+    bestByTool.set(tool, id);
+    people.push({ id, kind: 'external', name: tool, title: tool === 'agy' ? 'agy (Antigravity)' : tool, tool, status: 'idle', label: 'READY',
+      quests: [], usedModels: [], focus: '', lastTool: '', doing: null, step: '', lastActivity: 0, tokens: emptyTokens(),
+      tokensToday: 0, cost: 0, costToday: 0 });
   }
-  for (const q of quests) events.push(...(q.events || []).map(e => ({ ...e, who: q.worker || 'ext:' + q.tool, quest: q.task })));
+  for (const p of people.filter(p => p.kind === 'external')) {
+    p.models = modelsByTool.get(p.tool) || [];
+    p.quota = p.tool === 'Codex' ? inputs.quota : null;
+  }
+  const lanePerson = id => id.startsWith('ext:') ? bestByTool.get(id.slice(4)) || id : id;
+  const resolvedLanes = lanes.map(l => ({ ...l, primary: l.primary.map(lanePerson), backup: l.backup.map(lanePerson) }));
 
-  const current = quests.filter(q => !q.archived && !q.oldRound);
   const rel = f => f ? (f.startsWith(ctx.root) ? path.relative(ctx.root, f) : f.replace(HOME, '~')).replace(/\\/g, '/') : '';
+  const sources = { claudeFound: exists(CLAUDE_PROJECTS), transcripts: transcripts.length, codexFound: exists(CODEX_DIR),
+    codexSessions: codex.length, reports: reports.length, dispatchFound: exists(ctx.dispatchDir),
+    dispatchDir: rel(ctx.dispatchDir), lanesFile: rel(lanesFile),
+    team: { project: team.filter(a => a.scope === 'project').length, user: team.filter(a => a.scope === 'user').length,
+      plugin: team.filter(a => a.scope === 'plugin').length } };
+  return officeState(ctx, now, { people, lanes: resolvedLanes, quests, events, sources });
+}
+
+// The current round = runs started within 12h of the newest one; older rounds stay listed but dimmed and get no seat.
+function markRounds(quests) {
+  const newest = quests.reduce((n, q) => Math.max(n, q.started || q.lastActivity), 0);
+  for (const q of quests) q.oldRound = (q.started || q.lastActivity) < newest - 12 * 3600e3;
+}
+const WORKER_PRIORITY = ['working', 'blocked', 'stale', 'queued', 'done'];
+const questWorkerId = q => 'ext:q:' + q.id;
+function appendQuestWorkers(quests, people, now, today) {
+  for (const q of quests) {
+    if (q.worker || q.archived || q.oldRound || !WORKER_PRIORITY.includes(q.status)) continue;
+    if (q.status === 'done' && now - q.lastActivity > RECENT_DONE_MS) continue;
+    q.worker = questWorkerId(q);
+    const model = [q.model, q.effort].filter(Boolean).join(' · ');
+    people.push({ id: q.worker, kind: 'external', name: q.task, title: `${q.tool} · ${q.task}`, tool: q.tool, status: q.status,
+      label: q.label, models: [], usedModels: model ? [model] : [], quests: [q.id], focus: q.task,
+      lastTool: q.lastTool || '', retryAt: q.retryAt || '',
+      doing: q.status === 'working' ? q.doing || activityOf(q.lastTool, BUG_RE.test(q.title)) || act('say', 'กำลังทำงาน') : null,
+      step: q.step || '', lastActivity: q.lastActivity, tokens: q.tokens,
+      tokensToday: q.lastActivity >= today ? sumTokens(q.tokens) : 0, cost: q.cost, costToday: 0 });
+  }
+}
+
+const emptySources = () => ({ claudeFound: false, transcripts: 0, codexFound: false, codexSessions: 0, reports: 0,
+  dispatchFound: false, dispatchDir: '', lanesFile: '', team: { project: 0, user: 0, plugin: 0 } });
+function officeState(ctx, now, { people, lanes, quests, events, sources }) {
+  for (const q of quests) {
+    events.push(...(q.events || []).map(e => ({ ...e, who: q.worker || questWorkerId(q), quest: q.task })));
+  }
+  const current = quests.filter(q => !q.archived && !q.oldRound);
   return {
-    generatedAt: now,
-    project: { name: ctx.name, path: ctx.root, branch: gitBranch(ctx.root) },
-    sources: { claudeFound: exists(CLAUDE_PROJECTS), transcripts: transcripts.length, codexFound: exists(CODEX_DIR),
-      codexSessions: codex.length, reports: reports.length, dispatchFound: exists(ctx.dispatchDir),
-      dispatchDir: rel(ctx.dispatchDir), lanesFile: rel(lanesFile),
-      team: { project: team.filter(a => a.scope === 'project').length, user: team.filter(a => a.scope === 'user').length,
-        plugin: team.filter(a => a.scope === 'plugin').length } },
-    people, lanes,
+    generatedAt: now, project: { name: ctx.name, path: ctx.root, branch: ctx.virtual ? '' : gitBranch(ctx) },
+    sources, people, lanes,
     quests: quests.map(({ events: _e, doing: _d, ...q }) => q),
     round: { total: current.length, done: current.filter(q => q.label === 'DONE').length,
       stuck: current.filter(q => q.status === 'blocked' || q.status === 'stale').length },
@@ -1113,9 +1207,18 @@ function firstCwd(file) {
     return m ? JSON.parse('"' + m[1] + '"') : '';
   } catch { return ''; } finally { fs.closeSync(fd); }
 }
-function listProjects() {
-  return cached('projects', Math.floor(Date.now() / 5e3), () => {
-    const byPath = new Map(), workers = new Set(workerRuns(Date.now()).map(r => r.session.sessionId));
+function officeInputs(now) {
+  const reports = loadReports(now, DISCOVERY_MS);
+  const discoveredCodex = codexSessions(now, DISCOVERY_MS);
+  const codex = discoveredCodex.filter(s => now - s.fileMtime <= LOOKBACK_MS);
+  return { reports, teams: loadVirtualTeams(reports), discoveredCodex, codex, quota: codexQuota(codex) };
+}
+function listProjects(now = Date.now(), inputs = officeInputs(now)) {
+  const { reports, teams, discoveredCodex } = inputs;
+  // A report can open a room between discovery scans.
+  const activity = JSON.stringify([discoveredCodex.map(s => [s.cwd, s.lastActivity]), reports.map(r => [r.cwd, r.team, r.lastActivity])]);
+  return cached('projects', Math.floor(now / 5e3) + ':' + activity, () => {
+    const byPath = new Map(), workers = new Set(workerRuns(now).map(r => r.session.sessionId));
     const put = (root, lastActivity) => {
       if (!exists(root)) return;
       const key = normPath(root);
@@ -1128,32 +1231,308 @@ function listProjects() {
       const files = listDir(dir).filter(f => f.endsWith('.jsonl')).map(f => ({ f: path.join(dir, f), m: mtime(path.join(dir, f)) }))
         .sort((a, b) => b.m - a.m);
       if (!files.length) continue;
-      const cwd = cached('cwd:' + dir, files[0].f, () => files.map(x => firstCwd(x.f)).find(Boolean) || '');
+      const cwd = cached('cwd:' + dir, files[0].f, () => {
+        for (const { f } of files) {
+          const cwd = firstCwd(f);
+          if (cwd) return cwd;
+        }
+        return '';
+      });
       const own = files.find(x => !workers.has(path.basename(x.f, '.jsonl')));
       if (cwd) put(gitRoot(cwd), own ? own.m : 0);
     }
-    const now = Date.now();
-    for (const s of codexSessions(now)) put(gitRoot(s.cwd), s.lastActivity);
-    for (const r of loadReports(now)) put(gitRoot(r.cwd), r.lastActivity);
+    for (const s of discoveredCodex) put(gitRoot(s.cwd), s.lastActivity);
+    for (const r of reports) if (r.cwd && !r.team) put(gitRoot(r.cwd), r.lastActivity);
     for (const root of ROOTS) for (const e of listDir(root, { withFileTypes: true })) {
       if (!e.isDirectory()) continue;
       const p = path.join(root, e.name);
       if (exists(path.join(p, '.git')) || exists(path.join(p, '.claude'))) put(p, 0);
     }
     const self = normPath(__dirname);
-    return [...byPath.values()].filter(p => normPath(p.path) !== self)
+    const projects = [...byPath.entries()].filter(([key]) => key !== self).map(([, p]) => p);
+    for (const { reports: _reports, ...team } of teams.values()) projects.push(team);
+    return projects
       .sort((a, b) => b.lastActivity - a.lastActivity || a.name.localeCompare(b.name));
   });
 }
-function resolveProject(q) {
-  if (PINNED) return path.resolve(PINNED);
-  const list = listProjects();
+function resolveProject(q, projects) {
+  if (PINNED && PINNED !== 'all') return isVirtualProject(PINNED) ? PINNED : path.resolve(PINNED);
+  if (isVirtualProject(q)) return q;
+  const list = projects || listProjects();
   if (q && q !== 'auto') {
-    const hit = list.find(p => normPath(p.path) === normPath(q) || p.name === q);
+    const hit = list.find(p => p.name === q || (!isVirtualProject(p.path) && normPath(p.path) === normPath(q)));
     if (hit) return hit.path;
     if (exists(q)) return path.resolve(q);
   }
-  return (list.find(p => p.lastActivity) || list[0] || { path: process.cwd() }).path;
+  // A team that only reports through `ao --team` has its own room; following it would pull "auto" away from the user's session.
+  return (list.find(p => p.lastActivity && !isVirtualProject(p.path)) || list[0] || { path: process.cwd() }).path;
+}
+
+// ---------- the shared office ----------
+const roomSlots = new Map();
+const projectIdentity = p => isVirtualProject(p) ? p : normPath(p);
+function parseRoomPrefs(params) {
+  if (!params) return { pin: [], hide: [] };
+  const split = key => params.getAll(key).flatMap(v => String(v || '').split('|')).map(s => s.trim()).filter(Boolean);
+  return { pin: split('pin'), hide: split('hide') };
+}
+function activeRooms(ctx, projects, now, prefs) {
+  const auto = projectIdentity(ctx.root);
+  const byId = new Map(projects.map(p => [projectIdentity(p.path), p.path]));
+  if (!byId.has(auto)) byId.set(auto, ctx.root);
+
+  const hidden = new Set((prefs?.hide || []).map(projectIdentity));
+  const selected = [];
+  const seen = new Set();
+  const add = root => {
+    if (!root || selected.length >= MAX_ROOMS) return;
+    const id = projectIdentity(root);
+    if (hidden.has(id) || seen.has(id)) return;
+    seen.add(id);
+    selected.push(root);
+  };
+
+  // Only allow known projects/teams from discovery so query params cannot scan arbitrary paths.
+  for (const p of prefs?.pin || []) add(byId.get(projectIdentity(p)));
+  add(ctx.root);
+  for (const p of projects) {
+    if (p.lastActivity && now - p.lastActivity <= ROOM_WINDOW_MS) add(p.path);
+  }
+
+  const retained = new Set(selected.map(projectIdentity));
+  for (const id of roomSlots.keys()) if (!retained.has(id)) roomSlots.delete(id);
+
+  const used = new Set(roomSlots.values());
+  let free = 0;
+  return selected.map(root => {
+    const id = projectIdentity(root);
+    if (!roomSlots.has(id)) {
+      while (used.has(free)) free++;
+      roomSlots.set(id, free);
+      used.add(free);
+    }
+    const key = createHash('sha256').update(id).digest('hex').slice(0, 8);
+    return { slot: roomSlots.get(id), key, root };
+  }).sort((a, b) => a.slot - b.slot);
+}
+function collectAll(ctx, projects, now, inputs, prefs) {
+  const out = { generatedAt: now, project: { name: 'ทุกโปรเจกต์', path: 'all', branch: '' },
+    sources: emptySources(), people: [], lanes: [], quests: [], events: [],
+    round: { total: 0, done: 0, stuck: 0 }, rooms: [] };
+  const dispatchDirs = new Set(), lanesFiles = new Set();
+  for (const { slot, key, root } of activeRooms(ctx, projects, now, prefs)) {
+    const state = collect(root === ctx.root ? ctx : makeCtx(root), now, inputs);
+    const { name, path, branch } = state.project;
+    const prefix = id => key + '/' + id;
+    const details = { room: slot, projectName: name };
+    const stats = { people: state.people.length, working: 0, waiting: 0, blocked: 0, done: 0 };
+    for (const p of state.people) {
+      out.people.push({ ...p, ...details, id: prefix(p.id), ...(p.quests && { quests: p.quests.map(prefix) }) });
+      if (p.status === 'stale') stats.blocked++;
+      else if (Object.hasOwn(stats, p.status)) stats[p.status]++;
+    }
+    out.rooms.push({ slot, key, name, path, branch, stats });
+    for (const q of state.quests) out.quests.push({ ...q, ...details, id: prefix(q.id),
+      ...(q.worker && { worker: prefix(q.worker) }), ...(q.leadId && { leadId: prefix(q.leadId) }) });
+    for (const l of state.lanes) out.lanes.push({ ...l, room: slot, primary: l.primary.map(prefix), backup: l.backup.map(prefix) });
+    for (const e of state.events) out.events.push({ ...e, room: slot, who: prefix(e.who) });
+    for (const k of Object.keys(out.round)) out.round[k] += state.round[k];
+    for (const k of ['transcripts', 'codexSessions', 'reports']) out.sources[k] += state.sources[k];
+    for (const k of ['claudeFound', 'codexFound', 'dispatchFound']) out.sources[k] ||= state.sources[k];
+    for (const k of Object.keys(out.sources.team)) out.sources.team[k] += state.sources.team[k];
+    if (state.sources.dispatchDir) dispatchDirs.add(state.sources.dispatchDir);
+    if (state.sources.lanesFile) lanesFiles.add(state.sources.lanesFile);
+  }
+  out.sources.dispatchDir = [...dispatchDirs].join(' · ');
+  out.sources.lanesFile = [...lanesFiles].join(' · ');
+  out.events = out.events.sort((a, b) => b.t - a.t).slice(0, 80);
+  return out;
+}
+function collectState(q, prefs) {
+  const now = Date.now();
+  if (q !== 'all' && isVirtualProject(PINNED || q)) {
+    const ctx = makeCtx(PINNED || q);
+    return collectVirtualTeam(ctx, now, loadVirtualTeams(loadReports(now, DISCOVERY_MS)).get(ctx.root));
+  }
+  const inputs = officeInputs(now);
+  if (q !== 'all' && PINNED && PINNED !== 'all') return collect(makeCtx(resolveProject(q)), now, inputs);
+  const projects = listProjects(now, inputs);
+  if (q === 'all' || PINNED === 'all') return collectAll(makeCtx(resolveProject('auto', projects)), projects, now, inputs, prefs);
+  return collect(makeCtx(resolveProject(q, projects)), now, inputs);
+}
+
+// ---------- version & self-update ----------
+const APP_DIR = path.join(AO_HOME, 'app');
+const INSTALLER = path.join(APP_DIR, process.platform === 'win32' ? 'install.ps1' : 'install.sh');
+const UPDATE_REPO = /^[\w.-]+\/[\w.-]+$/.test(process.env.AO_REPO || '') ? process.env.AO_REPO : 'Sathaporn24/agent-office';
+const UPDATE_BRANCH = process.env.AO_BRANCH || 'main';
+const VERSION_CACHE_MS = 30 * 60e3;
+const VERSION_ERR_CACHE_MS = 2 * 60e3;
+// Per-process token embedded into dashboardHtml so only the local dashboard page can trigger POST /api/update.
+const UPDATE_TOKEN = randomBytes(24).toString('hex');
+const isInstalled = () => normPath(__dirname) === normPath(APP_DIR) && exists(INSTALLER);
+
+function readGitCommit(dir) {
+  const dotGit = path.join(dir, '.git');
+  let gitDir = '';
+  try {
+    const st = fs.statSync(dotGit);
+    if (st.isDirectory()) gitDir = dotGit;
+    else if (st.isFile()) {
+      const m = readText(dotGit).match(/^gitdir:\s*(.+)$/m);
+      if (m) gitDir = path.resolve(dir, m[1].trim());
+    }
+  } catch { return null; }
+  if (!gitDir) return null;
+  const head = readText(path.join(gitDir, 'HEAD')).trim();
+  if (!head) return null;
+  let sha = head;
+  if (head.startsWith('ref:')) {
+    const ref = head.slice(4).trim();
+    const commonText = readText(path.join(gitDir, 'commondir')).trim();
+    const commonDir = commonText ? path.resolve(gitDir, commonText) : gitDir;
+    sha = readText(path.join(gitDir, ref)).trim() || readText(path.join(commonDir, ref)).trim();
+    if (!sha) {
+      const line = readText(path.join(commonDir, 'packed-refs')).split(/\r?\n/)
+        .find(l => l && !l.startsWith('#') && !l.startsWith('^') && l.split(/\s+/)[1] === ref);
+      if (line) sha = line.split(/\s+/)[0];
+    }
+  }
+  return /^[0-9a-f]{7,40}$/i.test(sha) ? sha.toLowerCase() : null;
+}
+function localVersion() {
+  const gitSha = readGitCommit(__dirname);
+  if (gitSha) return gitSha;
+  const v = readText(path.join(__dirname, 'VERSION')).replace(/^\uFEFF/, '').split(/\r?\n/)[0].trim();
+  if (!v) return null;
+  return /^[0-9a-f]{7,40}$/i.test(v) ? v.toLowerCase() : v;
+}
+function sameVersion(a, b) {
+  if (!a || !b) return false;
+  const x = String(a).trim().toLowerCase(), y = String(b).trim().toLowerCase();
+  if (x === y) return true;
+  const hex = /^[0-9a-f]{7,40}$/;
+  return hex.test(x) && hex.test(y) && (x.startsWith(y) || y.startsWith(x));
+}
+
+let versionCache = null;
+let versionInFlight = null;
+function fetchLatestCommit() {
+  return new Promise(resolve => {
+    let settled = false;
+    const done = latest => { if (!settled) { settled = true; resolve(latest); } };
+    try {
+      const req = https.get({
+        hostname: 'api.github.com',
+        path: `/repos/${UPDATE_REPO}/commits/${encodeURIComponent(UPDATE_BRANCH)}`,
+        headers: { 'User-Agent': 'agent-office', Accept: 'application/vnd.github+json' },
+      }, res => {
+        if (res.statusCode !== 200) { res.resume(); return done(null); }
+        let body = '';
+        res.setEncoding('utf8');
+        res.on('data', chunk => {
+          body += chunk;
+          if (body.length > 256 * 1024) { req.destroy(); done(null); }
+        });
+        res.on('end', () => {
+          try {
+            const sha = JSON.parse(body)?.sha;
+            done(typeof sha === 'string' && /^[0-9a-f]{7,40}$/i.test(sha) ? sha.toLowerCase() : null);
+          } catch { done(null); }
+        });
+        res.on('error', () => done(null));
+      });
+      req.setTimeout(5000, () => { req.destroy(); done(null); });
+      req.on('error', () => done(null));
+    } catch { done(null); }
+  });
+}
+async function getVersionInfo() {
+  const now = Date.now();
+  const ttl = versionCache && versionCache.latest ? VERSION_CACHE_MS : VERSION_ERR_CACHE_MS;
+  if (!versionCache || now - versionCache.checkedAt >= ttl) {
+    if (!versionInFlight) {
+      versionInFlight = fetchLatestCommit().then(latest => {
+        versionCache = { latest, checkedAt: Date.now() };
+        return versionCache;
+      }).finally(() => { versionInFlight = null; });
+    }
+    await versionInFlight;
+  }
+  const local = localVersion();
+  const { latest, checkedAt } = versionCache;
+  return {
+    local,
+    latest,
+    updateAvailable: Boolean(local && latest && !sameVersion(local, latest)),
+    installed: isInstalled(),
+    checkedAt,
+  };
+}
+
+let updateStartedAt = 0;
+function tokenMatches(value) {
+  if (typeof value !== 'string') return false;
+  const a = Buffer.from(value), b = Buffer.from(UPDATE_TOKEN);
+  return a.length === b.length && timingSafeEqual(a, b);
+}
+function isLocalOrigin(req) {
+  const p = server.address()?.port || PORT;
+  const host = String(req.headers.host || '').toLowerCase();
+  const origin = String(req.headers.origin || '').toLowerCase();
+  const okHost = host === `127.0.0.1:${p}` || host === `localhost:${p}` || (p === 80 && (host === '127.0.0.1' || host === 'localhost'));
+  const okOrigin = origin === `http://127.0.0.1:${p}` || origin === `http://localhost:${p}` || (p === 80 && (origin === 'http://127.0.0.1' || origin === 'http://localhost'));
+  return okHost && okOrigin;
+}
+function handleUpdate(req, res, json) {
+  if (req.method !== 'POST') {
+    res.writeHead(405, { Allow: 'POST', 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
+    return res.end(JSON.stringify({ error: 'method not allowed' }));
+  }
+  if (!isLocalOrigin(req)) return json(403, { error: 'invalid origin or host' });
+  if (!tokenMatches(req.headers['x-ao-token'])) return json(403, { error: 'invalid token' });
+  const cl = Number(req.headers['content-length'] || 0);
+  if (!Number.isFinite(cl) || cl !== 0) return json(400, { error: 'unexpected request body' });
+  let hasBody = false;
+  req.on('data', chunk => {
+    if (chunk.length && !hasBody) {
+      hasBody = true;
+      json(400, { error: 'unexpected request body' });
+      req.destroy();
+    }
+  });
+  req.on('end', () => {
+    if (hasBody) return;
+    if (!isInstalled()) return json(409, { error: 'not installed', installed: false });
+    const now = Date.now();
+    if (updateStartedAt && now - updateStartedAt < 120e3) return json(409, { error: 'update already in progress' });
+    // Run only the fixed installer inside this install with fixed flags; never pass request data to a shell.
+    const [cmd, cmdArgs] = process.platform === 'win32'
+      ? ['powershell', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', INSTALLER, '-NoOpen']]
+      : ['sh', [INSTALLER, '--no-open']];
+    const env = { ...process.env };
+    const pathKey = Object.keys(env).find(k => k.toLowerCase() === 'path') || 'PATH';
+    const nodeDir = path.dirname(process.execPath);
+    env[pathKey] = env[pathKey] ? nodeDir + path.delimiter + env[pathKey] : nodeDir;
+    try {
+      updateStartedAt = now;
+      // Spawn outside APP_DIR so Windows does not lock the folder while the installer replaces it.
+      const child = spawn(cmd, cmdArgs, {
+        cwd: AO_HOME,
+        env,
+        detached: true,
+        stdio: 'ignore',
+        windowsHide: true,
+      });
+      child.on('error', () => { updateStartedAt = 0; });
+      child.on('exit', () => { updateStartedAt = 0; });
+      child.unref();
+    } catch (err) {
+      updateStartedAt = 0;
+      return json(500, { error: String(err && err.message || err) });
+    }
+    return json(202, { status: 'updating' });
+  });
 }
 
 // ---------- entry points ----------
@@ -1170,15 +1549,17 @@ const ASSET_TYPES = {
 const CDN = 'https://cdn.jsdelivr.net/npm/';
 const VENDOR = path.join(ASSETS, 'vendor', 'npm');
 function dashboardHtml() {
-  return cached('html', mtime(HTML) + ':' + mtime(VENDOR), () => readText(HTML).replace(/https:\/\/cdn\.jsdelivr\.net\/npm\/([^"'\s)]+)/g,
-    // "./" matters: an import map treats a value without it as a bare module name and drops it.
-    (url, rest) => exists(path.join(VENDOR, ...decodeURIComponent(rest).split('/').filter(Boolean))) ? './assets/vendor/npm/' + rest : url));
+  return cached('html', mtime(HTML) + ':' + mtime(VENDOR), () => readText(HTML)
+    .replace(/<head>/i, `<head>\n<meta name="ao-token" content="${UPDATE_TOKEN}">`)
+    .replace(/https:\/\/cdn\.jsdelivr\.net\/npm\/([^"'\s)]+)/g,
+      // "./" matters: an import map treats a value without it as a bare module name and drops it.
+      (url, rest) => exists(path.join(VENDOR, ...decodeURIComponent(rest).split('/').filter(Boolean))) ? './assets/vendor/npm/' + rest : url));
 }
 if (args.includes('--diagnose')) {
   // Read-only dump to check how this machine's Claude Code records background workers and subagents.
   const ctx = makeCtx(resolveProject(arg('project', 'auto')));
   const now = Date.now(), out = { claudeProjects: CLAUDE_PROJECTS, project: ctx.root, plugins: pluginDirs(), transcripts: [] };
-  for (const t of loadTranscripts(ctx, now)) {
+  for (const t of ctx.virtual ? [] : loadTranscripts(ctx, now)) {
     const raw = readText(t.file).split('\n');
     const ids = t.shells.map(x => x.shellId).filter(Boolean);
     const types = {};
@@ -1195,7 +1576,7 @@ if (args.includes('--diagnose')) {
   process.exit(0);
 }
 if (args.includes('--once')) {
-  console.log(JSON.stringify(collect(makeCtx(resolveProject(arg('project', 'auto')))), null, 2));
+  console.log(JSON.stringify(collectState(arg('project', 'auto')), null, 2));
   process.exit(0);
 }
 
@@ -1205,12 +1586,20 @@ const server = http.createServer((req, res) => {
   try {
     if (u.pathname === '/api/projects') {
       const projects = listProjects();
-      return json(200, { pinned: !!PINNED, auto: resolveProject('auto'), projects });
+      return json(200, { pinned: !!PINNED, auto: resolveProject('auto', projects), projects, maxRooms: MAX_ROOMS, roomHours: ROOM_HOURS });
     }
-    if (u.pathname === '/api/state') return json(200, collect(makeCtx(resolveProject(u.searchParams.get('project') || 'auto'))));
+    if (u.pathname === '/api/state') return json(200, collectState(u.searchParams.get('project') || 'auto', parseRoomPrefs(u.searchParams)));
+    if (u.pathname === '/api/version') {
+      if (req.method !== 'GET') {
+        res.writeHead(405, { Allow: 'GET', 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
+        return res.end(JSON.stringify({ error: 'method not allowed' }));
+      }
+      return getVersionInfo().then(info => json(200, info), err => json(500, { error: String(err && err.stack || err) }));
+    }
+    if (u.pathname === '/api/update') return handleUpdate(req, res, json);
   } catch (err) { return json(500, { error: String(err && err.stack || err) }); }
   if (u.pathname === '/' || u.pathname === '/index.html') {
-    res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-cache' });
+    res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' });
     return res.end(dashboardHtml());
   }
   if (u.pathname.startsWith('/assets/')) {
@@ -1237,5 +1626,6 @@ server.listen(PORT, '127.0.0.1', () => {
   console.log(`roots   : ${ROOTS.join(', ')}`);
   console.log(`plugins : ${pluginDirs().map(p => p.name).join(', ') || '-'}`);
   console.log(`offline : ${exists(VENDOR) ? 'yes (assets/vendor)' : 'no — run node tools/vendor.js'}`);
-  console.log(PINNED ? `project : ${path.resolve(PINNED)} (pinned)` : `project : follows your latest session (${path.basename(resolveProject('auto'))} now)`);
+  console.log(PINNED ? `project : ${PINNED === 'all' ? PINNED : resolveProject('auto')} (pinned)`
+    : `project : follows your latest session (${makeCtx(resolveProject('auto')).name} now)`);
 });

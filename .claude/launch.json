@@ -1,0 +1,11 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "hell-proto",
+      "runtimeExecutable": "python",
+      "runtimeArgs": ["-m", "http.server", "4399", "--bind", "127.0.0.1"],
+      "port": 4399
+    }
+  ]
+}

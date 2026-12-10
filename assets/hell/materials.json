@@ -1,0 +1,119 @@
+{
+  "H_basalt": {
+    "color": "#3A2E30",
+    "roughness": 0.9,
+    "metalness": 0,
+    "tile": 1.0,
+    "maps": {
+      "albedo": "hell/textures/H_basalt_albedo_1k.webp",
+      "normal": "hell/textures/H_basalt_normal_1k.webp",
+      "rough": "hell/textures/H_basalt_rough_1k.webp"
+    }
+  },
+  "H_basalt_dark": {
+    "color": "#231C1F",
+    "roughness": 0.92,
+    "metalness": 0,
+    "tile": 1.0,
+    "maps": {
+      "albedo": "hell/textures/H_basalt_dark_albedo_1k.webp",
+      "normal": "hell/textures/H_basalt_dark_normal_1k.webp",
+      "rough": "hell/textures/H_basalt_dark_rough_1k.webp"
+    }
+  },
+  "H_obsidian": {
+    "color": "#141016",
+    "roughness": 0.25,
+    "metalness": 0.2,
+    "tile": 1.0,
+    "maps": {
+      "albedo": "hell/textures/H_obsidian_albedo_1k.webp",
+      "normal": "hell/textures/H_obsidian_normal_1k.webp",
+      "rough": "hell/textures/H_obsidian_rough_1k.webp"
+    }
+  },
+  "H_cracked_stone": {
+    "color": "#3A2E30",
+    "roughness": 0.88,
+    "metalness": 0,
+    "tile": 1.0,
+    "maps": {
+      "albedo": "hell/textures/H_cracked_stone_albedo_1k.webp",
+      "normal": "hell/textures/H_cracked_stone_normal_1k.webp",
+      "rough": "hell/textures/H_cracked_stone_rough_1k.webp",
+      "emissive": "hell/textures/H_cracked_stone_emissive_1k.webp"
+    }
+  },
+  "H_iron_rust": {
+    "color": "#3B302C",
+    "roughness": 0.6,
+    "metalness": 0.55,
+    "tile": 0.5,
+    "maps": {
+      "albedo": "hell/textures/H_iron_rust_albedo_1k.webp",
+      "normal": "hell/textures/H_iron_rust_normal_1k.webp",
+      "rough": "hell/textures/H_iron_rust_rough_1k.webp"
+    }
+  },
+  "H_copper": {
+    "color": "#B4633A",
+    "roughness": 0.4,
+    "metalness": 0.75,
+    "tile": 0.8,
+    "maps": {
+      "albedo": "hell/textures/H_copper_albedo_1k.webp",
+      "normal": "hell/textures/H_copper_normal_1k.webp",
+      "rough": "hell/textures/H_copper_rough_1k.webp"
+    }
+  },
+  "H_gold_trim": {
+    "color": "#D4A437",
+    "roughness": 0.35,
+    "metalness": 0.8,
+    "tile": 0.45,
+    "maps": {
+      "albedo": "hell/textures/H_gold_trim_albedo_1k.webp",
+      "normal": "hell/textures/H_gold_trim_normal_1k.webp",
+      "rough": "hell/textures/H_gold_trim_rough_1k.webp"
+    }
+  },
+  "H_bone": {
+    "color": "#D8CCB4",
+    "roughness": 0.85,
+    "metalness": 0,
+    "tile": 0.4,
+    "maps": {
+      "albedo": "hell/textures/H_bone_albedo_1k.webp",
+      "normal": "hell/textures/H_bone_normal_1k.webp",
+      "rough": "hell/textures/H_bone_rough_1k.webp"
+    }
+  },
+  "H_paper_old": {
+    "color": "#D9CDB0",
+    "roughness": 0.9,
+    "metalness": 0,
+    "tile": 1.0,
+    "maps": {
+      "albedo": "hell/textures/H_paper_old_albedo_1k.webp",
+      "normal": "hell/textures/H_paper_old_normal_1k.webp",
+      "rough": "hell/textures/H_paper_old_rough_1k.webp"
+    }
+  },
+  "H_cloth_red": {
+    "color": "#7A1010",
+    "roughness": 0.95,
+    "metalness": 0,
+    "tile": 0.5,
+    "maps": {
+      "albedo": "hell/textures/H_cloth_red_albedo_1k.webp",
+      "normal": "hell/textures/H_cloth_red_normal_1k.webp",
+      "rough": "hell/textures/H_cloth_red_rough_1k.webp"
+    }
+  },
+  "H_gem": {
+    "color": "#FF3B1F",
+    "roughness": 0.2,
+    "metalness": 0,
+    "emissive": "#FF3B1F"
+  }
+}

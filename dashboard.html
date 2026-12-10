@@ -46,7 +46,7 @@
     border:1px solid rgba(255,255,255,.09);border-radius:var(--r2);box-shadow:0 8px 28px rgba(0,0,0,.36)}
 
   /* Cinema mode (H / expand button): hide all floating HUD except scene + restore pill */
-  .app.cinema header,.app.cinema .rail,.app.cinema .roster,.app.cinema .dock,.app.cinema .qsel,.app.cinema .legend,.app.cinema .banner{display:none!important}
+  .app.cinema header,.app.cinema .rail,.app.cinema .roster,.app.cinema .dock,.app.cinema .qsel,.app.cinema .legend,.app.cinema .banner,.app.cinema .rooms-pop{display:none!important}
   .cinema-exit{display:none;position:fixed;right:14px;bottom:14px;z-index:25;align-items:center;gap:6px;padding:7px 12px;
     color:var(--text);font-size:12px;font-weight:500;cursor:pointer;transition:border-color .15s,background .15s}
   .cinema-exit:hover{border-color:rgba(167,139,250,.5);background:rgba(22,25,34,.9)}
@@ -65,7 +65,8 @@
   .pill.live{color:var(--success);border-color:rgba(52,211,153,.4);background:rgba(52,211,153,.1)}
   .pill.demo{color:var(--warning);border-color:rgba(251,191,36,.45);background:rgba(251,191,36,.1)}
 
-  .projbar{display:inline-flex;align-items:center;gap:8px;margin-left:4px;max-width:340px;
+  .projwrap{position:relative;display:inline-flex;align-items:center;gap:6px;margin-left:4px;min-width:0}
+  .projbar{display:inline-flex;align-items:center;gap:8px;max-width:340px;
     background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.09);border-radius:9px;padding:0 10px;height:32px}
   .projpick{display:flex;align-items:center;min-width:0}
   .projpick select{font-size:12.5px;font-weight:500;background:transparent;border:0;padding:2px 4px 2px 0;max-width:210px;cursor:pointer;color:var(--text)}
@@ -76,6 +77,48 @@
   .proj{font-family:var(--mono);font-size:11px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:120px;
     padding-left:8px;border-left:1px solid rgba(255,255,255,.1)}
   .proj:empty{display:none}
+  .rooms-btn{display:inline-flex;align-items:center;gap:5px;height:32px;padding:0 9px;border-radius:9px;
+    background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.09);color:var(--mute);
+    font-family:var(--mono);font-size:11px;cursor:pointer;white-space:nowrap;flex:none;transition:background .15s,border-color .15s,color .15s}
+  .rooms-btn[hidden]{display:none}
+  .rooms-btn svg{width:14px;height:14px;flex:none}
+  .rooms-btn:hover,.rooms-btn[aria-expanded=true]{background:rgba(255,255,255,.09);border-color:rgba(167,139,250,.45);color:var(--text)}
+  .rooms-btn.custom{border-color:rgba(167,139,250,.45);color:var(--text)}
+  .rooms-btn.custom svg{color:var(--accent)}
+  .rooms-pop{position:absolute;top:calc(100% + 8px);left:0;width:348px;max-width:calc(100vw - 24px);z-index:40;
+    background:rgba(18,21,30,.96);border:1px solid rgba(255,255,255,.13);box-shadow:0 14px 36px rgba(0,0,0,.58);overflow:hidden}
+  .rooms-pop[hidden]{display:none}
+  .rooms-head{display:flex;align-items:center;gap:8px;padding:9px 10px 9px 12px;border-bottom:1px solid rgba(255,255,255,.08)}
+  .rooms-tit{font-size:12.5px;font-weight:600;color:var(--text)}
+  .rooms-cnt{font-family:var(--mono);font-size:11px;color:var(--mute);margin-right:auto;font-variant-numeric:tabular-nums}
+  .rooms-cnt.full{color:var(--warning)}
+  .rooms-reset{font-size:11.5px;white-space:nowrap}
+  .rooms-reset[hidden]{display:none}
+  .rooms-x{width:24px;height:24px;border-radius:6px;border:0;background:transparent;color:var(--mute);font-size:16px;line-height:1;
+    display:grid;place-items:center;cursor:pointer}
+  .rooms-x:hover{background:rgba(255,255,255,.08);color:var(--text)}
+  .rooms-warn{padding:6px 12px;font-size:11.5px;color:#FDE68A;background:rgba(251,191,36,.1);border-bottom:1px solid rgba(251,191,36,.22)}
+  .rooms-warn[hidden]{display:none}
+  .rooms-list{max-height:min(340px,54vh);overflow-y:auto;padding:4px 0}
+  .room-row{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:8px;padding:7px 10px 7px 12px;
+    border-bottom:1px solid rgba(255,255,255,.05);transition:background .15s}
+  .room-row:last-child{border-bottom:0}
+  .room-row:hover{background:rgba(255,255,255,.05)}
+  .room-row.off .room-nm{color:var(--mute)}
+  .room-chk{width:15px;height:15px;margin:0;accent-color:var(--accent);cursor:pointer;flex:none}
+  .room-info{display:flex;flex-direction:column;gap:1px;min-width:0;cursor:pointer}
+  .room-nm{display:flex;align-items:center;gap:5px;font-size:12.5px;font-weight:500;color:var(--text);min-width:0}
+  .room-nm>span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .room-why{font-size:11px;color:var(--mute);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .room-why.pin{color:var(--accent)}
+  .room-pin{width:28px;height:28px;border-radius:7px;border:1px solid transparent;background:transparent;color:var(--faint);
+    display:grid;place-items:center;cursor:pointer;flex:none;transition:background .15s,border-color .15s,color .15s}
+  .room-pin svg{width:14px;height:14px}
+  .room-pin:hover{background:rgba(255,255,255,.08);color:var(--text)}
+  .room-pin[aria-pressed=true]{background:rgba(167,139,250,.18);border-color:rgba(167,139,250,.38);color:var(--accent)}
+  .rooms-foot{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:7px 12px;border-top:1px solid rgba(255,255,255,.08);
+    font-size:11.5px;color:var(--mute);background:rgba(14,16,22,.45)}
+  .rooms-foot[hidden]{display:none}
   .spacer{flex:1}
 
   /* Inline KPI strip inside header */
@@ -85,6 +128,18 @@
   .hkpi small{font-size:12px;color:var(--mute)}
   .hkpi.alert b,.hkpi.alert small{color:var(--error)}
   .hkpi .mono{font-family:var(--mono)}
+  .hdr-end{display:inline-flex;align-items:center;gap:8px;flex:none}
+  .upd-btn{display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 10px;border-radius:999px;
+    border:1px solid rgba(167,139,250,.48);background:rgba(167,139,250,.16);color:var(--text);
+    font-size:11.5px;font-weight:500;cursor:pointer;white-space:nowrap;flex:none;transition:background .15s,border-color .15s}
+  .upd-btn[hidden]{display:none}
+  .upd-btn:hover:not(:disabled){background:rgba(167,139,250,.28);border-color:rgba(167,139,250,.75)}
+  .upd-btn:disabled{cursor:wait;opacity:.92}
+  .upd-btn.busy{border-color:rgba(251,191,36,.45);background:rgba(251,191,36,.12);color:#FDE68A}
+  .upd-btn.err{border-color:rgba(248,113,113,.45);background:rgba(248,113,113,.12);color:#FECACA}
+  .upd-dot{width:7px;height:7px;border-radius:50%;background:var(--warning);box-shadow:0 0 8px var(--warning);flex:none}
+  .upd-btn.busy .upd-dot{background:var(--warning);box-shadow:none}
+  .upd-btn.err .upd-dot{background:var(--error);box-shadow:none}
   .clock{font-family:var(--mono);font-size:12px;color:var(--mute);font-variant-numeric:tabular-nums;white-space:nowrap;margin-left:4px;padding-left:12px;border-left:1px solid rgba(255,255,255,.09)}
 
   /* Floating Left Icon-Only Rail (48px) */
@@ -194,6 +249,8 @@
   .tag3d.on{border-color:var(--accent);background:rgba(24,22,38,.96);box-shadow:0 0 0 1px rgba(167,139,250,.45),0 6px 18px rgba(0,0,0,.6);z-index:5}
   .labels3d.compact .tag3d:not(.on){padding:3px 7px;border-radius:6px}
   .labels3d.compact .tag3d:not(.on) .s{display:none}
+  .tag3d.mini{max-width:104px;padding:2px 6px;border-radius:6px;backdrop-filter:none}
+  .tag3d.mini .s,.tag3d.mini .say{display:none}
   /* Cloud bubbles over a head: the cloud is an SVG drawn to the measured text size (drawCloud), so the bumps keep their
      size at any text length. Colour tells the mood; two puffs point down at the speaker. Blocked keeps a red burst. */
   .tag3d{position:relative}
@@ -227,6 +284,14 @@
     background:rgba(14,16,22,.62);border:1px solid rgba(255,255,255,.08);box-shadow:0 2px 8px rgba(0,0,0,.35);
     backdrop-filter:blur(4px);font-size:10px;font-weight:500;color:#B4B8C5;white-space:nowrap;letter-spacing:.01em}
   .zone3d svg{width:12px;height:12px;color:var(--mute);flex:none}
+  .zone3d.room3d{opacity:.95;font-size:12px;font-weight:700;padding:3px 10px;color:var(--acc);border-color:var(--acc);background:rgba(24,8,6,.82)}
+  .zone3d.room3d.light{background:rgba(250,248,244,.92);color:#2A2A2C;border-color:var(--acc);box-shadow:inset 3px 0 0 var(--acc)}
+  button.zone3d.room3d{min-height:24px;font-family:inherit}
+  button.zone3d.room3d:enabled{pointer-events:auto;cursor:pointer}
+  .labels3d.room-focused .room3d:not(.room-selected){opacity:.72}
+  .zone3d.room3d.room-selected{opacity:1;box-shadow:0 0 0 2px var(--acc),0 2px 10px rgba(0,0,0,.4)}
+  .zone3d .sd{font-style:normal;font-size:10px;font-weight:700;display:inline-flex;align-items:center;gap:3px;color:inherit}
+  .zone3d .sd::before{content:'';width:7px;height:7px;border-radius:50%;background:var(--c)}
   .zone3d .zd{width:6px;height:6px;border-radius:50%;background:var(--success);flex:none}
   .qsel{position:fixed;bottom:64px;right:14px;z-index:6;display:none;align-items:center;gap:5px;font-size:10.5px;color:var(--mute);
     background:rgba(14,16,22,.68);padding:3px 7px;border-radius:8px;border:1px solid rgba(255,255,255,.08);backdrop-filter:blur(6px);transition:opacity .15s}
@@ -277,6 +342,9 @@
   .party{padding-bottom:6px}
   .grp{display:flex;justify-content:space-between;gap:8px;padding:10px 14px 5px;font-size:11.5px;font-weight:600;color:var(--mute)}
   .grp>span{flex:none}
+  .room-group>span:first-child{flex:1;min-width:0;overflow-wrap:anywhere;color:var(--text)}
+  .room-stats{display:flex;align-items:center;gap:8px}
+  .room-stats>span{display:inline-flex;align-items:center;gap:4px}
   .grp code{font-weight:400;font-size:11px;color:var(--faint);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .grp-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:6px;padding:0 12px}
   .agent{display:grid;grid-template-columns:28px minmax(0,1fr) auto;gap:2px 10px;align-items:center;padding:7px 10px;cursor:pointer;
@@ -350,9 +418,12 @@
     header{order:-1;position:relative;top:auto;left:auto;right:auto;margin:8px 8px 0;height:auto;flex-wrap:wrap;gap:6px 8px;padding:8px 10px}
     .logo{width:24px;height:24px}
     h1{font-size:12.5px}
-    .clock{margin-left:auto;border-left:0;padding-left:0;font-size:11px}
+    .hdr-end{margin-left:auto}
+    .clock{margin-left:0;border-left:0;padding-left:0;font-size:11px}
     .spacer{display:none}
-    .projbar{order:5;flex-basis:100%;margin-left:0;max-width:none;justify-content:space-between;height:32px}
+    .projwrap{order:5;flex-basis:100%;margin-left:0;max-width:none}
+    .projbar{flex:1;max-width:none;justify-content:space-between;height:32px}
+    .rooms-pop{left:0;right:0;width:auto;max-width:none}
     .projpick{flex:1}
     .projpick select{width:100%;max-width:none}
     .proj{max-width:110px}
@@ -397,12 +468,14 @@
 <div class="app nosel" id="app">
   <section class="stage" aria-label="ออฟฟิศ">
     <div class="banner" id="demoBanner" hidden>ต่อ server ไม่ได้ · แสดงข้อมูลตัวอย่าง (DEMO)</div>
+    <div class="banner" id="updateBanner" hidden role="status" aria-live="polite"></div>
     <div class="stagewrap" id="wrap">
       <canvas id="cv" width="400" height="240"></canvas>
       <div class="ov" id="ov"></div>
       <div class="focus-ring" id="focusRing"></div>
     </div>
     <div class="scene3d" id="scene3d"></div>
+    <label class="qsel">ธีม <select id="theme3d"><option value="modern">Modern</option><option value="hell">นรก</option></select></label>
     <label class="qsel">คุณภาพ <select id="q3d"><option value="low">Low</option><option value="medium">Medium</option><option value="high">High</option><option value="ultra">Ultra</option></select></label>
     <div class="legend">
       <span style="--c:var(--success)">ทำงาน</span><span style="--c:var(--warning)">รอคุณ</span><span style="--c:var(--error)">ติด LIMIT/ล้ม</span>
@@ -411,7 +484,7 @@
   </section>
 
   <header class="glass">
-    <div class="brand">
+    <div class="brand" id="brand">
       <svg class="logo" viewBox="0 0 36 36" fill="none" aria-hidden="true">
         <defs>
           <linearGradient id="logoBg" x1="0" y1="0" x2="36" y2="36" gradientUnits="userSpaceOnUse">
@@ -427,14 +500,37 @@
       <span id="mode" class="pill demo">DEMO</span>
     </div>
 
-    <div class="projbar">
-      <label class="projpick"><span class="sr">โปรเจกต์</span><select id="projSel" aria-label="เลือกโปรเจกต์"><option value="auto">อัตโนมัติ</option></select></label>
-      <span class="proj" id="proj"></span>
+    <div class="projwrap">
+      <div class="projbar">
+        <label class="projpick"><span class="sr">โปรเจกต์</span><select id="projSel" aria-label="เลือกโปรเจกต์"><option value="auto">อัตโนมัติ</option></select></label>
+        <span class="proj" id="proj"></span>
+      </div>
+      <button type="button" class="rooms-btn" id="roomsBtn" aria-label="เลือกห้องในออฟฟิศ" aria-expanded="false" aria-controls="roomsPop" title="ห้องในออฟฟิศ" hidden>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
+        <span id="roomsBtnCnt"></span>
+      </button>
+      <div class="rooms-pop glass" id="roomsPop" role="dialog" aria-label="ห้องในออฟฟิศ" hidden>
+        <div class="rooms-head">
+          <span class="rooms-tit">ห้องในออฟฟิศ</span>
+          <span class="rooms-cnt" id="roomsCnt"></span>
+          <button type="button" class="linkbtn rooms-reset" id="roomsReset" hidden>รีเซ็ต</button>
+          <button type="button" class="rooms-x" id="roomsClose" aria-label="ปิดแผงเลือกห้อง" title="ปิด (Esc)">×</button>
+        </div>
+        <div class="rooms-warn" id="roomsWarn" hidden role="status"></div>
+        <div class="rooms-list" id="roomsList"></div>
+        <div class="rooms-foot" id="roomsFoot" hidden></div>
+      </div>
     </div>
 
     <span class="spacer"></span>
     <div class="hkpis" id="hkpis" aria-label="สรุปสถานะ" aria-live="polite"><span class="hkpi"><small>กำลังโหลด…</small></span></div>
-    <span class="clock" id="clock"></span>
+    <div class="hdr-end">
+      <button type="button" class="upd-btn" id="updateBtn" hidden aria-label="อัปเดตเวอร์ชันใหม่">
+        <span class="upd-dot" aria-hidden="true"></span>
+        <span id="updateLbl">อัปเดตใหม่</span>
+      </button>
+      <span class="clock" id="clock"></span>
+    </div>
   </header>
 
   <nav class="rail glass" aria-label="เมนูหลัก">
@@ -534,22 +630,209 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const resumeCmd=(tool,id,lead)=>!id?'':tool==='Codex'?(lead?`codex resume ${id}`:`codex exec resume ${id}`):tool==='agy'?`agy --conversation ${id}`:/^claude/i.test(tool||'')?`claude --resume ${id}`:'';
 const DOT={working:'var(--green)',waiting:'var(--amber)',blocked:'var(--red)',stale:'var(--orange)',done:'var(--teal)',idle:'var(--blue)',queued:'var(--blue)',offline:'var(--gray)'};
 
-let state=null, live=false, sel=null, projects=null, autoPath='';
+let state=null, live=false, sel=null, projects=null;
 const qp=new URLSearchParams(location.search);
 let choice=qp.get('project')||(()=>{try{return localStorage.getItem('ao.project')}catch(e){return null}})()||'auto';
 let shownPath='';
+let choiceVersion=0, pollSeq=0, appliedPoll=0, forceRoomFocus=false, singleFocusPath=null;
 const projSel=$('projSel');
-projSel.addEventListener('change',()=>{choice=projSel.value;try{localStorage.setItem('ao.project',choice)}catch(e){}
-  const u=new URL(location.href);if(choice==='auto')u.searchParams.delete('project');else u.searchParams.set('project',choice);history.replaceState(null,'',u);poll()});
+const pathKey=path=>path.startsWith('team:')?path:path.replaceAll('\\','/').replace(/\/+$/,'').toLowerCase();
+const projectRoom=(snapshot,path)=>snapshot?.rooms?.find(r=>r.path&&pathKey(r.path)===pathKey(path));
+const PIN_SVG='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 17v5"/><path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 1 1 0 0 0 1-1V4a1 1 0 0 0-1-1H8a1 1 0 0 0-1 1v1a1 1 0 0 0 1 1 1 1 0 0 1 1 1z"/></svg>';
+function loadRoomPrefs(){
+  try{
+    const raw=JSON.parse(localStorage.getItem('ao.rooms')||'null');
+    const clean=a=>Array.isArray(a)?[...new Set(a.filter(x=>typeof x==='string'&&x.trim()))]:[];
+    const hidden=clean(raw?.hidden);
+    const hideSet=new Set(hidden.map(pathKey));
+    const pinned=clean(raw?.pinned).filter(p=>!hideSet.has(pathKey(p)));
+    return {pinned,hidden};
+  }catch(e){return {pinned:[],hidden:[]}}
+}
+let roomPrefs=loadRoomPrefs(), roomsOpen=false, roomsWarn='';
+function saveRoomPrefs(){try{localStorage.setItem('ao.rooms',JSON.stringify(roomPrefs))}catch(e){}}
+function roomPlan(){
+  const maxRooms=projects?.maxRooms||8, roomHours=projects?.roomHours||12, windowMs=roomHours*3600e3, now=Date.now();
+  const autoPath=projects?.auto||'', autoKey=autoPath?pathKey(autoPath):'';
+  const rawList=projects?.projects||(state?.rooms||[]).map(r=>({name:r.name,path:r.path,lastActivity:now}));
+  const list=rawList.slice();
+  if(autoPath&&!list.some(p=>pathKey(p.path)===autoKey)){
+    list.unshift({name:autoPath.startsWith('team:')?autoPath.slice(5):autoPath.split(/[\\/]/).filter(Boolean).pop()||autoPath,path:autoPath,lastActivity:0});
+  }
+  const byKey=new Map(list.map(p=>[pathKey(p.path),p]));
+  const hideSet=new Set(roomPrefs.hidden.map(pathKey));
+  const pinSet=new Set(roomPrefs.pinned.map(pathKey).filter(k=>!hideSet.has(k)));
+  const selectedKeys=new Set(), selectedReason=new Map();
+  const tryAdd=(key,reason)=>{
+    if(!key||selectedKeys.size>=maxRooms||hideSet.has(key)||selectedKeys.has(key)||!byKey.has(key))return false;
+    selectedKeys.add(key);selectedReason.set(key,reason);return true;
+  };
+  for(const p of roomPrefs.pinned)tryAdd(pathKey(p),'pin');
+  if(autoKey)tryAdd(autoKey,'auto');
+  for(const p of list){
+    const k=pathKey(p.path);
+    if(p.lastActivity&&now-p.lastActivity<=windowMs)tryAdd(k,'active');
+  }
+  const rows=list.map(p=>{
+    const key=pathKey(p.path), isHidden=hideSet.has(key), isPinned=pinSet.has(key), isAuto=key===autoKey;
+    const isRecent=!!(p.lastActivity&&now-p.lastActivity<=windowMs), active=selectedKeys.has(key), mode=selectedReason.get(key)||'';
+    let why='';
+    if(isHidden)why='ซ่อนอยู่';
+    else if(mode==='pin')why='ปักหมุด';
+    else if(mode==='auto')why='อัตโนมัติ';
+    else if(mode==='active')why=`ใช้ล่าสุด ${ago(p.lastActivity)}ที่แล้ว`;
+    else if(isPinned)why=`ปักหมุด · เกิน ${maxRooms} ห้อง`;
+    else if(isAuto)why=`อัตโนมัติ · เกิน ${maxRooms} ห้อง`;
+    else if(isRecent)why=`เกิน ${maxRooms} ห้อง · ใช้ล่าสุด ${ago(p.lastActivity)}ที่แล้ว`;
+    else why=`เงียบเกิน ${roomHours} ชม.`;
+    return {p,key,isHidden,isPinned,isAuto,isRecent,active,why};
+  });
+  return {rows,count:selectedKeys.size,maxRooms,roomHours};
+}
+function renderRoomsBtn(){
+  const btn=$('roomsBtn');
+  const lockedSingle=!!projects?.pinned&&state?.project?.path!=='all';
+  const hasList=!!projects?.projects?.length;
+  btn.hidden=lockedSingle||!hasList;
+  if(btn.hidden){if(roomsOpen)setRoomsPop(false);return}
+  const {count,maxRooms}=roomPlan();
+  const hasCustom=roomPrefs.pinned.length>0||roomPrefs.hidden.length>0;
+  $('roomsBtnCnt').textContent=`${count}/${maxRooms}`;
+  btn.classList.toggle('custom',hasCustom);
+  btn.title=`ห้องในออฟฟิศ (${count}/${maxRooms} ห้อง)${hasCustom?' · ปรับแต่งแล้ว':''}`;
+}
+function renderRoomsPop(restoreFocus=null){
+  const {rows,count,maxRooms}=roomPlan();
+  const cnt=$('roomsCnt');
+  cnt.textContent=`${count}/${maxRooms} ห้อง`;
+  cnt.classList.toggle('full',count>=maxRooms);
+  $('roomsReset').hidden=!roomPrefs.pinned.length&&!roomPrefs.hidden.length;
+  const warn=$('roomsWarn');
+  warn.textContent=roomsWarn;
+  warn.hidden=!roomsWarn;
+  $('roomsList').innerHTML=rows.length?rows.map((r,i)=>{
+    const cid='rmChk'+i, isTeam=r.p.path.startsWith('team:');
+    const pinLabel=r.isPinned?`เลิกปักหมุดห้อง ${r.p.name}`:`ปักหมุดห้อง ${r.p.name}`;
+    return `<div class="room-row ${r.active?'':'off'}">
+      <input class="room-chk" type="checkbox" id="${cid}" ${r.active?'checked':''} data-room-show="${esc(r.p.path)}" data-room-key="${esc(r.key)}" aria-label="${esc('แสดงห้อง '+r.p.name)}">
+      <label class="room-info" for="${cid}">
+        <span class="room-nm" title="${esc(r.p.path)}"><span>${esc(r.p.name)}</span>${isTeam?'<span class="ro">ทีม</span>':''}</span>
+        <span class="room-why ${r.isPinned&&r.active?'pin':''}">${esc(r.why)}</span>
+      </label>
+      <button type="button" class="room-pin" data-room-pin="${esc(r.p.path)}" data-room-key="${esc(r.key)}" aria-pressed="${r.isPinned?'true':'false'}" aria-label="${esc(pinLabel)}" title="${esc(pinLabel)}">${PIN_SVG}</button>
+    </div>`;
+  }).join(''):'<div class="empty">ยังไม่พบโปรเจกต์หรือทีม</div>';
+  const foot=$('roomsFoot');
+  if(choice!=='all'&&!projects?.pinned){
+    foot.hidden=false;
+    foot.innerHTML='<span>ใช้กับมุม "ทุกโปรเจกต์"</span><button type="button" class="linkbtn" data-view-all>ดูทุกโปรเจกต์</button>';
+  }else foot.hidden=true;
+  renderRoomsBtn();
+  if(restoreFocus){
+    const attr=restoreFocus.act==='pin'?'[data-room-pin]':'[data-room-show]';
+    for(const el of $('roomsList').querySelectorAll(attr)){
+      if(el.dataset.roomKey===restoreFocus.key){el.focus();break}
+    }
+  }
+}
+function setRoomsPop(open,returnFocus=false){
+  roomsOpen=!!open;
+  if(!roomsOpen)roomsWarn='';
+  $('roomsPop').hidden=!roomsOpen;
+  $('roomsBtn').setAttribute('aria-expanded',String(roomsOpen));
+  if(roomsOpen){
+    renderRoomsPop();
+    const first=$('roomsList').querySelector('input,button')||$('roomsClose');
+    if(first)first.focus();
+  }else if(returnFocus){
+    $('roomsBtn').focus();
+  }
+}
+function toggleRoomShow(path,checked){
+  roomsWarn='';
+  const key=pathKey(path);
+  const before=roomPlan();
+  const row=before.rows.find(r=>r.key===key);
+  if(checked){
+    roomPrefs.hidden=roomPrefs.hidden.filter(x=>pathKey(x)!==key);
+    const after=roomPlan();
+    const nowActive=after.rows.some(r=>r.key===key&&r.active);
+    if(!nowActive){
+      if(roomPrefs.pinned.length>=after.maxRooms){
+        roomsWarn=`ปักหมุดครบ ${after.maxRooms}/${after.maxRooms} ห้องแล้ว · เอาหมุดออกก่อน`;
+      }else if(!roomPrefs.pinned.some(x=>pathKey(x)===key)){
+        roomPrefs.pinned.push(path);
+      }
+    }
+  }else{
+    roomPrefs.pinned=roomPrefs.pinned.filter(x=>pathKey(x)!==key);
+    if((row?.isAuto||row?.isRecent)&&!roomPrefs.hidden.some(x=>pathKey(x)===key)){
+      roomPrefs.hidden.push(path);
+    }
+  }
+  saveRoomPrefs();
+  renderRoomsPop({key,act:'show'});
+  poll();
+}
+function toggleRoomPin(path){
+  roomsWarn='';
+  const key=pathKey(path), maxRooms=projects?.maxRooms||8;
+  const idx=roomPrefs.pinned.findIndex(x=>pathKey(x)===key);
+  if(idx>=0){
+    roomPrefs.pinned.splice(idx,1);
+  }else{
+    roomPrefs.hidden=roomPrefs.hidden.filter(x=>pathKey(x)!==key);
+    if(roomPrefs.pinned.length>=maxRooms){
+      roomsWarn=`ปักหมุดครบ ${maxRooms}/${maxRooms} ห้องแล้ว · เอาหมุดออกก่อน`;
+    }else{
+      roomPrefs.pinned.push(path);
+    }
+  }
+  saveRoomPrefs();
+  renderRoomsPop({key,act:'pin'});
+  poll();
+}
+function resetRoomPrefs(){
+  roomsWarn='';
+  roomPrefs={pinned:[],hidden:[]};
+  saveRoomPrefs();
+  renderRoomsPop();
+  poll();
+}
+function syncRoomFocus(){
+  if(!window.ao3d)return;
+  const room=projectRoom(state,choice);
+  const slot=room?(room.slot??state.rooms.indexOf(room)):state?.project?.path===singleFocusPath?0:null;
+  window.ao3d.focusRoom(slot,forceRoomFocus);
+  forceRoomFocus=false;
+}
+function chooseProject(path){
+  choice=path;choiceVersion++;singleFocusPath=null;forceRoomFocus=true;
+  try{localStorage.setItem('ao.project',choice)}catch(e){}
+  const u=new URL(location.href);
+  if(choice==='auto')u.searchParams.delete('project');else u.searchParams.set('project',choice);
+  history.replaceState(null,'',u);
+  renderProjects();
+  if(state?.rooms&&(choice==='all'||projectRoom(state,choice)))syncRoomFocus();
+  poll();
+}
+projSel.addEventListener('change',()=>chooseProject(projSel.value));
 function renderProjects(){
-  if(!projects){projSel.innerHTML=`<option value="auto">${esc(state?.project?.name||'demo-shop')}</option>`;projSel.disabled=true;return}
-  projSel.disabled=!!projects.pinned;
-  const autoName=(projects.projects.find(p=>p.path===projects.auto)||{}).name||'';
   const opt=(v,t)=>`<option value="${esc(v)}" ${choice===v?'selected':''}>${esc(t)}</option>`;
-  projSel.innerHTML=opt('auto',`อัตโนมัติ · ${autoName}`)+projects.projects.map(p=>opt(p.path,p.name+(p.lastActivity?` · ${ago(p.lastActivity)}ที่แล้ว`:''))).join('');
+  const all=opt('all',projects?.maxRooms?`ทุกโปรเจกต์ (สูงสุด ${projects.maxRooms} ทีม)`:'ทุกโปรเจกต์');
+  const list=projects?.projects||state?.rooms||[];
+  const autoName=projects?(list.find(p=>p.path===projects.auto)?.name||''):'demo-shop';
+  const selectedMissing=choice!=='auto'&&choice!=='all'&&!list.some(p=>p.path===choice);
+  const selectedName=projectRoom(state,choice)?.name||(state?.project?.path===choice?state.project.name:choice);
+  projSel.disabled=!!projects?.pinned;
+  projSel.innerHTML=opt('auto',`อัตโนมัติ · ${autoName}`)+all
+    +list.map(p=>opt(p.path,p.name+(p.lastActivity?` · ${ago(p.lastActivity)}ที่แล้ว`:''))).join('')
+    +(selectedMissing?opt(choice,selectedName):'');
+  renderRoomsBtn();
+  if(roomsOpen&&!$('roomsPop').contains(document.activeElement))renderRoomsPop();
 }
 async function pollProjects(){
-  try{const r=await fetch('api/projects',{cache:'no-store'});if(!r.ok)throw 0;projects=await r.json();autoPath=projects.auto}catch(e){projects=null}
+  try{const r=await fetch('api/projects',{cache:'no-store'});if(!r.ok)throw 0;projects=await r.json()}catch(e){projects=null}
   renderProjects();
 }
 
@@ -600,6 +883,32 @@ function makeDemo(){
     events:[ev(8,'sa:rules-reviewer','Bash git diff --stat'),ev(60,'ext:Codex','Edit CouponField.tsx','T1-coupon'),
       ev(90,'ext:agy','แจกงานเบื้องหลัง → agy gemini-4-hydrogen-high','T2-address-form'),ev(92,'ext:Codex','แจกงานเบื้องหลัง → Codex gpt-6.2-sol · high','T1-coupon'),ev(360,'lead:s2','ตอบเสร็จ · รอคุณ'),ev(720,'sa:catalog-scout','ส่งผลกลับหัวหน้างาน ✓'),ev(900,'sa:catalog-scout','รับงานจากหัวหน้างาน: หาที่คำนวณราคา')]};
 }
+function makeAllDemo(){
+  const teams=['demo-shop','ทีมสตูดิโอ','ทีมดูแลระบบ'].map((name,slot)=>{
+    const demo=makeDemo(), key='demo-'+slot, path='team:'+name;
+    const prefix=id=>`${key}/${id}`;
+    const detail={room:slot,projectName:name};
+    const {branch}=demo.project;
+    if(slot===2){
+      const worker=demo.people.find(p=>p.id==='ext:agy');
+      const quest=demo.quests.find(q=>q.id===worker.quests[0]);
+      for(const item of [worker,quest])Object.assign(item,{status:'blocked',label:'LIMIT',retryAt:'21:10'});
+      worker.doing=null;
+    }
+    const stats={people:demo.people.length,working:0,waiting:0,blocked:0,done:0};
+    for(const person of demo.people)if(Object.hasOwn(stats,person.status))stats[person.status]++;
+    return {
+      room:{slot,key,name,path,branch,stats},
+      people:demo.people.map(p=>({...p,...detail,id:prefix(p.id),...(p.quests&&{quests:p.quests.map(prefix)})})),
+      quests:demo.quests.map(q=>({...q,...detail,id:prefix(q.id)})),
+      lanes:demo.lanes.map(l=>({...l,room:slot,primary:l.primary.map(prefix),backup:l.backup.map(prefix)})),
+      events:demo.events.map(e=>({...e,room:slot,who:prefix(e.who)})),
+    };
+  });
+  return {demo:true,generatedAt:Date.now(),project:{name:'ทุกโปรเจกต์',path:'all',branch:''},rooms:teams.map(t=>t.room),
+    people:teams.flatMap(t=>t.people),quests:teams.flatMap(t=>t.quests),lanes:teams.flatMap(t=>t.lanes),
+    events:teams.flatMap(t=>t.events).sort((a,b)=>b.t-a.t)};
+}
 const DO=(mood,text,target='')=>({mood,text,target});
 const DEMO_TOOLS={
   'sa:rules-reviewer':[['Bash git diff --stat',DO('think','กำลังดูประวัติ git')],['Read web/AGENTS.md',DO('think','กำลังอ่านโค้ด','AGENTS.md')],['Grep "cartTotal"',DO('think','กำลังค้นในโค้ด','cartTotal')]],
@@ -609,17 +918,140 @@ function tickDemo(){
   for(const p of state.people){
     if(p.status!=='working')continue;
     const add=2000+Math.random()*9000|0;p.tokensToday+=add;p.tokens.cacheRead+=add;
-    const opts=DEMO_TOOLS[p.id];
-    if(opts&&Math.random()<.35){const [tool,doing]=opts[Math.random()*opts.length|0];p.lastTool=tool;p.doing=doing;p.lastActivity=now;state.events.unshift({t:now,who:p.id,text:p.lastTool,quest:p.focus})}
+    const opts=DEMO_TOOLS[localId(p.id)];
+    if(opts&&Math.random()<.35){const [tool,doing]=opts[Math.random()*opts.length|0];p.lastTool=tool;p.doing=doing;p.lastActivity=now;state.events.unshift({t:now,who:p.id,text:p.lastTool,quest:p.focus,room:p.room})}
   }
   state.events=state.events.slice(0,80);
 }
 
+function stateUrl(project){
+  let u='api/state?project='+encodeURIComponent(project);
+  if(project==='all'){
+    if(roomPrefs.pinned.length)u+='&pin='+roomPrefs.pinned.map(encodeURIComponent).join('|');
+    if(roomPrefs.hidden.length)u+='&hide='+roomPrefs.hidden.map(encodeURIComponent).join('|');
+  }
+  return u;
+}
+async function fetchState(project){const r=await fetch(stateUrl(project),{cache:'no-store'});if(!r.ok)throw 0;return r.json()}
 async function poll(){
-  try{const r=await fetch('api/state?project='+encodeURIComponent(choice),{cache:'no-store'});if(!r.ok)throw 0;state=await r.json();live=true}
-  catch(e){if(!state||live)state=makeDemo();else tickDemo();live=false}
+  const requested=choice, version=choiceVersion, seq=++pollSeq;
+  const stale=()=>version!==choiceVersion||seq<appliedPoll;
+  try{
+    // The all-project state owns room membership, which may change while a single project is open.
+    const combined=requested!=='all'&&requested!=='auto'&&!projects?.pinned?await fetchState('all').catch(()=>null):null;
+    if(stale())return;
+    const next=projectRoom(combined,requested)?combined:await fetchState(requested);
+    if(stale())return;
+    state=next;live=true;
+  }catch(e){
+    if(stale())return;
+    // Keep the live view visible while the self-updater restarts the server.
+    if(updating&&state)return;
+    const demoAll=!live&&state?.rooms?state:(requested==='all'||requested.startsWith('team:')?makeAllDemo():null);
+    if(requested==='all'||projectRoom(demoAll,requested)){
+      if(state===demoAll)tickDemo();else state=demoAll;
+    }else if(!state||live||state.rooms)state=makeDemo();
+    else tickDemo();
+    live=false;
+  }
+  appliedPoll=seq;
   if(state.project&&state.project.path!==shownPath){shownPath=state.project.path;actors.clear();if(sel&&!(state.people||[]).some(p=>p.id===sel))sel=null}
   render();
+}
+
+let versionInfo=null, updating=false, updateMsg='', updateErr=false, updateTimer=null;
+const shortVer=v=>v?String(v).slice(0,7):'';
+function renderVersion(){
+  const btn=$('updateBtn'), lbl=$('updateLbl'), banner=$('updateBanner'), brand=$('brand');
+  if(!live&&!updating){
+    btn.hidden=true;
+    brand.removeAttribute('title');
+    banner.hidden=true;
+    $('demoBanner').hidden=live;
+    return;
+  }
+  if(versionInfo?.local){
+    const loc=shortVer(versionInfo.local), lat=shortVer(versionInfo.latest);
+    brand.title=`เวอร์ชัน ${loc}${versionInfo.updateAvailable&&lat?` · มีเวอร์ชันใหม่ ${lat}`:''}`;
+  }else{
+    brand.removeAttribute('title');
+  }
+  if(updating){
+    btn.hidden=false;btn.disabled=true;btn.className='upd-btn busy';
+    lbl.textContent='กำลังอัปเดต… หน้าจะโหลดใหม่เอง';
+    btn.title='กำลังดาวน์โหลดและรีสตาร์ต server';
+    banner.textContent='กำลังอัปเดต… หน้าจะโหลดใหม่เอง';
+    banner.hidden=false;
+  }else if(versionInfo?.installed&&versionInfo?.updateAvailable){
+    btn.hidden=false;btn.disabled=false;btn.className='upd-btn'+(updateErr?' err':'');
+    lbl.textContent='อัปเดตใหม่';
+    const loc=shortVer(versionInfo.local), lat=shortVer(versionInfo.latest);
+    btn.title=`อัปเดตจาก ${loc||'ปัจจุบัน'}${lat?' → '+lat:''}`;
+    banner.textContent=updateMsg;
+    banner.hidden=!updateMsg;
+  }else{
+    btn.hidden=true;
+    banner.textContent=updateMsg;
+    banner.hidden=!updateMsg;
+  }
+  $('demoBanner').hidden=live||updating||!banner.hidden;
+}
+async function checkVersion(){
+  if(updating)return;
+  try{
+    const r=await fetch('api/version',{cache:'no-store'});
+    versionInfo=r.ok?await r.json():null;
+  }catch(e){versionInfo=null}
+  renderVersion();
+}
+function waitForUpdatedServer(prevLocal){
+  clearInterval(updateTimer);
+  const started=Date.now(), timeoutMs=180e3;
+  const step=async()=>{
+    try{
+      const r=await fetch('api/version',{cache:'no-store'});
+      if(r.ok){
+        const v=await r.json();
+        if(v?.local&&(!prevLocal||v.local.toLowerCase()!==prevLocal.toLowerCase())){
+          clearInterval(updateTimer);
+          location.reload();
+          return;
+        }
+      }
+    }catch(e){}
+    if(Date.now()-started>=timeoutMs){
+      clearInterval(updateTimer);updateTimer=null;
+      updating=false;updateErr=true;
+      updateMsg='อัปเดตไม่เสร็จภายใน 3 นาที · กรุณารัน install.ps1 เอง';
+      renderVersion();
+    }
+  };
+  updateTimer=setInterval(step,3000);
+}
+async function startUpdate(){
+  if(updating||!versionInfo?.installed||!versionInfo?.updateAvailable)return;
+  const from=shortVer(versionInfo.local), to=shortVer(versionInfo.latest);
+  const range=from&&to?` (${from} → ${to})`:'';
+  if(!confirm(`ต้องการอัปเดต Agent Office${range} ตอนนี้หรือไม่?\nระบบจะดาวน์โหลดเวอร์ชันใหม่และรีสตาร์ต server อัตโนมัติ`))return;
+  const token=document.querySelector('meta[name="ao-token"]')?.content||'';
+  const prevLocal=versionInfo.local||'';
+  updating=true;updateErr=false;updateMsg='';renderVersion();
+  try{
+    const r=await fetch('api/update',{method:'POST',headers:{'X-AO-Token':token}});
+    if(r.status===202){waitForUpdatedServer(prevLocal);return}
+    const body=await r.json().catch(()=>({}));
+    if(r.status===409&&body?.installed===false){
+      versionInfo.installed=false;updating=false;updateMsg='';renderVersion();return;
+    }
+    if(r.status===409){waitForUpdatedServer(prevLocal);return}
+    updating=false;updateErr=true;
+    updateMsg=r.status===403?'โทเคนอัปเดตไม่ตรง (403) · กรุณารีเฟรชหน้าแล้วลองใหม่':'เริ่มอัปเดตไม่สำเร็จ · กรุณารัน install.ps1 เอง';
+    renderVersion();
+  }catch(e){
+    updating=false;updateErr=true;
+    updateMsg='ติดต่อ server เพื่ออัปเดตไม่สำเร็จ · กรุณารัน install.ps1 เอง';
+    renderVersion();
+  }
 }
 
 /* ================= HTML UI ================= */
@@ -636,7 +1068,22 @@ function avatarURL(p){
 }
 const ORDER={working:0,blocked:1,waiting:2,stale:3,queued:4,done:5,idle:6,offline:7};
 const sortP=list=>list.slice().sort((x,y)=>ORDER[x.status]-ORDER[y.status]||y.lastActivity-x.lastActivity);
-const personById=id=>{const ps=state.people;if(id==='lead')return sortP(ps.filter(p=>p.kind==='lead'))[0];return ps.find(p=>p.id===id)};
+const localId=id=>id.slice(id.indexOf('/')+1);
+const personById=(id,room)=>id==='lead'||room!=null&&localId(id)==='lead'
+  ?sortP(state.people.filter(p=>p.kind==='lead'&&p.room===room))[0]:state.people.find(p=>p.id===id);
+const roomName=item=>state.rooms?.length>1?state.rooms.find(r=>r.slot===item?.room)?.name:'';
+const ROOM_STATUS=[['working','กำลังทำงาน'],['waiting','รอคุณ'],['blocked','ติดปัญหา'],['done','เสร็จแล้ว']];
+function roomGroups(items,renderItems,showStats=false){
+  const rooms=state.rooms;
+  if(!rooms||rooms.length<2)return renderItems(items);
+  return rooms.map(room=>{
+    const list=items.filter(x=>x.room===room.slot);
+    if(!list.length)return '';
+    const stats=showStats?`<span class="room-stats">${ROOM_STATUS.filter(([k])=>room.stats[k]>0).map(([k,label])=>
+      `<span title="${label}" aria-label="${label} ${esc(room.stats[k])} คน"><i class="dot" style="background:${DOT[k]}"></i>${esc(room.stats[k])}</span>`).join('')}</span>`:'';
+    return `<div class="grp room-group"><span>${esc(room.name)}</span>${stats}</div>`+renderItems(list);
+  }).join('');
+}
 const shortName=p=>p.kind==='lead'?'หัวหน้างาน':p.kind==='external'?(p.title||p.name):String(p.name).split(':').pop();
 const QUIET=new Set(['idle','offline','queued']);
 const store=(k,v)=>{try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v)}catch(e){return null}};
@@ -664,6 +1111,7 @@ const needsYou=()=>(state.people||[]).filter(p=>p.kind==='lead'&&p.status==='wai
 
 function setCinema(on){
   cinema=!!on;app.classList.toggle('cinema',cinema);store('ao.cinema',cinema?'1':'0');
+  if(cinema&&roomsOpen)setRoomsPop(false);
 }
 function setDock(open,tabName){
   if(tabName)dockTab=tabName;
@@ -690,9 +1138,10 @@ function renderDockUI(){
 function render(){
   const ps=state.people||[], qs=state.quests||[];
   $('mode').className='pill '+(live?'live':'demo');$('mode').textContent=live?'LIVE':'DEMO';
-  $('demoBanner').hidden=live;
   $('proj').textContent=state.project?.branch?'⎇ '+state.project.branch:'';
   if(!projects)renderProjects();
+  else renderRoomsBtn();
+  renderVersion();
   if(live){const S=state.sources||{},T=S.team||{};
     $('srcnote').textContent=`ทีม: โปรเจกต์ ${T.project||0} · ส่วนตัว ${T.user||0} · plugin ${T.plugin||0} · ช่องงาน ${(state.lanes||[]).length?S.lanesFile:'ไม่มี'} · Claude logs ${S.claudeFound?S.transcripts+' ไฟล์':'✗'}${S.codexFound?` · Codex ${S.codexSessions||0} session`:''}${S.reports?` · ao ${S.reports} งาน`:''}`}
   else $('srcnote').textContent='ตัวอย่าง: รายชื่อทีมจริง แต่กิจกรรมจำลอง · รัน server.js เพื่อดูของจริง';
@@ -700,9 +1149,9 @@ function render(){
   const on=ps.filter(p=>p.status!=='offline'), working=on.filter(p=>p.status==='working');
   const qSort=l=>l.slice().sort((a,b)=>ORDER[a.status]-ORDER[b.status]||(b.started||0)-(a.started||0)||a.task.localeCompare(b.task));
   const cur=qSort(qs.filter(q=>!q.oldRound&&!q.archived)), old=qSort(qs.filter(q=>q.oldRound||q.archived));
-  qOrder=[...cur,...old].map(q=>q.id);
 
   const runningQ=cur.filter(q=>q.status==='working');
+  const totalQ=state.round?.total??cur.length, doneQ=state.round?.done??cur.filter(q=>q.label==='DONE').length;
   const limited=cur.filter(q=>q.label==='LIMIT'||q.label==='RESUME?');
   const stuck=stuckQuests();
   const tokToday=ps.reduce((t,p)=>t+(p.tokensToday||0),0);
@@ -713,7 +1162,7 @@ function render(){
   const tokTip=cost?`Claude ≈ $${cost.toFixed(2)} (เทียบราคา API)`:'รวมทุก agent วันนี้';
   $('hkpis').innerHTML=`
     <span class="hkpi" title="${esc(working.map(shortName).join(', ')||'ไม่มีใครทำงานอยู่')}"><span class="dot" style="background:var(--success)"></span><b>${working.length}</b><small>/ ${on.length} ทำงาน</small></span>
-    <span class="hkpi" title="${esc(`รอบงานปัจจุบัน: รัน ${runningQ.length} · เสร็จ ${cur.filter(q=>q.label==='DONE').length}/${cur.length}`)}"><span class="dot" style="background:var(--accent)"></span><b>${runningQ.length}</b><small>/ ${cur.length} งาน</small></span>
+    <span class="hkpi" title="${esc(`รอบงานปัจจุบัน: รัน ${runningQ.length} · เสร็จ ${doneQ}/${totalQ}`)}"><span class="dot" style="background:var(--accent)"></span><b>${runningQ.length}</b><small>/ ${esc(totalQ)} งาน</small></span>
     <span class="hkpi rl-kpi ${limited.length?'alert':''}" title="${esc(limTip)}"><span class="dot" style="background:${limited.length?'var(--error)':'var(--success)'}"></span>${limited.length?`<b>${limited.length}</b><small>Rate limit</small>`:`<small>Rate limit พร้อมใช้</small>`}</span>
     <span class="hkpi" title="${esc(tokTip)}"><b class="mono">${fmtTok(tokToday)}</b><small>tokens${cost?` · ≈$${cost.toFixed(2)}`:''}</small></span>`;
 
@@ -726,7 +1175,8 @@ function render(){
   const rCard=$('rosterCard');
   rCard.hidden=!activeTeam.length;
   $('rTotal').textContent=ps.length;
-  $('activeRoster').innerHTML=activeTeam.slice(0,6).map(p=>{
+  const rosterLimit=Math.max(1,Math.floor(6/(state.rooms?.length||1)));
+  $('activeRoster').innerHTML=roomGroups(activeTeam,list=>list.slice(0,rosterLimit).map(p=>{
     avCache[p.id]??=avatarURL(p);
     const sub=subline(p)||(p.lastActivity?ago(p.lastActivity):'');
     return `<div class="r-agent ${sel===p.id?'sel':''}" data-sel="${esc(p.id)}" tabindex="0">
@@ -734,7 +1184,7 @@ function render(){
       <div class="nm" title="${esc(p.kind==='lead'?p.title:p.name)}"><span>${esc(p.kind==='lead'?p.title:shortName(p))}</span>${p.kind==='lead'?CROWN_SVG:''}</div>
       <span class="badge b-${p.status}">${esc(p.label)}</span>
       <div class="meta" title="${esc(sub)}">${esc(sub)}</div></div>`;
-  }).join('');
+  }).join(''),true);
 
   // Collapsed dock ticker (latest 2-3 events) + running quests pill
   const byId=Object.fromEntries(ps.map(p=>[p.id,p]));
@@ -758,35 +1208,43 @@ function render(){
   const shown=onlyActive?ps.filter(p=>!QUIET.has(p.status)||p.id===sel):ps, hiddenN=ps.length-shown.length;
   const G=(title,src,list)=>list.length?`<div class="grp"><span>${title} · ${list.length}</span>${src?`<code>${esc(src)}</code>`:''}</div><div class="grp-grid">`+sortP(list).map(card).join('')+'</div>':'';
   const leadTools=[...new Set(ps.filter(p=>p.kind==='lead').map(p=>p.tool).filter(Boolean))].join(' · ')||'Claude Code';
-  $('party').innerHTML=G('หัวหน้างาน',leadTools,shown.filter(p=>p.kind==='lead'))
+  const party=state.rooms?.length>1?roomGroups(sortP(shown),list=>'<div class="grp-grid">'+list.map(card).join('')+'</div>',true)
+    :G('หัวหน้างาน',leadTools,shown.filter(p=>p.kind==='lead'))
     +G('ทีมโปรเจกต์','.claude/agents',shown.filter(p=>p.kind==='subagent'&&(p.scope||'project')==='project'))
     +G('ทีมส่วนตัว','~/.claude/agents',shown.filter(p=>p.kind==='subagent'&&p.scope==='user'))
     +[...new Set(shown.filter(p=>p.kind==='subagent'&&p.scope==='plugin').map(p=>p.name.split(':')[0]))].map(pl=>G('ทีมกลาง',`plugin ${pl}`,shown.filter(p=>p.scope==='plugin'&&p.name.startsWith(pl+':')))).join('')
     +G('Workers ภายนอก','dispatch · background · ao',shown.filter(p=>p.kind==='external'))
-    +G('Subagent ชั่วคราว','',shown.filter(p=>p.kind==='adhoc'))
+    +G('Subagent ชั่วคราว','',shown.filter(p=>p.kind==='adhoc'));
+  $('party').innerHTML=party
     +(hiddenN?`<div class="hidden-n"><span>ซ่อน ${hiddenN} คนที่ว่าง</span><button class="linkbtn" data-show-all>แสดงทั้งหมด</button></div>`:'')
     +(!ps.length?'<div class="empty">ยังไม่มีทีมในโปรเจกต์นี้ · เพิ่ม subagent ได้ที่ <code>.claude/agents/*.md</code></div>':'');
 
   // Dock tab: Quests
+  qOrder=[];
   const qRow=q=>{const dim=q.archived||q.oldRound;
+    qOrder.push(q.id);
     const who=`${q.tool}${q.model?' · '+q.model:''}${q.effort?' · '+q.effort:''}${q.background?' · เบื้องหลัง':''}${q.retryAt?' · ลองใหม่ '+q.retryAt:''}`;
     return `<div class="q ${sel===q.id?'sel':''} ${dim?'off':''}" data-sel="${esc(q.id)}" tabindex="0">
       <span class="id">${esc(q.task.split('-')[0].slice(0,4))}</span><span class="tt" title="${esc(q.title)}">${esc(q.title)}</span><span class="rt" title="${esc(who)}">${esc(who)}</span>
       <span class="badge b-${dim?'offline':q.status}">${esc(q.label)}</span><span class="num">${fmtTok(tot(q.tokens))}</span><span class="num age">${ago(q.lastActivity)}</span></div>`};
   $('nQ').textContent=qs.length||'';
   $('quests').innerHTML=qs.length?`<div class="q head"><span>ID</span><span>งาน</span><span class="rt">ผู้ทำ · model</span><span>สถานะ</span><span class="num">tokens</span><span class="num age">ล่าสุด</span></div>`
-      +cur.map(qRow).join('')+(old.length?`<div class="sep">รอบก่อน · ${old.length}</div>`+old.map(qRow).join(''):'')
+      +roomGroups([...cur,...old],list=>{
+        const previous=list.filter(q=>q.oldRound||q.archived);
+        return list.filter(q=>!q.oldRound&&!q.archived).map(qRow).join('')
+          +(previous.length?`<div class="sep">รอบก่อน · ${previous.length}</div>`+previous.map(qRow).join(''):'');
+      })
     :'<div class="empty">ยังไม่มีงาน worker ในโปรเจกต์นี้ · งานจะขึ้นเมื่อมีโฟลเดอร์ใน <code>.tmp/dispatch/</code>, หัวหน้างานสั่ง <code>codex exec</code> / <code>agy -p</code> / <code>claude -p</code> เบื้องหลัง หรือรันเครื่องมืออื่นผ่าน <code>ao run -- &lt;คำสั่ง&gt;</code></div>';
 
   // Dock tab: Lanes
   $('nL').textContent=(state.lanes||[]).length||'';
-  $('lanes').innerHTML=(state.lanes||[]).length?`<div class="lane head"><span>ช่องงาน</span><span>ผู้ทำหลัก</span><span>สำรอง (ติด limit)</span></div>`+state.lanes.map(l=>{
-    const pri=l.primary.map(personById).filter(Boolean), bk=l.backup.map(personById).filter(Boolean);
+  $('lanes').innerHTML=(state.lanes||[]).length?`<div class="lane head"><span>ช่องงาน</span><span>ผู้ทำหลัก</span><span>สำรอง (ติด limit)</span></div>`+roomGroups(state.lanes,list=>list.map(l=>{
+    const pri=l.primary.map(id=>personById(id,l.room)).filter(Boolean), bk=l.backup.map(id=>personById(id,l.room)).filter(Boolean);
     const p0=pri[0], down=p0&&(p0.status==='blocked'||p0.status==='stale');
     const hint=!p0?'':down?`<span class="hint" style="color:var(--error)">หลักติด ${esc(p0.label)} → ใช้สำรอง</span>`:p0.status==='working'?`<span class="hint" style="color:var(--success)">กำลังทำ</span>`:'';
     const who=(list,txt)=>`<div class="who"><span>${list.map(p=>`<span class="dot" style="background:${DOT[p.status]}" title="${esc(shortName(p))}: ${esc(p.label)}"></span>`).join('')}${esc(txt)}</span>`;
     return `<div class="lane"><span>${esc(l.lane)}</span>${who(pri,l.primaryText)}${hint}</div>${who(bk,l.backupText)}</div></div>`;
-  }).join(''):'<div class="empty">โปรเจกต์นี้ยังไม่มีตารางช่องงาน ถ้าต้องการ ให้ใส่ตาราง <code>| ช่องงาน | ผู้ทำหลัก | สำรอง |</code> ไว้ใน .claude/notes/*.md หรือ AGENTS.md</div>';
+  }).join('')):'<div class="empty">โปรเจกต์นี้ยังไม่มีตารางช่องงาน ถ้าต้องการ ให้ใส่ตาราง <code>| ช่องงาน | ผู้ทำหลัก | สำรอง |</code> ไว้ใน .claude/notes/*.md หรือ AGENTS.md</div>';
 
   // Dock tab: Logs
   $('feedN').textContent=evs.length||'';
@@ -795,21 +1253,31 @@ function render(){
 
   renderDockUI();renderDetail();syncActors();
   window.ao3d?.sync(state,sel);
+  syncRoomFocus();
 }
 window.aoSelect=id=>select(id);
+window.aoSelectRoom=slot=>{
+  const room=state?.rooms?.find((r,i)=>(r.slot??i)===slot);
+  if(room?.path)chooseProject(room.path);
+  else if(state?.project&&!state.rooms){
+    singleFocusPath=state.project.path;
+    forceRoomFocus=true;
+    syncRoomFocus();
+  }
+};
 window.aoRerender=()=>{if(state)render()};
 
-const actorFor=id=>{
+const actorIdFor=id=>{
   const q=(state.quests||[]).find(x=>x.id===id);
-  if(!q)return actors.get(id);
-  const p=(state.people||[]).find(x=>(x.quests||[]).includes(q.id))||(state.people||[]).find(x=>x.kind==='external'&&x.tool===q.tool);
-  return p&&actors.get(p.id);
+  if(!q)return id;
+  return q.worker||state.people.find(p=>p.quests?.includes(q.id))?.id
+    ||state.people.find(p=>p.room===q.room&&p.kind==='external'&&p.tool===q.tool)?.id;
 };
+const actorFor=id=>actors.get(actorIdFor(id));
 function focusActor(id){
   if(window.ao3d&&app.classList.contains('three')){
-    const q=(state.quests||[]).find(x=>x.id===id);
-    const p=q?(state.people||[]).find(x=>(x.quests||[]).includes(q.id))||(state.people||[]).find(x=>x.kind==='external'&&x.tool===q.tool):{id};
-    if(p)window.ao3d.focus(p.id);
+    const actorId=actorIdFor(id);
+    if(actorId)window.ao3d.focus(actorId);
     $('scene3d').scrollIntoView({block:'nearest',behavior:'smooth'});return;
   }
   const ac=actorFor(id),ring=$('focusRing');if(!ac)return;
@@ -824,11 +1292,15 @@ function renderDetail(){
   const chip=x=>`<span class="badge b-${x.status}">${esc(x.label)}</span>`;
   const tokRows=t=>t&&tot(t)?R('Input / Output',fmtTok(t.input||0)+' / '+fmtTok(t.output||0))+R('Cache read',fmtTok(t.cacheRead||0)):'';
   const cmdBox=c=>c?`<div><div class="sub" style="margin-bottom:4px">คำสั่ง resume</div><div class="cmd"><code>${esc(c)}</code><button class="btn" data-copy="${esc(c)}">Copy</button></div></div>`:'';
-  const head=(x,title,sub='')=>`<div>${chip(x)}<h3 style="margin-top:8px">${esc(title)}</h3>${sub?`<div class="sub" style="margin-top:4px">${esc(sub)}</div>`:''}</div>`;
+  const head=(x,title,sub='')=>{
+    const meta=[roomName(x),sub].filter(Boolean).join(' · ');
+    return `<div>${chip(x)}<h3 style="margin-top:8px">${esc(title)}</h3>${meta?`<div class="sub" style="margin-top:4px">${esc(meta)}</div>`:''}</div>`;
+  };
   const q=(state.quests||[]).find(x=>x.id===sel), p=(state.people||[]).find(x=>x.id===sel);
   let h='';
   if(q){
-    const fromCodex=q.id.startsWith('cx:'), fromAo=q.id.startsWith('ao:');
+    const id=q.room==null?q.id:localId(q.id);
+    const fromCodex=id.startsWith('cx:'), fromAo=id.startsWith('ao:');
     h=`${head(q,q.title,q.task)}<div class="rows">${R('ผู้ทำ',esc(q.tool)+(q.model?' · '+esc(q.model):'')+(q.effort?' · '+esc(q.effort):''))}
       ${R('ที่มา',fromCodex?'Codex exec (session ของ Codex เอง)':fromAo?'รายงานผ่านคำสั่ง ao':q.background?'Background task ของหัวหน้างาน'+(q.shellId?' ('+esc(q.shellId)+')':''):'.tmp/dispatch')}
       ${R('Log',fromCodex?'~/.codex/sessions':fromAo?esc(q.logsAt||''):q.background?(q.logsAt?esc(q.logsAt):'ไม่มีไฟล์ log · ดูสถานะจาก background task'):`.tmp/dispatch/${esc(q.task)}`)}
@@ -862,12 +1334,19 @@ function renderDetail(){
       ${p.kind==='lead'?cmdBox(resumeCmd(p.tool||'Claude Code',p.resume,true)):''}`;
   }else if(sel)sel=null;
   app.classList.toggle('nosel',!sel);
-  if(sel&&actorFor(sel))h+=`<button class="btn" data-focus style="align-self:flex-start">ไปที่ตัวละครในฉาก</button>`;
+  const actorId=sel&&actorIdFor(sel);
+  const actor=app.classList.contains('three')?state.people.find(p=>p.id===actorId&&p.status!=='offline'):actors.get(actorId);
+  if(sel&&actor)h+=`<button class="btn" data-focus style="align-self:flex-start">ไปที่ตัวละครในฉาก</button>`;
   $('detail').innerHTML=`<div class="detail">${h}</div>`;
 }
 const select=id=>{sel=id;render();if(id)document.querySelector(`.q.sel,.agent.sel,.r-agent.sel`)?.scrollIntoView({block:'nearest'})};
 async function copy(btn){try{await navigator.clipboard.writeText(btn.dataset.copy);btn.textContent='Copied'}catch(_){btn.textContent='คัดลอกเอง'}}
 document.addEventListener('click',e=>{
+  // Check composedPath because toggling a checkbox re-renders #roomsList before click bubbles to document.
+  const path=e.composedPath?.()||[];
+  if(roomsOpen&&!path.includes($('roomsPop'))&&!path.includes($('roomsBtn'))&&!e.target.closest('#roomsPop, #roomsBtn'))setRoomsPop(false);
+  const rp=e.target.closest('[data-room-pin]');if(rp){toggleRoomPin(rp.dataset.roomPin);return}
+  if(e.target.closest('[data-view-all]')){setRoomsPop(false);chooseProject('all');return}
   const c=e.target.closest('[data-copy]');if(c){copy(c);return}
   if(e.target.closest('[data-focus]')){focusActor(sel);return}
   if(e.target.closest('[data-show-all]')){onlyActive=false;store('ao.onlyActive','0');render();return}
@@ -884,6 +1363,8 @@ document.addEventListener('click',e=>{
 });
 document.addEventListener('keydown',e=>{
   const tg=e.target instanceof Element?e.target:document.body;
+  if(e.key==='Escape'&&roomsOpen){e.preventDefault();setRoomsPop(false,true);return}
+  if(roomsOpen&&tg.closest('#roomsPop'))return;
   if(tg.closest('select,input,textarea')||e.ctrlKey||e.metaKey||e.altKey)return;
   if(e.key==='Enter'&&tg.matches('[data-sel]')){select(tg.dataset.sel);return}
   const k=e.key.toLowerCase();
@@ -896,6 +1377,14 @@ document.addEventListener('keydown',e=>{
   if((k==='j'||k==='k')&&qOrder.length){const i=qOrder.indexOf(sel);select(qOrder[i<0?0:Math.max(0,Math.min(qOrder.length-1,i+(k==='j'?1:-1)))]);return}
   if(k==='c'){const b=document.querySelector('#detail [data-copy]');if(b)copy(b)}
 });
+$('roomsBtn').addEventListener('click',()=>setRoomsPop(!roomsOpen));
+$('roomsClose').addEventListener('click',()=>setRoomsPop(false,true));
+$('roomsReset').addEventListener('click',resetRoomPrefs);
+$('roomsList').addEventListener('change',e=>{
+  const chk=e.target.closest('[data-room-show]');
+  if(chk)toggleRoomShow(chk.dataset.roomShow,chk.checked);
+});
+$('updateBtn').addEventListener('click',startUpdate);
 $('closeSide').addEventListener('click',()=>select(null));
 $('onlyActive').addEventListener('change',e=>{onlyActive=e.target.checked;store('ao.onlyActive',onlyActive?'1':'0');render()});
 $('dockToggle').addEventListener('click',()=>setDock(true));
@@ -1014,864 +1503,12 @@ function frame(t){
   requestAnimationFrame(frame);
 }
 setInterval(()=>{$('clock').textContent=new Date().toLocaleTimeString('th-TH')},1000);
-pollProjects().then(poll);setInterval(poll,2500);setInterval(pollProjects,10000);requestAnimationFrame(frame);
+pollProjects().then(poll);checkVersion();setInterval(poll,2500);setInterval(pollProjects,10000);setInterval(checkVersion,30*60e3);requestAnimationFrame(frame);
 }
 </script>
 <script type="importmap">
 {"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}
 </script>
-<script type="module">
-/* ================= 3D OFFICE (Night Studio — Baked Room + Modular Fallback) ================= */
-import * as THREE from 'three';
-import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
-import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
-import {CSS2DRenderer,CSS2DObject} from 'three/addons/renderers/CSS2DRenderer.js';
-import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
-import {EffectComposer} from 'three/addons/postprocessing/EffectComposer.js';
-import {RenderPass} from 'three/addons/postprocessing/RenderPass.js';
-import {UnrealBloomPass} from 'three/addons/postprocessing/UnrealBloomPass.js';
-import {ShaderPass} from 'three/addons/postprocessing/ShaderPass.js';
-import {VignetteShader} from 'three/addons/shaders/VignetteShader.js';
-import {OutputPass} from 'three/addons/postprocessing/OutputPass.js';
-
-const host=document.getElementById('scene3d'), app=document.getElementById('app'), qsel=document.getElementById('q3d');
-const A='assets/';
-const QUALITY={
-  low:{maps:null,normal:false,shadow:0,ratio:1,fps:15,lights:0,bloom:false,city:false,hemi:2.25,fill:2.15,exp:1.48},
-  medium:{maps:'512',normal:false,shadow:0,ratio:1,fps:24,lights:4,bloom:true,city:true,hemi:1.65,fill:1.55,exp:1.42},
-  high:{maps:'1k',normal:true,shadow:1024,ratio:1.5,fps:30,lights:8,bloom:true,city:true,hemi:1.3,fill:1.2,exp:1.38},
-  ultra:{maps:'1k',normal:true,shadow:2048,ratio:2,fps:60,lights:12,bloom:true,city:true,hemi:1.2,fill:1.1,exp:1.36},
-};
-const store=(k,v)=>{try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v)}catch(e){return null}};
-let qName=QUALITY[store('ao.quality')]?store('ao.quality'):'medium';
-const hash=s=>{let h=2166136261;for(const c of String(s))h=Math.imul(h^c.charCodeAt(0),16777619);return h>>>0};
-const STATUS_COL={working:'#34D399',waiting:'#FBBF24',blocked:'#F87171',stale:'#FB923C',done:'#6EE7B7',idle:'#93C5FD',queued:'#93C5FD'};
-const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const EMISSIVE_STRENGTH={M_led_edge:2.6,M_led_warm:2.1,M_glyph:1.55,M_glass_board:.22,M_city_window:.72,M_status:1.45};
-const GLASS_OPACITY={M_glass:.14,M_glass_smoked:.32,M_glass_board:.28};
-const WALK_SPEED=1.2; // matches base.glb walk reference_speed_mps
-const ISO_YAW=Math.PI/4;
-const ISO_POLAR=Math.acos(1/Math.sqrt(3));
-
-function M4(x,y,z,rot=0,scale=1,rx=0){
-  const q=new THREE.Quaternion().setFromEuler(new THREE.Euler(rx,rot,0,'YXZ'));
-  const s=Array.isArray(scale)?new THREE.Vector3(scale[0],scale[1],scale[2]):new THREE.Vector3(scale,scale,scale);
-  return new THREE.Matrix4().compose(new THREE.Vector3(x,y,z),q,s);
-}
-const toWorld=(bx,bz,rot,lx,lz)=>[bx+lx*Math.cos(rot)+lz*Math.sin(rot),bz-lx*Math.sin(rot)+lz*Math.cos(rot)];
-
-/* ---------- materials: shared PBR + Night Studio emissives ---------- */
-let MATS={};
-const shared=new Map(), texCache=new Map();
-function sharedMat(name){
-  if(shared.has(name))return shared.get(name);
-  const d=MATS[name]||{color:'#8a8a8a',roughness:.8,metalness:0};
-  const m=new THREE.MeshStandardMaterial({name,color:d.color,roughness:d.roughness,metalness:d.metalness});
-  if(d.opacity!=null){m.transparent=true;m.opacity=GLASS_OPACITY[name]??d.opacity;m.depthWrite=false;m.side=THREE.DoubleSide}
-  if(d.emissive&&name!=='M_screen'){m.emissive.set(d.emissive);m.emissiveIntensity=EMISSIVE_STRENGTH[name]??1}
-  m.userData.def=d;shared.set(name,m);return m;
-}
-function tex(url,srgb,tile){
-  const key=url+'|'+tile;
-  if(!texCache.has(key)){
-    const t=new THREE.TextureLoader().load(A+url,()=>need());
-    t.wrapS=t.wrapT=THREE.RepeatWrapping;t.flipY=false;t.repeat.set(1/tile,1/tile);
-    if(srgb)t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=4;texCache.set(key,t);
-  }
-  return texCache.get(key);
-}
-function applyMaps(m,q){
-  const d=m.userData.def;if(!d||!d.maps)return;
-  const sz=q.maps, u=k=>d.maps[k].replace('_1k.','_'+sz+'.');
-  if(sz){m.map=tex(u('albedo'),true,d.tile);m.roughnessMap=tex(u('rough'),false,d.tile);m.normalMap=q.normal?tex(u('normal'),false,d.tile):null;
-    m.color.set('#ffffff');m.roughness=1}
-  else{m.map=m.roughnessMap=m.normalMap=null;m.color.set(d.color);m.roughness=d.roughness}
-  m.needsUpdate=true;
-}
-function adopt(root){
-  root.traverse(o=>{if(!o.isMesh)return;
-    const raw=o.material&&o.material.name||'';
-    const name=raw.split('.',1)[0];
-    if(name.startsWith('M_'))o.material=sharedMat(name);
-    o.castShadow=!o.material.transparent;o.receiveShadow=true;});
-  return root;
-}
-function disposeMat(m,keep=[]){
-  if(!m)return;
-  for(const k of ['map','normalMap','roughnessMap','metalnessMap','emissiveMap','aoMap','alphaMap']){
-    if(m[k]&&!keep.includes(m[k]))m[k].dispose();
-  }
-  m.dispose();
-}
-function disposeObject(root){
-  if(!root)return;
-  root.traverse(o=>{
-    if(!o.isMesh)return;
-    o.geometry?.dispose();
-    const mats=Array.isArray(o.material)?o.material:[o.material];
-    for(const m of mats)disposeMat(m);
-  });
-}
-
-/* ---------- soft circular contact shadow for characters in baked mode ---------- */
-const blobGeo=new THREE.PlaneGeometry(.95,.95);
-const blobMat=(()=>{
-  const c=document.createElement('canvas');c.width=c.height=64;
-  const ctx=c.getContext('2d'), g=ctx.createRadialGradient(32,32,2,32,32,30);
-  g.addColorStop(0,'rgba(10,6,4,0.95)');g.addColorStop(.55,'rgba(10,6,4,0.45)');g.addColorStop(1,'rgba(10,6,4,0)');
-  ctx.fillStyle=g;ctx.fillRect(0,0,64,64);
-  const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;
-  return new THREE.MeshBasicMaterial({map:t,transparent:true,opacity:.36,depthWrite:false});
-})();
-
-/* ---------- renderer, post-processing (bloom + vignette), camera, lights ---------- */
-const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'low-power'});
-renderer.setClearColor(0x0b0d13,1);renderer.outputColorSpace=THREE.SRGBColorSpace;
-renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.36;
-renderer.shadowMap.type=THREE.PCFSoftShadowMap;
-const labels=new CSS2DRenderer();labels.domElement.className='labels3d';
-const scene=new THREE.Scene();
-scene.background=new THREE.Color(0x0b0d13);
-const camera=new THREE.OrthographicCamera(-1,1,1,-1,.1,300);
-const composer=new EffectComposer(renderer);
-composer.addPass(new RenderPass(scene,camera));
-const bloomPass=new UnrealBloomPass(new THREE.Vector2(1,1),.24,.35,1.08);
-composer.addPass(bloomPass);
-const vignettePass=new ShaderPass(VignetteShader);
-vignettePass.uniforms.offset.value=.78;
-vignettePass.uniforms.darkness.value=1; // three's VignetteShader blends toward (1-darkness): 1 fades to black, offset sets how far in
-vignettePass.enabled=false;
-composer.addPass(vignettePass);
-composer.addPass(new OutputPass());
-
-let fitPts=[], useBaked=false, bakedGroup=null, bakedFileLoaded=null, bakedSwapSeq=0;
-let baseAzimuth=ISO_YAW, basePolar=ISO_POLAR;
-const target=new THREE.Vector3(10,1.35,6.8);
-const camDir=new THREE.Vector3(1,1,1).normalize();
-const hemi=new THREE.HemisphereLight(0xa3bce8,0x614632,1.25);
-scene.add(hemi);
-// Warm fill illuminates modular walnut floor in fallback mode and acts as character key light in baked mode
-const warmFill=new THREE.DirectionalLight(0xffd6a6,1.15);
-warmFill.position.set(18,22,18);warmFill.target.position.copy(target);
-scene.add(warmFill,warmFill.target);
-const moon=new THREE.DirectionalLight(0xa6c6ff,1.05);
-moon.position.copy(target).add(new THREE.Vector3(-12,18,12));moon.target.position.copy(target);
-const sc=moon.shadow.camera;sc.left=-18;sc.right=18;sc.top=16;sc.bottom=-16;sc.near=1;sc.far=90;moon.shadow.bias=-.0004;moon.shadow.normalBias=.025;
-scene.add(moon,moon.target);
-let controls, layout=null;
-const pointLights=[], cityMeshes=[], bakedLeds=[];
-
-function fit(resetCam=false){
-  const w=host.clientWidth, h=host.clientHeight;
-  if(!w||!h)return;
-  renderer.setSize(w,h,false);composer.setSize(w,h);bloomPass.setSize(w,h);labels.setSize(w,h);
-  const t=controls?controls.target:target;
-  if(resetCam){camera.position.copy(t).addScaledVector(camDir,80);camera.lookAt(t);controls?.update()}
-  camera.updateMatrixWorld();
-  const v=new THREE.Vector3();let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;
-  // Project only actual building envelope points (excluding city_night) so the studio fills ~90% of the viewport
-  for(const [x,y,z] of fitPts){
-    v.set(x,y,z).applyMatrix4(camera.matrixWorldInverse);x0=Math.min(x0,v.x);x1=Math.max(x1,v.x);y0=Math.min(y0,v.y);y1=Math.max(y1,v.y)}
-  const a=w/h,cx=(x0+x1)/2,cy=(y0+y1)/2,hh=Math.max(y1-y0,(x1-x0)/a)*(useBaked?1.1:1.02)/2;
-  camera.left=cx-hh*a;camera.right=cx+hh*a;camera.top=cy+hh;camera.bottom=cy-hh;camera.updateProjectionMatrix();need();
-}
-
-/* ---------- asset loading & instancing ---------- */
-const loader=new GLTFLoader();
-const glb=f=>loader.loadAsync(A+f+'.glb');
-const ACC=['lanyard','headset','visor','glasses','glasses_round','clipboard','book','laptop'];
-const T={}, ACCT={}, ACCSOCK={};
-let base=null, clips=[];
-
-const placed=new Map();
-const addInst=(name,x,y,z,rot=0,scale=1,rx=0)=>{if(!placed.has(name))placed.set(name,[]);placed.get(name).push(M4(x,y,z,rot,scale,rx))};
-function flushInstanced(){
-  for(const [name,ms] of placed){
-    const tpl=T[name];if(!tpl||!ms.length)continue;
-    tpl.updateMatrixWorld(true);
-    const isCity=name==='studio/city_night';
-    tpl.traverse(o=>{if(!o.isMesh)return;
-      const im=new THREE.InstancedMesh(o.geometry,o.material,ms.length);
-      ms.forEach((M,i)=>im.setMatrixAt(i,new THREE.Matrix4().multiplyMatrices(M,o.matrixWorld)));
-      im.castShadow=!isCity&&!o.material.transparent;im.receiveShadow=!isCity;im.computeBoundingSphere();
-      if(isCity)cityMeshes.push(im);
-      scene.add(im)});
-  }
-}
-function single(name,x,y,z,rot=0,scale=1){
-  const o=T[name].clone(true);o.position.set(x,y,z);o.rotation.y=rot;
-  if(Array.isArray(scale))o.scale.set(scale[0],scale[1],scale[2]);else o.scale.setScalar(scale);
-  scene.add(o);return o;
-}
-
-/* ---------- zone pills ---------- */
-const ZONE_ICONS={
-  users:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>',
-  coffee:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 8h1a4 4 0 0 1 0 8h-1"/><path d="M3 8h14v9a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4V8z"/></svg>',
-  server:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="7" rx="2"/><rect x="2" y="14" width="20" height="7" rx="2"/></svg>',
-  check:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M8.5 12.5l2.5 2.5 4.5-5"/></svg>',
-  book:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>',
-};
-
-/* ---------- building & waypoint graph from layout.json ---------- */
-const DESKS=[], LOUNGE=[], wpAdj=new Map(), deskById=new Map();
-function buildWaypoints(){
-  for(const k of Object.keys(layout.waypoints||{}))wpAdj.set(k,[]);
-  for(const [a,b] of layout.edges||[]){
-    const pa=layout.waypoints[a], pb=layout.waypoints[b];if(!pa||!pb)continue;
-    const d=Math.hypot(pa[0]-pb[0],pa[1]-pb[1]);
-    wpAdj.get(a).push([b,d]);wpAdj.get(b).push([a,d]);
-  }
-}
-function findPath(fromWp,toWp){
-  const wps=layout.waypoints||{};
-  if(!fromWp||!toWp||fromWp===toWp||!wps[fromWp]||!wps[toWp])return wps[toWp]?[wps[toWp]]:[];
-  const dist=new Map([[fromWp,0]]), prev=new Map(), open=new Set([fromWp]);
-  while(open.size){
-    let u=null, best=Infinity;
-    for(const k of open){const d=dist.get(k);if(d<best){best=d;u=k}}
-    open.delete(u);if(u===toWp)break;
-    for(const [v,w] of wpAdj.get(u)||[]){
-      const nd=best+w;
-      if(nd<(dist.get(v)??Infinity)){dist.set(v,nd);prev.set(v,u);open.add(v)}
-    }
-  }
-  const chain=[];let cur=toWp;
-  while(cur){chain.push(wps[cur]);if(cur===fromWp)break;cur=prev.get(cur)}
-  return chain.reverse();
-}
-
-function initEnvelopeAndCamera(){
-  const rm=layout.room, mz=rm.mezz, W=rm.width, D=rm.depth;
-  fitPts=[
-    [0,-.3,0],[W,-.3,0],[0,-.3,D],[W,-.3,D],
-    [0,3.1,0],[mz.x0,3.1,0],[0,3.1,D],
-    [0,rm.height,0],[0,rm.height,D],
-    [mz.x0,rm.height,0],[mz.x1,rm.height,0],[mz.x0,4.5,mz.z1],[mz.x1,4.5,mz.z1],
-  ];
-  const hero=layout.cameras?.hero;
-  const hPos=hero&&(hero.pos||hero.position), hTgt=hero&&hero.target;
-  if(hPos&&hTgt){
-    camDir.set(hPos[0]-hTgt[0],hPos[1]-hTgt[1],hPos[2]-hTgt[2]).normalize();
-    // Blender's ortho target can sit far below the floor on the same view ray; slide it up to room height so pan clamps and near/far stay valid.
-    const s=camDir.y>1e-3?(1.35-hTgt[1])/camDir.y:0;
-    target.set(hTgt[0]+camDir.x*s,1.35,hTgt[2]+camDir.z*s);
-    baseAzimuth=Math.atan2(camDir.x,camDir.z);
-    basePolar=Math.acos(THREE.MathUtils.clamp(camDir.y,-1,1));
-  }else{
-    target.set(W*.5,1.35,D*.48);
-    camDir.set(1,1,1).normalize();
-    baseAzimuth=ISO_YAW;basePolar=ISO_POLAR;
-  }
-  warmFill.target.position.copy(target);moon.target.position.copy(target);
-}
-function addZonePills(){
-  for(const z of layout.zones||[]){
-    const el=document.createElement('div');el.className='zone3d';
-    el.innerHTML=`${ZONE_ICONS[z.icon]||''}<span>${esc(z.label)}</span>${z.id==='server'?'<span class="zd"></span>':''}`;
-    const obj=new CSS2DObject(el);obj.position.set(z.pos[0],z.pos[1],z.pos[2]);scene.add(obj);
-  }
-}
-
-/* ---------- baked room path (S8e) ---------- */
-// Walls bake darker than the approved still (no glare/wall-wash bloom in the bake); linear gain per atlas lifts them back.
-const BAKE_GAIN={BAKED_walls:2.1,BAKED_upper:1.7};
-// The rack fronts are near-black metal, so the bake leaves them black; the still's green glow came from status lights + glare.
-// A faint LED-grid panel on each rack front brings that back and joins the LED pulse loop.
-let rackTex=null;
-function rackTexture(){
-  if(rackTex)return rackTex;
-  const c=document.createElement('canvas');c.width=64;c.height=256;const g=c.getContext('2d');
-  g.fillStyle='#05080a';g.fillRect(0,0,64,256);
-  for(let row=0;row<16;row++){
-    const y=6+row*15.5;
-    g.fillStyle='#0d1a1c';g.fillRect(4,y,56,11);
-    for(let k=0;k<6;k++){const on=(row*7+k*3)%5!==0;g.fillStyle=on?(k%3===0?'#5eead4':'#34d399'):'#123';g.fillRect(8+k*4,y+4,2,3)}
-    g.fillStyle='#1f4d48';g.fillRect(36,y+3,20,5);
-  }
-  rackTex=new THREE.CanvasTexture(c);rackTex.colorSpace=THREE.SRGBColorSpace;
-  return rackTex;
-}
-function addRackGlow(root){
-  const geo=new THREE.PlaneGeometry(.5,1.62);
-  for(const it of layout.items||[]){
-    if(!/server_rack$/.test(it.model||''))continue;
-    const m=new THREE.MeshStandardMaterial({color:'#000',emissive:'#ffffff',emissiveMap:rackTexture(),emissiveIntensity:1.6,roughness:1,metalness:0,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2});
-    const p=new THREE.Mesh(geo,m);
-    const r=it.rot||0, lx=-.02, lz=.486;
-    p.position.set(it.pos[0]+Math.cos(r)*lx+Math.sin(r)*lz,1.02,it.pos[2]-Math.sin(r)*lx+Math.cos(r)*lz);
-    p.rotation.y=r;
-    root.add(p);
-    bakedLeds.push({mat:m,base:1.6,phase:(hash(String(it.pos[2]))%628)/100});
-  }
-}
-function mountBakedScene(root){
-  bakedLeds.length=0;
-  for(const d of DESKS)d.screens.length=0;
-  const maxAniso=renderer.capabilities.getMaxAnisotropy();
-  const converted=new Map(), oldToDispose=new Map();
-  const queueDispose=(m,keep)=>{if(!m)return;const s=oldToDispose.get(m)||new Set();for(const t of keep)if(t)s.add(t);oldToDispose.set(m,s)};
-  root.traverse(o=>{
-    if(!o.isMesh)return;
-    o.castShadow=false;o.receiveShadow=false;
-    const old=o.material, rawM=(old?.name||'').replace(/\.\d+$/,''), rawN=(o.name||'').replace(/\.\d+$/,'');
-    const tag=rawM.startsWith('SCREEN_')||rawM.startsWith('GLASS_')||rawM.startsWith('LED_')||rawM.startsWith('BAKED_')?rawM:rawN;
-    // The GLB ships without normals (unlit surfaces don't need them); lit screen/glass/LED materials would shade to NaN and bloom spreads it over the whole frame.
-    if(!tag.startsWith('BAKED_')&&!o.geometry.attributes.normal)o.geometry.computeVertexNormals();
-    if(tag.startsWith('SCREEN_')){
-      const m=tag.match(/^SCREEN_(.+?)_\d+$/)||tag.match(/^SCREEN_(.+)$/);
-      const deskId=m?m[1]:'';
-      const sm=new THREE.MeshStandardMaterial({
-        name:rawM||rawN,color:'#0e1522',roughness:.2,metalness:0,
-        map:old?.map||null,emissive:'#0e1522',emissiveMap:old?.emissiveMap||null,emissiveIntensity:.14,
-      });
-      if(sm.map){sm.map.colorSpace=THREE.SRGBColorSpace;sm.map.anisotropy=maxAniso}
-      o.material=sm;queueDispose(old,[sm.map,sm.emissiveMap]);
-      const d=deskById.get(deskId);if(d)d.screens.push(sm);
-    }else if(tag.startsWith('GLASS_')){
-      if(old){
-        old.transparent=true;old.depthWrite=false;old.side=THREE.DoubleSide;
-        if(old.opacity==null||old.opacity>.95)old.opacity=.22;
-        old.needsUpdate=true;
-      }
-    }else if(tag.startsWith('LED_')){
-      const col=old?.emissive&&old.emissive.getHex()!==0?old.emissive.clone():(old?.color?old.color.clone():new THREE.Color('#34D399'));
-      // LED faces sit on the baked rack surface; polygonOffset keeps them from z-fighting behind it.
-      const lm=new THREE.MeshStandardMaterial({name:rawM||rawN,color:col,emissive:col,emissiveIntensity:2.2,roughness:.4,metalness:0,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2});
-      o.material=lm;queueDispose(old,[]);
-      bakedLeds.push({mat:lm,base:2.2,phase:(hash(rawN||rawM)%628)/100});
-    }else if(tag.startsWith('BAKED_')||old?.map){
-      if(old&&converted.has(old)){o.material=converted.get(old);return}
-      const map=old?.map||null;
-      if(map){map.colorSpace=THREE.SRGBColorSpace;map.anisotropy=maxAniso;map.needsUpdate=true}
-      const bm=new THREE.MeshBasicMaterial({name:rawM||rawN,map,color:map?0xffffff:(old?.color||0xffffff),side:old?.side??THREE.FrontSide});
-      const gain=BAKE_GAIN[rawM];if(gain)bm.color.multiplyScalar(gain);
-      if(old)converted.set(old,bm);
-      o.material=bm;queueDispose(old,[map]);
-    }
-  });
-  for(const [m,keepSet] of oldToDispose)disposeMat(m,[...keepSet]);
-  addRackGlow(root);
-  bakedGroup=root;
-  scene.add(root);
-  syncScreens();
-}
-function buildBakedRoom(root){
-  initEnvelopeAndCamera();
-  for(const d of layout.desks||[]){
-    const [x,,z]=d.pos, rot=d.rot||0;
-    const [sx,sz]=toWorld(x,z,rot,0,d.kind==='desk_exec'?.62:.56);
-    const rec={id:d.id,role:d.role,x:sx,z:sz,rot:rot+Math.PI,wp:d.wp,screens:[],owner:null};
-    DESKS.push(rec);deskById.set(d.id,rec);
-  }
-  for(const l of layout.lounge||[])LOUNGE.push({id:l.id,x:l.pos[0],z:l.pos[2],rot:l.rot||0,anim:l.anim||'idle',wp:l.wp});
-  addZonePills();
-  buildWaypoints();
-  // Character-only lighting (baked surfaces use unlit MeshBasicMaterial): warm soft key + up to 4 subtle interior bounces
-  moon.visible=false;
-  hemi.color.set('#ffe4c4');hemi.groundColor.set('#7a5a40');hemi.intensity=1.55;
-  warmFill.color.set('#ffdfb8');warmFill.intensity=1.75;
-  warmFill.position.copy(target).add(new THREE.Vector3(6,14,10));
-  const rm=layout.room, cx=rm.width*.5, cz=rm.depth*.5;
-  const charLights=(layout.lights||[]).filter(L=>L.pos[1]<4.2)
-    .sort((a,b)=>(b.intensity/(1+Math.hypot(b.pos[0]-cx,b.pos[2]-cz)*.15))-(a.intensity/(1+Math.hypot(a.pos[0]-cx,a.pos[2]-cz)*.15)))
-    .slice(0,4);
-  for(const L of charLights){
-    const pl=new THREE.PointLight(L.color,Math.min(1.5,L.intensity*.14),7.5,1.5);
-    pl.position.set(L.pos[0],L.pos[1],L.pos[2]);pl.visible=false;
-    scene.add(pl);pointLights.push(pl);
-  }
-  mountBakedScene(root);
-}
-async function swapBakedGlb(targetFile){
-  if(!useBaked||targetFile===bakedFileLoaded)return;
-  const seq=++bakedSwapSeq;
-  try{
-    const g=await glb(targetFile);
-    if(seq!==bakedSwapSeq){disposeObject(g.scene);return}
-    if(bakedGroup){scene.remove(bakedGroup);disposeObject(bakedGroup);bakedGroup=null}
-    bakedFileLoaded=targetFile;
-    mountBakedScene(g.scene);
-    need();
-  }catch(err){/* keep currently mounted baked GLB if alternate quality variant is absent */}
-}
-
-/* ---------- modular fallback room path ---------- */
-function buildDesk(d){
-  const [x,y,z]=d.pos, rot=d.rot||0, screens=[];
-  const cloneScreen=root=>{root.traverse(o=>{if(!o.isMesh)return;
-    const nm=o.material?.name||'';
-    if(nm==='M_screen'||/^screen/i.test(o.name)){const m=sharedMat('M_screen').clone();m.emissive.set('#0e1522');m.emissiveIntensity=.14;o.material=m;screens.push(m)}})};
-  if(d.kind==='desk_exec'){
-    addInst('furniture/desk_exec',x,y,z,rot);
-    for(const lx of [-.36,.36]){const [mx,mz]=toWorld(x,z,rot,lx,-.18);const m=single('furniture/monitor_27',mx,y+.76,mz,rot);cloneScreen(m)}
-    const [kx,kz]=toWorld(x,z,rot,0,.14);addInst('furniture/keyboard',kx,y+.76,kz,rot);
-    const [ux,uz]=toWorld(x,z,rot,-.74,.12);addInst('furniture/mug',ux,y+.76,uz,rot);
-    const [lx,lz]=toWorld(x,z,rot,.84,-.12);addInst('furniture/desk_lamp',lx,y+.76,lz,rot-.4);
-    const [cx,cz]=toWorld(x,z,rot,0,.68);addInst('furniture/chair_office',cx,y,cz,rot);
-    const [sx,sz]=toWorld(x,z,rot,0,.62);
-    const rec={id:d.id,role:d.role,x:sx,z:sz,rot:rot+Math.PI,wp:d.wp,screens,owner:null};
-    DESKS.push(rec);deskById.set(d.id,rec);
-  }else{
-    const pod=single('studio/desk_pod',x,y,z,rot);cloneScreen(pod);
-    const [kx,kz]=toWorld(x,z,rot,-.12,.18);addInst('furniture/keyboard',kx,y+.75,kz,rot);
-    const [ux,uz]=toWorld(x,z,rot,-.68,.20);addInst('furniture/mug',ux,y+.75,uz,rot);
-    const [cx,cz]=toWorld(x,z,rot,0,.62);addInst('furniture/chair_office',cx,y,cz,rot);
-    const [sx,sz]=toWorld(x,z,rot,0,.56);
-    const rec={id:d.id,role:d.role,x:sx,z:sz,rot:rot+Math.PI,wp:d.wp,screens,owner:null};
-    DESKS.push(rec);deskById.set(d.id,rec);
-  }
-}
-
-function buildRoom(){
-  const rm=layout.room, mz=rm.mezz;
-  initEnvelopeAndCamera();
-  // Ground floor with warm LED fascia along open front (+Z) and right (+X) edges
-  for(let x=0;x<rm.width;x++)for(let z=0;z<rm.depth;z++){
-    if(z===rm.depth-1)addInst('studio/floor_wood_edge',x+.5,-.3,z+.5,0);
-    else if(x===rm.width-1)addInst('studio/floor_wood_edge',x+.5,-.3,z+.5,Math.PI/2);
-    else addInst('studio/floor_wood_1x1',x+.5,-.3,z+.5,0);
-  }
-  addInst('studio/led_strip_1m',rm.width+.002,-.115,rm.depth-.5,Math.PI/2,1,-Math.PI/2);
-  // Mezzanine floor + steel perimeter frame
-  for(let x=mz.x0;x<mz.x1;x++)for(let z=mz.z0;z<mz.z1;z++){
-    if(z===mz.z1-1)addInst('studio/floor_wood_edge',x+.5,mz.slabY,z+.5,0);
-    else if(x===mz.x1-1)addInst('studio/floor_wood_edge',x+.5,mz.slabY,z+.5,Math.PI/2);
-    else addInst('studio/floor_wood_1x1',x+.5,mz.slabY,z+.5,0);
-    if(z===mz.z1-1||x===mz.x0)addInst('env/mezzanine_frame',x+.5,mz.slabY-.09,z+.5,0);
-  }
-  addInst('studio/led_strip_1m',mz.x1+.002,mz.slabY+.185,mz.z1-.5,Math.PI/2,1,-Math.PI/2);
-  // Back and left walls (front & right open for isometric cutaway)
-  for(const w of layout.walls.backGround||[])addInst(w.model,w.x,0,.075,0);
-  for(const w of layout.walls.backMezz||[])addInst(w.model,w.x,mz.floorY,.075,0);
-  for(const w of layout.walls.leftGround||[])addInst(w.model,.075,0,w.z,Math.PI/2);
-  // Static decor & furniture
-  for(const it of layout.items||[])addInst(it.model,it.pos[0],it.pos[1],it.pos[2],it.rot||0,it.scale??1,it.rx||0);
-  // Desks & lounge spots
-  for(const d of layout.desks||[])buildDesk(d);
-  for(const l of layout.lounge||[])LOUNGE.push({id:l.id,x:l.pos[0],z:l.pos[2],rot:l.rot||0,anim:l.anim||'idle',wp:l.wp});
-  flushInstanced();
-  addZonePills();
-  // Point lights (activated according to quality level; decay 1.1 gives warm reach over the walnut floor)
-  for(const L of layout.lights||[]){
-    const pl=new THREE.PointLight(L.color,L.intensity,L.distance,1.1);
-    pl.position.set(L.pos[0],L.pos[1],L.pos[2]);pl.visible=false;
-    scene.add(pl);pointLights.push(pl);
-  }
-  buildWaypoints();
-}
-
-/* ---------- characters, role mapping, walking state machine ---------- */
-const ROLE={
-  lead:{top:'#C96F4E',bottom:'#3A3A3C',acc:['lanyard']},codex:{top:'#2F4A6D',bottom:'#2E3238',acc:['headset']},
-  agy:{top:'#6E8B74',bottom:'#3B3F3A',acc:['visor']},qa:{top:'#8A8F98',bottom:'#34373C',acc:['glasses','clipboard']},
-  research:{top:'#B49A6A',bottom:'#44403A',acc:['glasses_round','book']},dev:{bottom:'#33363B',acc:[]},
-};
-const DEV_TOPS=['#5E7C8A','#9C6B5A','#7A8450','#6D6A8C','#A0855B'];
-const SKINS=['#E8B98F','#D9A27A','#C08560','#F1CDAE','#9A6A4A'], HAIRS=['#3A2A20','#1F1A17','#5A3A24','#7A5A3A','#2B2B2B'];
-function roleOf(p){
-  if(p.kind==='lead')return'lead';
-  const n=String(p.name||'').toLowerCase();
-  if(p.kind==='external')return n.includes('codex')||p.tool==='Codex'?'codex':n.includes('agy')||p.tool==='agy'?'agy':'dev';
-  if(p.readOnly&&/review|qa|safety/.test(n))return'qa';
-  if(/scout|locator|sifter|research/.test(n))return'research';
-  return'dev';
-}
-const chars=new Map(), hitBoxes=[];
-const ring=new THREE.Mesh(new THREE.RingGeometry(.42,.52,40),new THREE.MeshBasicMaterial({color:'#A78BFA',transparent:true,opacity:.95,depthWrite:false}));
-ring.rotation.x=-Math.PI/2;ring.position.y=.03;ring.visible=false;scene.add(ring);
-
-function makeChar(p){
-  const h=hash(p.kind==='lead'?'lead':p.id), r=ROLE[roleOf(p)];
-  const colors={C_top:r.top||DEV_TOPS[h%DEV_TOPS.length],C_bottom:r.bottom,C_skin:SKINS[(h>>3)%SKINS.length],C_hair:HAIRS[(h>>6)%HAIRS.length]};
-  const root=SkeletonUtils.clone(base), own={};
-  const matFor=name=>{if(!own[name]){const m=sharedMat(name).clone();if(colors[name])m.color.set(colors[name]);own[name]=m}return own[name]};
-  root.traverse(o=>{if(!o.isMesh)return;const nm=(o.material?.name||'').split('.',1)[0];o.material=matFor(nm);o.castShadow=!useBaked;o.receiveShadow=!useBaked;o.frustumCulled=false});
-  for(const a of r.acc){
-    const sock=root.getObjectByName(THREE.PropertyBinding.sanitizeNodeName(ACCSOCK[a]||''));if(!sock||!ACCT[a])continue;
-    const o=ACCT[a].clone(true);o.traverse(m=>{if(m.isMesh){const n=(m.material?.name||'').split('.',1)[0];m.material=n.startsWith('C_')?matFor(n):sharedMat(n);m.castShadow=!useBaked}});
-    sock.add(o);
-  }
-  const g=new THREE.Group();g.add(root);
-  if(useBaked){
-    const blob=new THREE.Mesh(blobGeo,blobMat);blob.rotation.x=-Math.PI/2;blob.position.y=.015;g.add(blob);
-  }
-  const hit=new THREE.Mesh(new THREE.BoxGeometry(.75,1.8,.75),new THREE.MeshBasicMaterial({visible:false}));hit.position.y=.9;hit.userData.pid=p.id;g.add(hit);hitBoxes.push(hit);
-  const lamp=new THREE.Mesh(new THREE.OctahedronGeometry(.11,0),new THREE.MeshBasicMaterial({color:'#FBBF24'}));lamp.position.y=2.02;lamp.visible=false;g.add(lamp);
-  const el=document.createElement('div');el.className='tag3d';const lbl=new CSS2DObject(el);lbl.position.y=2.24;g.add(lbl);
-  el.addEventListener('click',e=>{e.stopPropagation();window.aoSelect?.(p.id)});
-  const mixer=new THREE.AnimationMixer(root), acts={};
-  for(const c of clips){const a=mixer.clipAction(c);if(c.name==='celebrate'){a.setLoop(THREE.LoopOnce,1);a.clampWhenFinished=true}acts[c.name]=a}
-  const ch={id:p.id,g,el,lbl,lamp,mixer,acts,cur:null,spotKey:null,curWp:null,path:[],targetRot:0,targetAnim:'idle',celebrating:false,pendingWalk:null,lastStatus:null};
-  mixer.addEventListener('finished',e=>{
-    if(e.action!==acts.celebrate)return;
-    ch.celebrating=false;
-    if(ch.pendingWalk){const w=ch.pendingWalk;ch.pendingWalk=null;beginWalk(ch,w.path,w.rot,w.anim,w.wp)}
-    else play(ch,ch.targetAnim);
-  });
-  scene.add(g);chars.set(p.id,ch);return ch;
-}
-function play(ch,name){
-  if(ch.cur===name||!ch.acts[name])return;
-  const next=ch.acts[name].reset().play();
-  if(ch.cur&&ch.acts[ch.cur])ch.acts[ch.cur].crossFadeTo(next,.22,false);
-  ch.cur=name;
-}
-function beginWalk(ch,pts,rot,anim,wp){
-  ch.path=pts.slice();ch.targetRot=rot;ch.targetAnim=anim;ch.curWp=wp;
-  if(ch.path.length)play(ch,'walk');else{ch.g.rotation.y=rot;play(ch,anim)}
-}
-function dropChar(id){
-  const ch=chars.get(id);if(!ch)return;
-  ch.mixer.stopAllAction();ch.lbl.removeFromParent();ch.el.remove();scene.remove(ch.g);
-  const i=hitBoxes.findIndex(b=>b.userData.pid===id);if(i>=0)hitBoxes.splice(i,1);chars.delete(id);
-}
-
-const AT_DESK=new Set(['working','waiting','blocked','stale']);
-const short=p=>p.kind==='lead'?(p.tool&&p.tool!=='Claude Code'?p.tool:'Claude'):p.kind==='external'?(p.name==='agy'?'Antigravity (agy)':p.title||p.name):String(p.name).split(':').pop();
-const clipTxt=(s,n)=>{s=String(s||'').trim();return s.length>n?s.slice(0,n-1)+'…':s};
-// What a person "says" over their head: what they are doing while busy, or what they need from you.
-const BLOCKED_SAY={LIMIT:'โควตาหมด!',FAILED:'งานล้มเหลว!',DENIED:'ไม่ได้รับอนุญาต!',ERROR:'เจอ error!'};
-function bubbleOf(p){
-  const d=p.doing;
-  if(p.status==='working')return d?{shape:d.mood==='think'?'think':'say',text:d.text,sub:d.target||''}:{shape:'say',text:'กำลังทำงาน',sub:''};
-  if(p.status==='waiting')return p.waitingOn?{shape:'think',text:`รอลูกทีมทำงาน ×${p.waitingOn}`,sub:''}
-    :{shape:'alert',text:p.label==='APPROVE?'?'รอคุณอนุมัติ':'ถึงตาคุณแล้ว',sub:''};
-  if(p.status==='blocked')return{shape:'burst',text:BLOCKED_SAY[p.label]||p.label,sub:p.retryAt?'ลองใหม่ '+p.retryAt:''};
-  if(p.status==='stale')return{shape:'think',text:p.label==='RESUME?'?'พร้อมทำต่อแล้ว':'เงียบไปนานนะ…',sub:''};
-  if(p.status==='done')return{shape:'done',text:'เสร็จแล้ว ✓',sub:''};
-  return null;
-}
-// Cloud outline around a w×h box: bumps spaced evenly along a squircle, each an outward arc, so long and short bubbles
-// get same-sized bumps. Coordinates are relative to the box's top-left corner.
-function cloudPath(w,h){
-  const cx=w/2,cy=h/2,rx=w/2+3,ry=h/2+3,pts=[],N=160;
-  for(let i=0;i<=N;i++){const t=i/N*Math.PI*2,c=Math.cos(t),s=Math.sin(t);
-    pts.push([cx+rx*Math.sign(c)*Math.sqrt(Math.abs(c)),cy+ry*Math.sign(s)*Math.sqrt(Math.abs(s))])}
-  const len=[0];for(let i=1;i<pts.length;i++)len.push(len[i-1]+Math.hypot(pts[i][0]-pts[i-1][0],pts[i][1]-pts[i-1][1]));
-  const L=len[len.length-1],n=Math.max(7,Math.round(L/19)),at=d=>{let i=len.findIndex(x=>x>=d);if(i<1)i=1;
-    const k=(d-len[i-1])/((len[i]-len[i-1])||1);return[pts[i-1][0]+(pts[i][0]-pts[i-1][0])*k,pts[i-1][1]+(pts[i][1]-pts[i-1][1])*k]};
-  const q=Array.from({length:n},(_,i)=>at(i*L/n)),f=v=>v.toFixed(1);
-  let d=`M${f(q[0][0])} ${f(q[0][1])}`;
-  for(let i=1;i<=n;i++){const a=q[i-1],b=q[i%n],r=Math.hypot(b[0]-a[0],b[1]-a[1])*.62;d+=`A${f(r)} ${f(r)} 0 0 1 ${f(b[0])} ${f(b[1])}`}
-  return d+'Z';
-}
-function drawCloud(el){
-  const w=el.offsetWidth,h=el.offsetHeight;if(!w)return;
-  let svg=el.querySelector('svg.cloud');
-  if(!svg){svg=document.createElementNS('http://www.w3.org/2000/svg','svg');svg.setAttribute('class','cloud');
-    svg.appendChild(document.createElementNS('http://www.w3.org/2000/svg','path'));el.prepend(svg)}
-  const m=12;svg.setAttribute('width',w+2*m);svg.setAttribute('height',h+2*m);svg.setAttribute('viewBox',`${-m} ${-m} ${w+2*m} ${h+2*m}`);
-  svg.style.left=svg.style.top=-m+'px';svg.firstChild.setAttribute('d',cloudPath(w,h));el.classList.add('drawn');
-}
-const bubbleHtml=b=>b?`<div class="say ${b.shape}">${b.shape==='alert'?'<b>!</b>':''}${esc(b.text)}${b.sub?`<small>${esc(b.sub)}</small>`:''}</div>`:'';
-const deskOf=new Map(), loungeOf=new Map();
-let selId=null, lastProjKey=null;
-
-function deskOrderFor(p){
-  const r=roleOf(p);
-  const byRole=role=>DESKS.map((d,i)=>d.role===role?i:-1).filter(i=>i>=0);
-  const dev=byRole('dev'), h=hash(p.id);
-  const devRot=dev.length?[...dev.slice(h%dev.length),...dev.slice(0,h%dev.length)]:[];
-  const all=DESKS.map((_,i)=>i);
-  if(r==='dev')return [...devRot,...all];
-  return [...byRole(r),...devRot,...all];
-}
-function syncScreens(){
-  for(const d of DESKS){
-    const col=d.owner&&STATUS_COL[d.owner.status];
-    for(const m of d.screens){
-      m.emissive.set(col||'#0e1522');
-      m.emissiveIntensity=col?(d.owner.status==='working'?(useBaked?.78:.62):(useBaked?1.1:.95)):.14;
-    }
-  }
-}
-
-function sync(state,sel){
-  if(!base||!layout)return;
-  selId=sel;
-  const people=(state.people||[]).filter(p=>p.status!=='offline');
-  const projKey=(state.project?.path||state.project?.name||'')+'|'+(state.demo?'d':'l');
-  // Place everyone immediately on first non-empty sync or when switching project; walk only on later status changes
-  const instant=people.length>0&&projKey!==lastProjKey;
-  if(instant){lastProjKey=projKey;deskOf.clear();loungeOf.clear()}
-  const ids=new Set(people.map(p=>p.id));
-  for(const id of [...chars.keys()])if(!ids.has(id))dropChar(id);
-  for(const m of [deskOf,loungeOf])for(const id of [...m.keys()])if(!ids.has(id))m.delete(id);
-
-  // Sticky desk / lounge assignment so characters stay at their own station across polls
-  const deskers=people.filter(p=>AT_DESK.has(p.status)), rest=people.filter(p=>!AT_DESK.has(p.status));
-  const usedD=new Set();
-  for(const id of [...deskOf.keys()])if(!deskers.some(p=>p.id===id))deskOf.delete(id);else usedD.add(deskOf.get(id));
-  for(const p of deskers){
-    if(deskOf.has(p.id))continue;
-    for(const i of deskOrderFor(p)){if(!usedD.has(i)){usedD.add(i);deskOf.set(p.id,i);break}}
-  }
-  for(const p of deskers)loungeOf.delete(p.id);
-  const usedL=new Set([...loungeOf.values()]);
-  for(const id of [...loungeOf.keys()])if(!rest.some(p=>p.id===id)){usedL.delete(loungeOf.get(id));loungeOf.delete(id)}
-  for(const p of rest){
-    if(loungeOf.has(p.id))continue;
-    const i=LOUNGE.findIndex((_,k)=>!usedL.has(k));if(i>=0){usedL.add(i);loungeOf.set(p.id,i)}
-  }
-
-  for(const d of DESKS)d.owner=null;
-  for(const p of people){
-    const di=deskOf.get(p.id), li=loungeOf.get(p.id);
-    if(di==null&&li==null){dropChar(p.id);continue}
-    const isNew=!chars.has(p.id);
-    const ch=chars.get(p.id)||makeChar(p);
-    const spot=di!=null?DESKS[di]:LOUNGE[li];
-    const key=di!=null?'d:'+di:'l:'+li;
-    const targetAnim=di!=null?(p.status==='working'?'sit_type':'sit_idle'):spot.anim;
-    if(di!=null)DESKS[di].owner=p;
-
-    if(isNew||instant){
-      ch.g.position.set(spot.x,0,spot.z);ch.g.rotation.y=spot.rot;
-      ch.path=[];ch.celebrating=false;ch.pendingWalk=null;
-      ch.spotKey=key;ch.curWp=spot.wp;ch.targetRot=spot.rot;ch.targetAnim=targetAnim;
-      play(ch,targetAnim);
-    }else if(ch.spotKey!==key){
-      const wasActive=ch.lastStatus&&AT_DESK.has(ch.lastStatus);
-      const pts=[...findPath(ch.curWp,spot.wp),[spot.x,spot.z]];
-      ch.spotKey=key;
-      if(p.status==='done'&&wasActive){
-        ch.celebrating=true;ch.path=[];ch.pendingWalk={path:pts,rot:spot.rot,anim:targetAnim,wp:spot.wp};
-        play(ch,'celebrate');
-      }else{
-        ch.celebrating=false;ch.pendingWalk=null;
-        beginWalk(ch,pts,spot.rot,targetAnim,spot.wp);
-      }
-    }else if(!ch.path.length&&!ch.celebrating){
-      ch.targetAnim=targetAnim;
-      play(ch,targetAnim);
-    }
-    ch.lastStatus=p.status;
-
-    const col=STATUS_COL[p.status]||'#9CA3AF';
-    ch.lamp.visible=p.status==='waiting'||p.status==='blocked'||p.status==='stale';
-    ch.lamp.material.color.set(col);
-    const showTag=(p.status!=='idle'&&p.status!=='queued')||p.id===sel;
-    ch.lbl.visible=showTag;
-    ch.el.className='tag3d'+(p.id===sel?' on':'')+(p.kind==='lead'?' lead':'');
-    // The bubble says what they do; the card keeps the assignment (current plan step, brief or prompt).
-    const detail=p.step||p.task||p.focus||(p.kind==='lead'?p.title:'')||'';
-    const subLine=p.label+(detail?' · '+clipTxt(detail,24):'');
-    const bub=showTag?bubbleOf(p):null;
-    ch.bubble=bub?(bub.sub?2:1):0;
-    // Rebuild only on change so the pop-in animation plays when the activity changes, not on every poll.
-    const html=`${bubbleHtml(bub)}<div class="r1"><span class="n">${esc(short(p))}</span><span class="d" style="background:${col};color:${col}"></span></div><div class="s">${esc(subLine)}</div>`;
-    if(ch.html!==html){ch.html=html;ch.el.innerHTML=html;ch.sayEl=ch.el.querySelector('.say');ch.bubbleH=ch.bubbleW=0}
-  }
-  syncScreens();
-  const scChar=chars.get(sel);ring.visible=!!scChar;
-  if(scChar)ring.position.set(scChar.g.position.x,.03,scChar.g.position.z);
-  need();
-}
-
-/* ---------- focus, picking, render loop ---------- */
-let tween=null;
-function focus(id){
-  const ch=chars.get(id);if(!ch)return;
-  const to=ch.g.position.clone(), from=controls.target.clone(), off=camera.position.clone().sub(from);
-  tween={t0:performance.now(),from,to,off};
-  ring.visible=true;ring.position.set(to.x,.03,to.z);need();
-}
-const ray=new THREE.Raycaster(), ptr=new THREE.Vector2();let down=null;
-host.addEventListener('pointerdown',e=>{down=[e.clientX,e.clientY]});
-host.addEventListener('pointerup',e=>{
-  if(!down||Math.hypot(e.clientX-down[0],e.clientY-down[1])>5)return;
-  const r=host.getBoundingClientRect();ptr.set((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1);
-  ray.setFromCamera(ptr,camera);const hit=ray.intersectObjects(hitBoxes,false)[0];
-  if(hit)window.aoSelect?.(hit.object.userData.pid);
-});
-
-let dirty=true,last=0;
-const need=()=>{dirty=true};
-function stepAngle(cur,dst,rate){
-  let d=((dst-cur+Math.PI)%(Math.PI*2)+Math.PI*2)%(Math.PI*2)-Math.PI;
-  return cur+d*Math.min(1,rate);
-}
-const tmpV=new THREE.Vector3();
-let wasCompact=null,wasSel=null;
-function layoutLabels(){
-  const compact=camera.zoom<1.3;
-  labels.domElement.classList.toggle('compact',compact);
-  // Bubble heights differ by shape, size mode and selection (a selected bubble shows its sub-line);
-  // measure once per change instead of every frame.
-  const remeasure=compact!==wasCompact||selId!==wasSel;wasCompact=compact;wasSel=selId;
-  const w=host.clientWidth||1, h=host.clientHeight||1;
-  const items=[];
-  for(const c of chars.values()){
-    if(!c.lbl.visible){c.el.style.marginTop='';continue}
-    c.lbl.getWorldPosition(tmpV).project(camera);
-    const sx=(tmpV.x*.5+.5)*w, sy=(-tmpV.y*.5+.5)*h;
-    const isSel=c.id===selId;
-    const small=compact&&!isSel;
-    // The bubble sits above the card (11px gap + tail), so the box to keep clear grows upward and its centre moves up.
-    // The cloud is drawn 10-12px outside its box (border-image outset), so add that back to the measured size.
-    // The cloud reaches ~9px past its text box and its puffs fill the 30px gap above the card.
-    if(c.sayEl&&c.sayEl.offsetWidth&&(remeasure||!c.bubbleH)){const burst=c.sayEl.classList.contains('burst');
-      if(!burst)drawCloud(c.sayEl);
-      c.bubbleH=c.sayEl.offsetHeight+(burst?11:39);c.bubbleW=c.sayEl.offsetWidth+(burst?0:18)}
-    const up=c.bubble?(c.bubbleH||(small?60:c.bubble>1?72:60)):0;
-    // A long bubble is wider than its card; keep the wider of the two clear.
-    const bw=Math.max(small?112:168,c.bubble?(c.bubbleW||0)+6:0), bh=(small?26:42)+up;
-    items.push({c,sx,sy:sy-up/2,y0:sy-up/2,bw,bh,pri:isSel?0:1});
-  }
-  // Keep selected and front-most cards anchored; nudge overlapping rear cards upward so none stack unreadably
-  items.sort((a,b)=>a.pri-b.pri||b.y0-a.y0);
-  const placed=[];
-  for(const it of items){
-    let tries=0;
-    while(tries<8){
-      let hit=null;
-      for(const p of placed){
-        if(Math.abs(it.sx-p.sx)<(it.bw+p.bw)*.46&&Math.abs(it.sy-p.sy)<(it.bh+p.bh)*.52){hit=p;break}
-      }
-      if(!hit)break;
-      it.sy=hit.sy-(it.bh+hit.bh)*.52-2;
-      tries++;
-    }
-    placed.push(it);
-    const dy=Math.round(it.y0-it.sy);
-    it.c.el.style.marginTop=dy>0?`-${dy}px`:'';
-  }
-}
-
-function loop(t){
-  requestAnimationFrame(loop);
-  if(document.hidden||!app.classList.contains('three'))return;
-  const q=QUALITY[qName];
-  if(t-last<1000/q.fps-1)return;
-  const dt=Math.min((t-last)/1000,.1);last=t;
-  if(tween){const k=Math.min(1,(t-tween.t0)/600),e=k*(2-k);
-    controls.target.lerpVectors(tween.from,tween.to,e);camera.position.copy(controls.target).add(tween.off);controls.update();if(k>=1)tween=null;dirty=true}
-  if(bakedLeds.length){
-    for(const L of bakedLeds)L.mat.emissiveIntensity=L.base*(.72+.35*Math.sin(t*.0024+L.phase));
-    dirty=true;
-  }
-  if(chars.size){
-    const pulse=1+.14*Math.sin(t*.006);
-    for(const c of chars.values()){
-      c.mixer.update(dt);
-      if(c.lamp.visible){c.lamp.scale.setScalar(pulse);c.lamp.rotation.y+=dt*2.2}
-      if(c.path.length){
-        const [tx,tz]=c.path[0], dx=tx-c.g.position.x, dz=tz-c.g.position.z, dist=Math.hypot(dx,dz), step=WALK_SPEED*dt;
-        if(dist>1e-3)c.g.rotation.y=stepAngle(c.g.rotation.y,Math.atan2(dx,dz),dt*10);
-        if(dist<=step){
-          c.g.position.x=tx;c.g.position.z=tz;c.path.shift();
-          if(!c.path.length){c.g.rotation.y=c.targetRot;play(c,c.targetAnim)}
-        }else{c.g.position.x+=dx/dist*step;c.g.position.z+=dz/dist*step}
-        if(c.id===selId)ring.position.set(c.g.position.x,.03,c.g.position.z);
-      }
-    }
-    dirty=true;
-  }
-  if(!dirty)return;dirty=false;
-  if(q.bloom)composer.render();else renderer.render(scene,camera);
-  labels.render(scene,camera);
-  layoutLabels();
-}
-
-function applyQuality(){
-  const q=QUALITY[qName];
-  const pr=Math.min(window.devicePixelRatio||1,q.ratio);
-  renderer.setPixelRatio(pr);composer.setPixelRatio(pr);
-  if(useBaked){
-    // Baked textures already carry Blender view transform; disable Three.js tone mapping so composer OutputPass stays 1:1
-    renderer.toneMapping=THREE.NoToneMapping;renderer.toneMappingExposure=1;
-    renderer.shadowMap.enabled=false;moon.castShadow=false;
-    hemi.intensity=q.lights>0?1.55:1.7;warmFill.intensity=q.lights>0?1.75:1.9;
-    pointLights.forEach((pl,i)=>{pl.visible=i<Math.min(q.lights,4)});
-    bloomPass.threshold=.96;bloomPass.strength=.22;bloomPass.radius=.35;
-    vignettePass.enabled=q.bloom;
-    swapBakedGlb(qName==='low'?'office/office_baked_low':'office/office_baked');
-  }else{
-    renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=q.exp;
-    hemi.intensity=q.hemi;warmFill.intensity=q.fill;
-    renderer.shadowMap.enabled=q.shadow>0;moon.castShadow=q.shadow>0;
-    if(q.shadow&&moon.shadow.mapSize.x!==q.shadow){moon.shadow.mapSize.set(q.shadow,q.shadow);moon.shadow.map?.dispose();moon.shadow.map=null}
-    pointLights.forEach((pl,i)=>{pl.visible=i<q.lights});
-    for(const m of cityMeshes)m.visible=q.city;
-    for(const m of shared.values())applyMaps(m,q);
-    bloomPass.threshold=1.08;bloomPass.strength=.24;bloomPass.radius=.35;
-    vignettePass.enabled=false;
-    scene.traverse(o=>{if(o.material)(Array.isArray(o.material)?o.material:[o.material]).forEach(m=>m.needsUpdate=true)});
-  }
-  fit();
-}
-
-async function tryLoadBaked(){
-  const layRes=await fetch(A+'office/layout.json');
-  if(!layRes.ok)throw new Error('no office/layout.json');
-  const lay=await layRes.json();
-  const pref=qName==='low'?'office/office_baked_low':'office/office_baked';
-  let file=pref, g;
-  try{g=await glb(pref)}
-  catch(_){if(pref==='office/office_baked_low'){file='office/office_baked';g=await glb(file)}else throw _}
-  return {lay,g,file};
-}
-
-async function start(){
-  const [mats,cman,b,accs]=await Promise.all([
-    fetch(A+'materials.json').then(r=>{if(!r.ok)throw new Error('materials.json '+r.status);return r.json()}),
-    fetch(A+'characters/manifest.json').then(r=>r.json()),
-    glb('characters/base'),
-    Promise.all(ACC.map(n=>glb('characters/acc_'+n))),
-  ]);
-  MATS=mats;
-  for(const it of cman.items||[]){const m=/acc_(\w+)\.glb$/.exec(it.file);if(m)ACCSOCK[m[1]]=it.socket}
-  ACC.forEach((n,i)=>{ACCT[n]=accs[i].scene});
-  base=b.scene;clips=b.animations;
-
-  let baked=null;
-  try{baked=await tryLoadBaked()}catch(_){baked=null}
-
-  host.appendChild(renderer.domElement);host.appendChild(labels.domElement);
-  if(baked){
-    useBaked=true;layout=baked.lay;bakedFileLoaded=baked.file;
-    buildBakedRoom(baked.g.scene);
-  }else{
-    useBaked=false;
-    layout=await fetch(A+'layout.json').then(r=>{if(!r.ok)throw new Error('layout.json '+r.status);return r.json()});
-    const modelSet=new Set([
-      'studio/floor_wood_1x1','studio/floor_wood_edge','studio/led_strip_1m','env/mezzanine_frame',
-      'furniture/desk_exec','studio/desk_pod','furniture/chair_office','furniture/monitor_27',
-      'furniture/keyboard','furniture/mug','furniture/desk_lamp',
-    ]);
-    for(const list of Object.values(layout.walls||{}))for(const w of list)modelSet.add(w.model);
-    for(const it of layout.items||[])modelSet.add(it.model);
-    const modelList=[...modelSet];
-    const models=await Promise.all(modelList.map(glb));
-    modelList.forEach((n,i)=>{T[n]=adopt(models[i].scene)});
-    buildRoom();
-  }
-
-  controls=new OrbitControls(camera,renderer.domElement);
-  controls.target.copy(target);controls.screenSpacePanning=true;
-  controls.enableRotate=true;
-  controls.minAzimuthAngle=baseAzimuth-Math.PI/6;controls.maxAzimuthAngle=baseAzimuth+Math.PI/6;
-  controls.minPolarAngle=basePolar;controls.maxPolarAngle=basePolar;
-  controls.minZoom=.75;controls.maxZoom=3.5;controls.zoomToCursor=true;
-  controls.addEventListener('change',()=>{
-    const t=controls.target;
-    const cx=THREE.MathUtils.clamp(t.x,1.5,layout.room.width-1.5), cz=THREE.MathUtils.clamp(t.z,1,layout.room.depth-1), cy=THREE.MathUtils.clamp(t.y,0,4.5);
-    if(cx!==t.x||cz!==t.z||cy!==t.y){const d=new THREE.Vector3(cx-t.x,cy-t.y,cz-t.z);t.add(d);camera.position.add(d)}
-    need();
-  });
-  // Reveal .scene3d before fit() so host.clientWidth/Height reflect the real stage dimensions on first frame
-  app.classList.add('three');
-  fit(true);
-  new ResizeObserver(()=>fit(false)).observe(host);
-  applyQuality();
-  qsel.value=qName;
-  qsel.addEventListener('change',()=>{qName=qsel.value;store('ao.quality',qName);applyQuality()});
-  window.ao3d={sync,focus,stats:()=>({baked:useBaked,calls:renderer.info.render.calls,triangles:renderer.info.render.triangles})};
-  requestAnimationFrame(loop);
-  window.aoRerender?.();
-}
-start().catch(err=>{console.warn('3D office unavailable, keeping the pixel office:',err);});
-</script>
+<script type="module" src="./assets/js/office3d/main.js"></script>
 </body>
 </html>

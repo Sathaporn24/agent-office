@@ -1,0 +1,2897 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>นรกออฟฟิศหลายทีม · อยู่กันแบบครอบครัว (Mock ผังห้อง 2.5D)</title>
+<style>
+  :root {
+    --bg-deep: #1b0b0a;
+    --bg-panel: rgba(29, 12, 11, 0.90);
+    --bg-panel-strong: rgba(38, 15, 14, 0.95);
+    --lava: #ff5a1f;
+    --lava-bright: #ff9a3d;
+    --warm-pink: #ff6b6b;
+    --gold: #d9a21b;
+    --gold-bright: #ffd166;
+    --text-main: #fff1e6;
+    --text-muted: #d8afa3;
+    --border-gold: rgba(217, 162, 27, 0.45);
+    --border-lava: rgba(255, 90, 31, 0.45);
+    --st-work: #39d98a;
+    --st-wait: #ffd166;
+    --st-limit: #ff4d4f;
+    --st-idle: #c084fc;
+    --st-done: #67e8f9;
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    user-select: none;
+  }
+
+  html, body {
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: radial-gradient(circle at 50% 45%, #471817 0%, #2a0e0d 58%, #1b0b0a 100%);
+    color: var(--text-main);
+    font-family: 'Segoe UI', 'Leelawadee UI', 'Noto Sans Thai', 'Sarabun', 'Tahoma', sans-serif;
+  }
+
+  #hellCanvas {
+    display: block;
+    width: 100vw;
+    height: 100vh;
+    cursor: grab;
+  }
+
+  #hellCanvas:active {
+    cursor: grabbing;
+  }
+
+  /* แถบส่วนหัวซ้ายบน */
+  .top-left-hud {
+    position: fixed;
+    top: 12px;
+    left: 14px;
+    z-index: 20;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    max-width: 440px;
+    pointer-events: none;
+  }
+
+  .brand-card {
+    pointer-events: auto;
+    background: linear-gradient(135deg, rgba(48, 16, 14, 0.94), rgba(27, 11, 10, 0.94));
+    border: 1.5px solid var(--border-gold);
+    border-left: 5px solid var(--lava);
+    border-radius: 10px;
+    padding: 10px 14px;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.55), 0 0 18px rgba(255, 90, 31, 0.18);
+  }
+
+  .brand-row {
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+
+  .brand-title {
+    font-size: 16px;
+    font-weight: 800;
+    color: var(--gold-bright);
+    letter-spacing: 0.3px;
+    text-shadow: 0 2px 6px rgba(0, 0, 0, 0.7);
+  }
+
+  .brand-motto {
+    font-size: 12px;
+    font-weight: 700;
+    color: #ffd8be;
+    background: rgba(158, 34, 27, 0.85);
+    border: 1px solid rgba(217, 162, 27, 0.6);
+    padding: 2px 8px;
+    border-radius: 4px;
+  }
+
+  .stats-strip {
+    margin-top: 7px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+    font-size: 12px;
+    color: var(--text-muted);
+  }
+
+  .stat-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-weight: 600;
+    color: var(--text-main);
+  }
+
+  .dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    display: inline-block;
+  }
+
+  /* แผงปุ่มควบคุมขวาบน */
+  .controls-hud {
+    position: fixed;
+    top: 12px;
+    right: 14px;
+    z-index: 20;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 8px;
+  }
+
+  .control-bar {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    background: var(--bg-panel);
+    border: 1px solid var(--border-gold);
+    border-radius: 10px;
+    padding: 7px 10px;
+    box-shadow: 0 8px 22px rgba(0, 0, 0, 0.5);
+  }
+
+  .ctrl-label {
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--gold-bright);
+    margin-right: 2px;
+  }
+
+  .btn {
+    appearance: none;
+    border: 1px solid rgba(217, 162, 27, 0.4);
+    background: linear-gradient(180deg, #3c1816 0%, #260f0e 100%);
+    color: var(--text-main);
+    font-family: inherit;
+    font-size: 12.5px;
+    font-weight: 700;
+    padding: 5px 10px;
+    border-radius: 6px;
+    cursor: pointer;
+    transition: transform 0.1s ease, border-color 0.15s ease, background 0.15s ease, box-shadow 0.15s ease;
+  }
+
+  .btn:hover {
+    border-color: var(--gold-bright);
+    background: linear-gradient(180deg, #52201d 0%, #341311 100%);
+    box-shadow: 0 0 10px rgba(255, 90, 31, 0.35);
+  }
+
+  .btn:active {
+    transform: translateY(1px);
+  }
+
+  .btn.active {
+    background: linear-gradient(180deg, #ff6a2b 0%, #c93b14 100%);
+    border-color: #ffd166;
+    color: #fff;
+    box-shadow: 0 0 12px rgba(255, 90, 31, 0.65);
+  }
+
+  .btn-summon-team {
+    background: linear-gradient(180deg, #b8331a 0%, #7d1d10 100%);
+    border-color: #ff9a3d;
+    color: #fff6e5;
+  }
+
+  .btn-summon-team:hover {
+    background: linear-gradient(180deg, #dc4222 0%, #992414 100%);
+  }
+
+  .btn-summon-worker {
+    background: linear-gradient(180deg, #9a6b10 0%, #684609 100%);
+    border-color: #ffd166;
+    color: #fff9eb;
+  }
+
+  .btn-summon-worker:hover {
+    background: linear-gradient(180deg, #b98215 0%, #7d540b 100%);
+  }
+
+  .btn-random {
+    background: linear-gradient(180deg, #5e2440 0%, #3d1529 100%);
+    border-color: #f472b6;
+  }
+
+  .btn-random:hover {
+    background: linear-gradient(180deg, #7a2e53 0%, #521c37 100%);
+  }
+
+  .divider {
+    width: 1px;
+    height: 20px;
+    background: rgba(217, 162, 27, 0.3);
+    margin: 0 2px;
+  }
+
+  /* แถบคำอธิบายสัญลักษณ์ซ้ายล่าง */
+  .legend-hud {
+    position: fixed;
+    bottom: 12px;
+    left: 14px;
+    z-index: 20;
+    background: var(--bg-panel);
+    border: 1px solid var(--border-gold);
+    border-radius: 10px;
+    padding: 8px 12px;
+    font-size: 11.5px;
+    max-width: 560px;
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.5);
+  }
+
+  .legend-items {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    align-items: center;
+  }
+
+  .legend-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    color: var(--text-main);
+    font-weight: 600;
+  }
+
+  .legend-sub {
+    margin-top: 5px;
+    color: var(--text-muted);
+    font-size: 11px;
+  }
+
+  /* กล่องข้อเสนอ/ข้อสันนิษฐาน ขวาล่าง */
+  .notes-box {
+    position: fixed;
+    bottom: 12px;
+    right: 14px;
+    z-index: 20;
+    width: 375px;
+    max-width: calc(100vw - 28px);
+    background: var(--bg-panel-strong);
+    border: 1.5px solid var(--border-gold);
+    border-radius: 10px;
+    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.65);
+    overflow: hidden;
+  }
+
+  .notes-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 8px 12px;
+    background: linear-gradient(90deg, rgba(145, 34, 24, 0.75), rgba(55, 19, 16, 0.85));
+    border-bottom: 1px solid rgba(217, 162, 27, 0.35);
+    cursor: pointer;
+  }
+
+  .notes-title {
+    font-size: 12.5px;
+    font-weight: 800;
+    color: var(--gold-bright);
+  }
+
+  .notes-toggle {
+    font-size: 11px;
+    color: #ffd8be;
+    background: rgba(0, 0, 0, 0.3);
+    padding: 2px 7px;
+    border-radius: 4px;
+    border: 1px solid rgba(217, 162, 27, 0.4);
+  }
+
+  .notes-body {
+    padding: 9px 12px 10px;
+    font-size: 11.5px;
+    line-height: 1.48;
+    color: #f6ded4;
+    max-height: 270px;
+    overflow-y: auto;
+  }
+
+  .notes-body.collapsed {
+    display: none;
+  }
+
+  .notes-body ol {
+    padding-left: 17px;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+  }
+
+  .notes-body strong {
+    color: var(--gold-bright);
+  }
+
+  .tag-assume {
+    display: inline-block;
+    font-size: 10px;
+    font-weight: 700;
+    color: #1b0b0a;
+    background: var(--gold-bright);
+    padding: 0 4px;
+    border-radius: 3px;
+    margin-right: 3px;
+  }
+
+  /* Toast แจ้งเหตุการณ์ */
+  .toast {
+    position: fixed;
+    top: 86px;
+    left: 50%;
+    transform: translateX(-50%) translateY(-10px);
+    z-index: 25;
+    background: rgba(45, 14, 13, 0.96);
+    border: 1.5px solid var(--lava-bright);
+    color: #fff4e8;
+    padding: 7px 16px;
+    border-radius: 999px;
+    font-size: 12.5px;
+    font-weight: 700;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.6), 0 0 18px rgba(255, 90, 31, 0.4);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.25s ease, transform 0.25s ease;
+    white-space: nowrap;
+  }
+
+  .toast.show {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
+  }
+
+  /* Tooltip เวลาชี้ตัวละครหรือโซน */
+  .tooltip {
+    position: fixed;
+    z-index: 30;
+    pointer-events: none;
+    background: rgba(24, 9, 9, 0.96);
+    border: 1px solid var(--gold);
+    border-radius: 7px;
+    padding: 6px 10px;
+    font-size: 11.5px;
+    line-height: 1.4;
+    color: var(--text-main);
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.65);
+    display: none;
+    max-width: 260px;
+  }
+
+  .tooltip-title {
+    font-weight: 800;
+    color: var(--gold-bright);
+  }
+
+  .tooltip-sub {
+    color: var(--text-muted);
+    font-size: 11px;
+  }
+</style>
+</head>
+<body>
+
+<canvas id="hellCanvas"></canvas>
+
+<!-- แบนเนอร์ซ้ายบน -->
+<div class="top-left-hud">
+  <div class="brand-card">
+    <div class="brand-row">
+      <span class="brand-title">🔥 ออฟฟิศนรกหลายทีม</span>
+      <span class="brand-motto">คำขวัญ: “อยู่กันแบบครอบครัว”</span>
+    </div>
+    <div class="stats-strip" id="statsStrip">
+      <!-- อัปเดตจาก JS -->
+    </div>
+  </div>
+</div>
+
+<!-- ปุ่มควบคุมขวาบน -->
+<div class="controls-hud">
+  <div class="control-bar">
+    <span class="ctrl-label">จำนวนห้อง:</span>
+    <button class="btn room-count-btn" data-count="1">1</button>
+    <button class="btn room-count-btn" data-count="2">2</button>
+    <button class="btn room-count-btn" data-count="3">3</button>
+    <button class="btn room-count-btn" data-count="4">4</button>
+    <button class="btn room-count-btn" data-count="6">6</button>
+    <button class="btn room-count-btn active" data-count="8">8</button>
+    <button class="btn room-count-btn" data-count="10">10</button>
+    <div class="divider"></div>
+    <button class="btn" id="btnFit" title="จัดมุมกล้องให้เห็นครบทุกห้อง">⌖ พอดีจอ</button>
+  </div>
+  <div class="control-bar">
+    <button class="btn btn-summon-team" id="btnSummonTeam">🔥 อัญเชิญทีมใหม่</button>
+    <button class="btn btn-summon-worker" id="btnSummonWorker">✨ อัญเชิญลูกทีม</button>
+    <button class="btn btn-random" id="btnRandomStatus">🎲 สุ่มสถานะ</button>
+    <div class="divider"></div>
+    <button class="btn" id="btnLabelMode">ป้ายชื่อ: อัจฉริยะ (ไม่ซ้อน)</button>
+  </div>
+</div>
+
+<!-- คำอธิบายสถานะซ้ายล่าง -->
+<div class="legend-hud">
+  <div class="legend-items">
+    <span class="legend-item">👑 ยมบาล (หัวหน้า)</span>
+    <span class="legend-item"><span class="dot" style="background:var(--st-work)"></span>ทำงาน (นั่งโต๊ะ CRT)</span>
+    <span class="legend-item"><span class="dot" style="background:var(--st-wait)"></span>รอคุณ (แถวหน้าบัลลังก์)</span>
+    <span class="legend-item"><span class="dot" style="background:var(--st-limit)"></span>ติด LIMIT (คุกกรงแขวน)</span>
+    <span class="legend-item"><span class="dot" style="background:var(--st-idle)"></span>ว่าง (หม้อต้ม/มุมพัก)</span>
+    <span class="legend-item"><span class="dot" style="background:var(--st-done)"></span>เสร็จ (วิญญาณลอย → พัก)</span>
+  </div>
+  <div class="legend-sub">
+    ลากเมาส์เพื่อเลื่อนผัง · หมุนล้อเมาส์เพื่อซูม · <strong>คลิกที่ห้องทีม</strong> เพื่อโฟกัสและกางชื่อลูกทีมทั้งหมดในห้องนั้น
+  </div>
+</div>
+
+<!-- กล่องข้อเสนอและข้อสันนิษฐาน ขวาล่าง -->
+<div class="notes-box">
+  <div class="notes-header" id="notesHeader">
+    <span class="notes-title">📜 ข้อเสนอ / ข้อสันนิษฐานผังนรกหลายทีม</span>
+    <span class="notes-toggle" id="notesToggleText">ย่อ ▾</span>
+  </div>
+  <div class="notes-body" id="notesBody">
+    <ol>
+      <li><strong>ขนาดห้องทีม 14 × 12 ม. (ผนังหลังสูง 2.5 ม.):</strong> วางโต๊ะออบซิเดียนหันชนกัน 2–3 กลุ่ม (8–12 โต๊ะ) + แท่นบัลลังก์ 2 ชั้น (4×3.5 ม.) + แถวรอคำพิพากษา 4 คิว + หม้อต้มพักย่อยได้ครบไม่อึดอัด</li>
+      <li><strong>ลานส่วนกลางอยู่ใจกลางผัง (20 × 18 ม.):</strong> รวมวงเวทย์อัญเชิญไว้จุดตัดสะพาน 4 ทิศ ล้อมด้วยคุก Rate Limit (4 กรงแขวน), หม้อต้มใหญ่ 2 ใบ, ห้องประชุมไม่รู้จบ และเซิร์ฟเวอร์นรก ให้ทุกห้องเดินถึงในระยะพอกัน</li>
+      <li><span class="tag-assume">สันนิษฐาน</span><strong>ไม่มียมบาลใหญ่ส่วนกลาง:</strong> แต่ละโปรเจกต์/แชทมียมบาลหัวหน้าของตัวเองแยกกัน จึงใช้ซุ้มคำขวัญ “อยู่กันแบบครอบครัว” และระฆังเข้ากะตรงกลางแทน ไม่ให้สับสนว่ามีหัวหน้าซ้อน</li>
+      <li><strong>คลองลาวากว้าง 4.0–4.5 ม. แซมรอยแตกพื้น:</strong> กว้างกว่าความสูงผนังหลัง (2.5 ม.) ผนังห้องหน้าจึงไม่บังพื้นห้องหลังในมุม Isometric และสะท้อนแสงโทนส้มอมชมพูอุ่น ๆ ไม่มืดทึบ</li>
+      <li><strong>ขยาย 1 → 10+ ห้องแบบเกาะปีกเพชร (16:9):</strong> ห้อง 1–4 ล้อมส่วนกลาง, 5–8 เติมมุมเป็น 3×3, 9–12 ขยายออกปีกซ้าย-ขวาตามจอแนวนอน จึงไม่ต้องย่อกล้องแนวตั้งเพิ่ม อ่านชื่อห้องออกชัดแม้เปิด 10 ห้อง</li>
+      <li><strong>1 งานที่รัน = 1 พนักงานตกนรก:</strong> เช่น Codex รันขนาน 3 งาน = 3 ตัวนั่งแยกโต๊ะ และเดินข้ามสะพานโซ่ย้ายจุดตามสถานะจริงเท่านั้น</li>
+      <li><strong>ป้ายชื่อไม่ซ้อนเมื่อคน 60–85 คน:</strong> หัวห้องแสดงชื่อทีม + ตัวเลขรวมตามสีเสมอ ส่วนชื่อรายคนแสดงเฉพาะ รอคุณ / ติด LIMIT / ห้องที่คลิกเลือก พร้อมระบบกันกรอบทับกันและยุบเป็น <code>+N</code></li>
+    </ol>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+<div class="tooltip" id="tooltip"></div>
+
+<script>
+(() => {
+  'use strict';
+
+  const canvas = document.getElementById('hellCanvas');
+  const ctx = canvas.getContext('2d');
+  const statsStrip = document.getElementById('statsStrip');
+  const toastEl = document.getElementById('toast');
+  const tooltipEl = document.getElementById('tooltip');
+
+  // ==================== ข้อมูลต้นแบบทีม 12 ห้อง ====================
+  const TEAM_CATALOG = [
+    { name: 'agent-office', color: '#ffb703', lead: 'ยมบาล Claude #1', workers: ['Codex #1', 'Codex #2', 'Codex #3', 'Hydrogen #1', 'Hydrogen #2', 'Browser #1', 'Runner #1', 'Argon #1'] },
+    { name: 'universal-team', color: '#38bdf8', lead: 'ยมบาล Neon #1', workers: ['Hydrogen #1', 'Hydrogen #2', 'Hydrogen #3', 'Codex #1', 'Codex #2', 'Claude -p #1', 'Challenger #1', 'Security #1', 'Runner #1'] },
+    { name: 'sb-timesheet', color: '#34d399', lead: 'ยมบาล Claude #2', workers: ['Codex #1', 'Codex #2', 'Hydrogen #1', 'Hydrogen #2', 'E2E-Doc #1', 'Browser #1', 'Runner #1'] },
+    { name: 'openbot: ทีมโปรดักต์', color: '#fb7185', lead: 'ยมบาล OpenBot #1', workers: ['Claude -p #1', 'Claude -p #2', 'Codex #1', 'Codex #2', 'Codex #3', 'Hydrogen #1', 'Hydrogen #2', 'Sifter #1', 'Sifter #2', 'Browser #1'] },
+    { name: 'school-bright-api', color: '#a78bfa', lead: 'ยมบาล Neon #2', workers: ['Codex #1', 'Codex #2', 'Codex #3', 'Hydrogen #1', 'Hydrogen #2', 'Security #1', 'Runner #1', 'Claude -p #1'] },
+    { name: 'openbot: ซัพพอร์ตด่วน', color: '#fbbf24', lead: 'ยมบาล OpenBot #2', workers: ['Hydrogen #1', 'Hydrogen #2', 'Claude -p #1', 'Codex #1', 'Locator #1', 'Browser #1'] },
+    { name: 'billing-gateway', color: '#a3e635', lead: 'ยมบาล Argon #1', workers: ['Codex #1', 'Codex #2', 'Claude -p #1', 'Claude -p #2', 'Hydrogen #1', 'Hydrogen #2', 'Security #1', 'Security #2', 'Runner #1'] },
+    { name: 'manual-e2e-docs', color: '#60a5fa', lead: 'ยมบาล Claude #3', workers: ['E2E-Doc #1', 'E2E-Doc #2', 'E2E-Doc #3', 'Capturer #1', 'Capturer #2', 'Browser #1', 'Hydrogen #1'] },
+    { name: 'openbot: แจ้งเตือนระบบ', color: '#fdba74', lead: 'ยมบาล OpenBot #3', workers: ['Hydrogen #1', 'Hydrogen #2', 'Codex #1', 'Codex #2', 'Runner #1', 'Sifter #1', 'Claude -p #1', 'Locator #1'] },
+    { name: 'mobile-attendance', color: '#f472b6', lead: 'ยมบาล Neon #3', workers: ['Codex #1', 'Codex #2', 'Hydrogen #1', 'Hydrogen #2', 'Hydrogen #3', 'Browser #1', 'Runner #1'] },
+    { name: 'data-sifter-batch', color: '#2dd4bf', lead: 'ยมบาล Claude #4', workers: ['Sifter #1', 'Sifter #2', 'Sifter #3', 'Sifter #4', 'Sifter #5', 'Codex #1', 'Codex #2', 'Hydrogen #1', 'Hydrogen #2', 'Runner #1'] },
+    { name: 'security-audit', color: '#f87171', lead: 'ยมบาล Argon #2', workers: ['Security #1', 'Security #2', 'Challenger #1', 'Codex #1', 'Locator #1', 'Locator #2'] }
+  ];
+
+  // ตำแหน่ง Grid (gx, gy) รอบเกาะส่วนกลาง (0, 0)
+  // ห้อง 1-4 ล้อม 4 ทิศ, 5-8 เติมเต็ม 3x3, 9-12 ขยายออกปีกซ้าย-ขวาตามจอแนวนอน 16:9
+  const ROOM_SLOTS = [
+    { gx: -1, gy:  0 }, // 1: ซ้ายบนของกลาง
+    { gx:  0, gy: -1 }, // 2: ขวาบนของกลาง
+    { gx:  0, gy:  1 }, // 3: ซ้ายล่างของกลาง
+    { gx:  1, gy:  0 }, // 4: ขวาล่างของกลาง
+    { gx: -1, gy: -1 }, // 5: บนสุดกลางจอ
+    { gx:  1, gy:  1 }, // 6: ล่างสุดกลางจอ
+    { gx: -1, gy:  1 }, // 7: ปีกซ้ายกลางจอ
+    { gx:  1, gy: -1 }, // 8: ปีกขวากลางจอ
+    { gx: -2, gy:  1 }, // 9: ปีกซ้ายไกลค่อนบน
+    { gx:  1, gy: -2 }, // 10: ปีกขวาไกลค่อนบน
+    { gx: -1, gy:  2 }, // 11: ปีกซ้ายไกลค่อนล่าง
+    { gx:  2, gy: -1 }  // 12: ปีกขวาไกลค่อนล่าง
+  ];
+
+  const TASK_TEXTS = {
+    working: ['กำลังแก้บั๊ก API', 'กำลังรันชุดทดสอบ', 'กำลังเขียนโมดูลใหม่', 'กำลังไล่สายโค้ด', 'กำลังปั่นงานกะดึก', 'กำลังรีวิว PR'],
+    waiting: ['รอคุณอนุมัติแผนหน้าบัลลังก์', 'รอคำพิพากษาตรวจ diff', 'รอคุณกดยืนยันคำสั่งเสี่ยง'],
+    limit: ['ติดโควตา 429 (รอรีเซ็ต)', 'แตะเพดาน Rate Limit 5 ชม.', 'โทเคนหมดชั่วคราว ขังกรง'],
+    idle: ['พักต้มตัวในหม้อทองแดง', 'จิบน้ำร้อนถ่านหินเอาชีวิตรอด', 'นั่งเหม่อพักสายตาริมหม้อต้ม'],
+    done: ['ส่งงานผ่านฉลุย! วิญญาณลอยขึ้นฟ้า']
+  };
+
+  const STATUS_META = {
+    working: { label: 'ทำงาน', color: '#39d98a' },
+    waiting: { label: 'รอคุณ', color: '#ffd166' },
+    limit:   { label: 'ติด LIMIT', color: '#ff4d4f' },
+    idle:    { label: 'ว่าง', color: '#c084fc' },
+    done:    { label: 'เสร็จ!', color: '#67e8f9' }
+  };
+
+  // ==================== สถานะหลักของจำลอง ====================
+  let viewW = window.innerWidth;
+  let viewH = window.innerHeight;
+  let dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+  const cam = {
+    cx: viewW * 0.5,
+    cy: viewH * 0.5,
+    tileW: 16,
+    tileH: 16 * 0.52,
+    zScale: 16 * 0.62,
+    targetCx: viewW * 0.5,
+    targetCy: viewH * 0.5,
+    targetTileW: 16,
+    dragging: false,
+    dragStartX: 0,
+    dragStartY: 0,
+    camStartX: 0,
+    camStartY: 0,
+    movedDuringDrag: false
+  };
+
+  let hub = null;
+  let rooms = [];
+  let bridges = [];
+  let workers = [];
+  let souls = [];       // เอฟเฟกต์วิญญาณลอยขึ้นตอนงานเสร็จ + เสาแสงอัญเชิญ
+  let lavaBubbles = []; // ฟองลาวาเดือดในทะเลลาวา
+  let embers = [];      // ละอองไฟลอยอุ่น ๆ
+  let selectedRoomId = null;
+  let hoveredEntity = null;
+  let mouseX = -999, mouseY = -999;
+  let labelMode = 0; // 0 = อัจฉริยะ (ไม่ซ้อน), 1 = เฉพาะห้องที่เลือก + รอ/ติด, 2 = แสดงครบทุกคน
+  const LABEL_MODE_NAMES = [
+    'ป้ายชื่อ: อัจฉริยะ (ไม่ซ้อน)',
+    'ป้ายชื่อ: เฉพาะสำคัญ/ห้องที่เลือก',
+    'ป้ายชื่อ: เต็มทุกตัว'
+  ];
+  let extraTeamCounter = 1;
+  let workerSerial = 100;
+  let toastTimer = null;
+
+  // ==================== คำนวณพิกัดเกาะและ Isometric ====================
+  function islandBounds(gx, gy) {
+    if (gx === 0 && gy === 0) {
+      return { gx: 0, gy: 0, cx: 0, cy: 0, w: 20, h: 18, minX: -10, maxX: 10, minY: -9, maxY: 9, isHub: true };
+    }
+    const w = 14, h = 12;
+    const cx = gx === 0 ? 0 : Math.sign(gx) * (21.5 + (Math.abs(gx) - 1) * 18);
+    const cy = gy === 0 ? 0 : Math.sign(gy) * (19.5 + (Math.abs(gy) - 1) * 16);
+    return {
+      gx, gy, cx, cy, w, h,
+      minX: cx - w / 2, maxX: cx + w / 2,
+      minY: cy - h / 2, maxY: cy + h / 2,
+      isHub: false
+    };
+  }
+
+  function iso(wx, wy, wz = 0) {
+    return {
+      x: cam.cx + (wx - wy) * cam.tileW,
+      y: cam.cy + (wx + wy) * cam.tileH - wz * cam.zScale
+    };
+  }
+
+  function clamp(v, a, b) {
+    return Math.max(a, Math.min(b, v));
+  }
+
+  function easeOutBack(t) {
+    const c1 = 1.45;
+    const c3 = c1 + 1;
+    return 1 + c3 * Math.pow(t - 1, 3) + c1 * Math.pow(t - 1, 2);
+  }
+
+  // ==================== สร้างเกาะส่วนกลางและห้องทีม ====================
+  function createHub() {
+    const b = islandBounds(0, 0);
+    return {
+      id: 'hub',
+      ...b,
+      zOffset: 0,
+      summonGlow: 0,
+      // พิกัดโซนย่อยบนเกาะกลาง (20x18 ม., -10..10, -9..9)
+      altar: { wx: 0, wy: 0 },
+      cages: [
+        { wx: 4.4, wy: 4.0 },
+        { wx: 7.4, wy: 4.0 },
+        { wx: 4.4, wy: 7.0 },
+        { wx: 7.4, wy: 7.0 }
+      ],
+      cauldrons: [
+        { wx: -6.8, wy: 4.6, r: 1.35 },
+        { wx: -4.0, wy: 6.8, r: 1.2 }
+      ],
+      cauldronSpots: [
+        { wx: -6.8, wy: 4.6, inPot: true },
+        { wx: -4.0, wy: 6.8, inPot: true },
+        { wx: -8.3, wy: 6.4, inPot: false },
+        { wx: -5.5, wy: 3.1, inPot: false },
+        { wx: -2.6, wy: 5.0, inPot: false },
+        { wx: -7.5, wy: 2.9, inPot: false }
+      ],
+      cracks: makeLavaCracks(-9, 9, -8, 8, 9, 77)
+    };
+  }
+
+  function makeLavaCracks(minX, maxX, minY, maxY, count, seedBase) {
+    const list = [];
+    let s = seedBase;
+    const rand = () => {
+      s = (s * 1664525 + 1013904223) % 4294967296;
+      return s / 4294967296;
+    };
+    for (let i = 0; i < count; i++) {
+      const pts = [];
+      let x = minX + 1 + rand() * (maxX - minX - 2);
+      let y = minY + 1 + rand() * (maxY - minY - 2);
+      pts.push({ x, y });
+      const segs = 2 + Math.floor(rand() * 3);
+      for (let k = 0; k < segs; k++) {
+        x = clamp(x + (rand() - 0.5) * 3.4, minX + 0.6, maxX - 0.6);
+        y = clamp(y + (rand() - 0.5) * 3.0, minY + 0.6, maxY - 0.6);
+        pts.push({ x, y });
+      }
+      list.push(pts);
+    }
+    return list;
+  }
+
+  function buildRoomDesks(room) {
+    // โต๊ะหินออบซิเดียนหันหน้าชนกัน 3 กลุ่ม (สูงสุด 12 ที่นั่ง) ไม่ขวางทางเดินกากบาท lx=7, ly=6
+    const groups = [
+      { baseX: 2.0, baseY: 7.5 }, // กลุ่มซ้ายล่าง (4 โต๊ะ)
+      { baseX: 8.6, baseY: 7.5 }, // กลุ่มขวาล่าง (4 โต๊ะ)
+      { baseX: 8.6, baseY: 4.2 }  // กลุ่มขวากลาง (4 โต๊ะ)
+    ];
+    const desks = [];
+    groups.forEach((g, gi) => {
+      for (let col = 0; col < 2; col++) {
+        for (let row = 0; row < 2; row++) {
+          const lx = g.baseX + col * 1.65;
+          const ly = g.baseY + row * 1.35;
+          const seatY = row === 0 ? ly - 0.52 : ly + 0.52;
+          desks.push({
+            group: gi,
+            wx: room.minX + lx,
+            wy: room.minY + ly,
+            seatWx: room.minX + lx,
+            seatWy: room.minY + seatY,
+            facingFront: row === 0
+          });
+        }
+      }
+    });
+    return desks;
+  }
+
+  function createRoom(slotIndex, catalogItem, animateSummon = false) {
+    const slot = ROOM_SLOTS[slotIndex];
+    const b = islandBounds(slot.gx, slot.gy);
+    const room = {
+      id: 'room_' + slotIndex + '_' + Math.floor(Math.random() * 9999),
+      index: slotIndex,
+      name: catalogItem.name,
+      color: catalogItem.color,
+      leadName: catalogItem.lead,
+      ...b,
+      summonProgress: animateSummon ? 0 : 1,
+      zOffset: animateSummon ? -4.2 : 0,
+      flameBanner: animateSummon ? 1 : 0,
+      doors: { N: false, S: false, W: false, E: false },
+      cracks: makeLavaCracks(b.minX + 0.5, b.maxX - 0.5, b.minY + 0.5, b.maxY - 0.5, 5, (slotIndex + 1) * 131)
+    };
+
+    // ตำแหน่งบัลลังก์ยมบาล (มุมบนซ้ายในห้อง lx: 2.7, ly: 2.2)
+    room.throne = {
+      wx: room.minX + 2.7,
+      wy: room.minY + 2.1
+    };
+
+    // แถวรอคำพิพากษา 4 ช่องหน้าบัลลังก์
+    room.queueSpots = [
+      { wx: room.minX + 3.1, wy: room.minY + 4.3 },
+      { wx: room.minX + 4.1, wy: room.minY + 4.8 },
+      { wx: room.minX + 5.1, wy: room.minY + 5.3 },
+      { wx: room.minX + 2.2, wy: room.minY + 4.9 }
+    ];
+
+    // มุมพักประจำห้อง (หม้อต้มทองแดงย่อย มุมขวาบน lx: 11.4, ly: 2.2)
+    room.breakPot = {
+      wx: room.minX + 11.5,
+      wy: room.minY + 2.2
+    };
+    room.breakSpots = [
+      { wx: room.minX + 11.5, wy: room.minY + 2.2, inPot: true },
+      { wx: room.minX + 10.1, wy: room.minY + 2.4, inPot: false },
+      { wx: room.minX + 12.4, wy: room.minY + 3.4, inPot: false },
+      { wx: room.minX + 10.4, wy: room.minY + 3.5, inPot: false }
+    ];
+
+    room.desks = buildRoomDesks(room);
+    return room;
+  }
+
+  // สร้างสะพานเชื่อมระหว่างเกาะทั้งหมดที่อยู่ติดกันใน Grid
+  function rebuildBridges() {
+    bridges = [];
+    const allIslands = [hub, ...rooms];
+    allIslands.forEach(isl => {
+      if (isl.doors) isl.doors = { N: false, S: false, W: false, E: false };
+    });
+
+    for (let i = 0; i < allIslands.length; i++) {
+      for (let j = i + 1; j < allIslands.length; j++) {
+        const a = allIslands[i];
+        const b = allIslands[j];
+        const dgx = Math.abs(a.gx - b.gx);
+        const dgy = Math.abs(a.gy - b.gy);
+        if (dgx + dgy !== 1) continue;
+
+        if (a.gy === b.gy) {
+          const left = a.gx < b.gx ? a : b;
+          const right = a.gx < b.gx ? b : a;
+          if (left.doors) left.doors.E = true;
+          if (right.doors) right.doors.W = true;
+          bridges.push({
+            axis: 'x',
+            a: left,
+            b: right,
+            x1: left.maxX,
+            x2: right.minX,
+            y: left.cy,
+            width: 2.6
+          });
+        } else {
+          const top = a.gy < b.gy ? a : b;
+          const bottom = a.gy < b.gy ? b : a;
+          if (top.doors) top.doors.S = true;
+          if (bottom.doors) bottom.doors.N = true;
+          bridges.push({
+            axis: 'y',
+            a: top,
+            b: bottom,
+            y1: top.maxY,
+            y2: bottom.minY,
+            x: top.cx,
+            width: 2.6
+          });
+        }
+      }
+    }
+  }
+
+  // ==================== เส้นทางเดินข้ามสะพานโซ่ (BFS บนเกาะ) ====================
+  function getNeighbors(isl) {
+    const out = [];
+    for (const br of bridges) {
+      if (br.a === isl) out.push({ next: br.b, bridge: br });
+      else if (br.b === isl) out.push({ next: br.a, bridge: br });
+    }
+    return out;
+  }
+
+  function bridgeEndpoints(br, fromIsl) {
+    if (br.axis === 'x') {
+      if (fromIsl === br.a) {
+        return [{ wx: br.x1 - 0.4, wy: br.y }, { wx: br.x2 + 0.4, wy: br.y }];
+      }
+      return [{ wx: br.x2 + 0.4, wy: br.y }, { wx: br.x1 - 0.4, wy: br.y }];
+    } else {
+      if (fromIsl === br.a) {
+        return [{ wx: br.x, wy: br.y1 - 0.4 }, { wx: br.x, wy: br.y2 + 0.4 }];
+      }
+      return [{ wx: br.x, wy: br.y2 + 0.4 }, { wx: br.x, wy: br.y1 - 0.4 }];
+    }
+  }
+
+  function findIslandOfPoint(wx, wy, fallbackRoom) {
+    const all = [hub, ...rooms];
+    for (const isl of all) {
+      if (wx >= isl.minX - 0.6 && wx <= isl.maxX + 0.6 && wy >= isl.minY - 0.6 && wy <= isl.maxY + 0.6) {
+        return isl;
+      }
+    }
+    return fallbackRoom || hub;
+  }
+
+  function buildPath(startWx, startWy, startIsl, targetWx, targetWy, targetIsl) {
+    if (!startIsl || !targetIsl) return [{ wx: targetWx, wy: targetWy }];
+    if (startIsl === targetIsl) {
+      return [
+        { wx: startIsl.cx, wy: startIsl.cy },
+        { wx: targetWx, wy: targetWy }
+      ];
+    }
+
+    // BFS หาลำดับสะพานข้ามเกาะ
+    const queue = [[startIsl]];
+    const visited = new Set([startIsl.id]);
+    let islandChain = null;
+
+    while (queue.length > 0) {
+      const path = queue.shift();
+      const curr = path[path.length - 1];
+      if (curr === targetIsl) {
+        islandChain = path;
+        break;
+      }
+      for (const { next } of getNeighbors(curr)) {
+        if (!visited.has(next.id)) {
+          visited.add(next.id);
+          queue.push([...path, next]);
+        }
+      }
+    }
+
+    if (!islandChain) return [{ wx: targetWx, wy: targetWy }];
+
+    const waypoints = [];
+    waypoints.push({ wx: startIsl.cx, wy: startIsl.cy });
+
+    for (let i = 0; i < islandChain.length - 1; i++) {
+      const a = islandChain[i];
+      const b = islandChain[i + 1];
+      const nb = getNeighbors(a).find(n => n.next === b);
+      if (nb) {
+        const [p1, p2] = bridgeEndpoints(nb.bridge, a);
+        waypoints.push(p1, p2);
+      }
+      if (i + 1 < islandChain.length - 1) {
+        waypoints.push({ wx: b.cx, wy: b.cy });
+      }
+    }
+
+    waypoints.push({ wx: targetIsl.cx, wy: targetIsl.cy });
+    waypoints.push({ wx: targetWx, wy: targetWy });
+    return waypoints;
+  }
+
+  // ==================== จัดการตำแหน่งเป้าหมายของตัวละครตามสถานะจริง ====================
+  function pickRandom(arr) {
+    return arr[Math.floor(Math.random() * arr.length)];
+  }
+
+  function computeTargetForWorker(w) {
+    const room = w.room;
+    if (w.status === 'working' || w.status === 'done') {
+      const desk = room.desks[w.deskIndex % room.desks.length];
+      return { wx: desk.seatWx, wy: desk.seatWy, isl: room, inPot: false, inCage: false, cageIdx: -1 };
+    }
+    if (w.status === 'waiting') {
+      // เข้าแถวรอคำพิพากษาหน้าบัลลังก์ยมบาลในห้องตัวเอง
+      const waitingInRoom = workers.filter(o => o.room === room && o.status === 'waiting');
+      const idx = Math.max(0, waitingInRoom.indexOf(w));
+      const base = room.queueSpots[idx % room.queueSpots.length];
+      const extraOffset = Math.floor(idx / room.queueSpots.length) * 0.55;
+      return { wx: base.wx + extraOffset, wy: base.wy + extraOffset * 0.4, isl: room, inPot: false, inCage: false, cageIdx: -1 };
+    }
+    if (w.status === 'limit') {
+      // ไปเข้ากรงแขวน "คุก Rate Limit" ที่เกาะส่วนกลาง
+      const limitAll = workers.filter(o => o.status === 'limit');
+      const idx = Math.max(0, limitAll.indexOf(w));
+      const cageIdx = idx % hub.cages.length;
+      const cage = hub.cages[cageIdx];
+      const subSlot = Math.floor(idx / hub.cages.length);
+      const ox = ((subSlot % 2) - 0.5) * 0.42;
+      const oy = ((Math.floor(subSlot / 2) % 2) - 0.5) * 0.42;
+      return { wx: cage.wx + ox, wy: cage.wy + oy, isl: hub, inPot: false, inCage: true, cageIdx };
+    }
+    // status === 'idle' -> ครึ่งหนึ่งพักหม้อต้มในห้อง อีกครึ่งเดินไปมุมเอาตัวรอดหม้อต้มใหญ่ส่วนกลาง
+    if (w.preferHubPot) {
+      const spot = hub.cauldronSpots[w.potSeed % hub.cauldronSpots.length];
+      return { wx: spot.wx, wy: spot.wy, isl: hub, inPot: spot.inPot, inCage: false, cageIdx: -1 };
+    } else {
+      const spot = room.breakSpots[w.potSeed % room.breakSpots.length];
+      return { wx: spot.wx, wy: spot.wy, isl: room, inPot: spot.inPot, inCage: false, cageIdx: -1 };
+    }
+  }
+
+  function assignWorkerStatus(w, newStatus, instant = false) {
+    w.status = newStatus;
+    w.taskText = pickRandom(TASK_TEXTS[newStatus] || TASK_TEXTS.working);
+
+    if (newStatus === 'done') {
+      w.doneTimer = 2.8;
+      // ปล่อยดวงวิญญาณงานลอยขึ้นฟ้า
+      souls.push({
+        type: 'soul',
+        wx: w.wx,
+        wy: w.wy,
+        wz: 1.1,
+        life: 0,
+        maxLife: 2.4,
+        label: w.name
+      });
+    } else {
+      w.doneTimer = 0;
+    }
+
+    const tgt = computeTargetForWorker(w);
+    w.targetInPot = tgt.inPot;
+    w.targetInCage = tgt.inCage;
+    w.cageIdx = tgt.cageIdx;
+
+    if (instant) {
+      w.wx = tgt.wx;
+      w.wy = tgt.wy;
+      w.path = [];
+      w.inPot = tgt.inPot;
+      w.inCage = tgt.inCage;
+    } else {
+      w.inPot = false;
+      w.inCage = false;
+      const currIsl = findIslandOfPoint(w.wx, w.wy, w.room);
+      w.path = buildPath(w.wx, w.wy, currIsl, tgt.wx, tgt.wy, tgt.isl);
+    }
+  }
+
+  function spawnWorkersForRoom(room, names, animateFromAltar = false) {
+    const initialStatuses = ['working', 'working', 'working', 'working', 'waiting', 'working', 'idle', 'limit', 'working', 'idle'];
+    names.forEach((name, idx) => {
+      const st = animateFromAltar ? 'working' : initialStatuses[(idx + room.index) % initialStatuses.length];
+      const w = {
+        id: 'wk_' + (++workerSerial),
+        name,
+        room,
+        deskIndex: idx,
+        status: st,
+        taskText: pickRandom(TASK_TEXTS[st]),
+        wx: animateFromAltar ? hub.altar.wx + (Math.random() - 0.5) * 1.2 : room.cx,
+        wy: animateFromAltar ? hub.altar.wy + (Math.random() - 0.5) * 1.2 : room.cy,
+        path: [],
+        speed: 5.2 + Math.random() * 1.4,
+        walkPhase: Math.random() * Math.PI * 2,
+        potSeed: idx + room.index * 3,
+        preferHubPot: (idx + room.index) % 2 === 0,
+        inPot: false,
+        inCage: false,
+        targetInPot: false,
+        targetInCage: false,
+        cageIdx: -1,
+        doneTimer: 0,
+        summonDelay: animateFromAltar ? 1.8 + idx * 0.18 : 0
+      };
+      workers.push(w);
+      if (animateFromAltar) {
+        const tgt = computeTargetForWorker(w);
+        w.targetInPot = tgt.inPot;
+        w.targetInCage = tgt.inCage;
+        w.path = buildPath(w.wx, w.wy, hub, tgt.wx, tgt.wy, tgt.isl);
+      }
+    });
+
+    if (!animateFromAltar) {
+      // จัดตำแหน่งเริ่มต้นหลังสร้างครบในห้องเพื่อให้คิว/กรงไม่ซ้อน
+      workers.filter(w => w.room === room).forEach(w => assignWorkerStatus(w, w.status, true));
+    }
+  }
+
+  // ==================== ตั้งค่าจำนวนห้องและกล้อง Auto-Fit ====================
+  function setRoomCount(count) {
+    selectedRoomId = null;
+    hub = createHub();
+    rooms = [];
+    workers = [];
+    souls = [];
+
+    for (let i = 0; i < count; i++) {
+      const cat = TEAM_CATALOG[i % TEAM_CATALOG.length];
+      const room = createRoom(i, cat, false);
+      rooms.push(room);
+    }
+    rebuildBridges();
+
+    rooms.forEach((room, i) => {
+      const cat = TEAM_CATALOG[i % TEAM_CATALOG.length];
+      spawnWorkersForRoom(room, cat.workers, false);
+    });
+
+    // จัดตำแหน่งคนในคุก Rate Limit ใหม่ให้กระจายครบ 4 กรง
+    workers.filter(w => w.status === 'limit').forEach(w => assignWorkerStatus(w, 'limit', true));
+
+    updateRoomButtonsUI(count);
+    fitCamera(true);
+    updateStatsHUD();
+  }
+
+  function fitCamera(instant = false) {
+    const all = [hub, ...rooms];
+    let minUx = Infinity, maxUx = -Infinity;
+    let minUy = Infinity, maxUy = -Infinity;
+
+    all.forEach(isl => {
+      const corners = [
+        [isl.minX - 1.5, isl.minY - 1.5, 4.2],
+        [isl.maxX + 1.5, isl.minY - 1.5, 4.2],
+        [isl.minX - 1.5, isl.maxY + 1.5, -1.8],
+        [isl.maxX + 1.5, isl.maxY + 1.5, -1.8]
+      ];
+      corners.forEach(([wx, wy, wz]) => {
+        const ux = wx - wy;
+        const uy = (wx + wy) * 0.52 - wz * 0.62;
+        if (ux < minUx) minUx = ux;
+        if (ux > maxUx) maxUx = ux;
+        if (uy < minUy) minUy = uy;
+        if (uy > maxUy) maxUy = uy;
+      });
+    });
+
+    const topPad = 92;
+    const bottomPad = 76;
+    const sidePad = 46;
+    const availW = Math.max(320, viewW - sidePad * 2);
+    const availH = Math.max(260, viewH - topPad - bottomPad);
+
+    const spanUx = Math.max(20, maxUx - minUx);
+    const spanUy = Math.max(14, maxUy - minUy);
+
+    const tw = clamp(Math.min(availW / spanUx, availH / spanUy), 6.2, 26);
+    const midUx = (minUx + maxUx) * 0.5;
+    const midUy = (minUy + maxUy) * 0.5;
+
+    cam.targetTileW = tw;
+    cam.targetCx = viewW * 0.5 - midUx * tw;
+    cam.targetCy = topPad + availH * 0.5 - midUy * tw;
+
+    if (instant) {
+      cam.tileW = cam.targetTileW;
+      cam.tileH = cam.tileW * 0.52;
+      cam.zScale = cam.tileW * 0.62;
+      cam.cx = cam.targetCx;
+      cam.cy = cam.targetCy;
+    }
+  }
+
+  // ==================== แอ็กชันปุ่มทั้ง 3 ปุ่มหลัก ====================
+  function summonNewTeam() {
+    let slotIdx = rooms.length;
+    let cat;
+
+    if (slotIdx < ROOM_SLOTS.length) {
+      cat = slotIdx < TEAM_CATALOG.length
+        ? TEAM_CATALOG[slotIdx]
+        : {
+            name: 'openbot: ทีมเฉพาะกิจ #' + (extraTeamCounter++),
+            color: '#fb923c',
+            lead: 'ยมบาล เฉพาะกิจ',
+            workers: ['Codex #1', 'Codex #2', 'Hydrogen #1', 'Hydrogen #2', 'Claude -p #1', 'Runner #1']
+          };
+      const newRoom = createRoom(slotIdx, cat, true);
+      rooms.push(newRoom);
+      rebuildBridges();
+      spawnWorkersForRoom(newRoom, cat.workers.slice(0, 6), true);
+      selectedRoomId = newRoom.id;
+    } else {
+      // กรณีครบ 12 เกาะแล้ว อัญเชิญทีมใหม่สด ๆ แทนที่เกาะท้ายสุดเพื่อดูอนิเมชันต่อได้ตลอด
+      slotIdx = ROOM_SLOTS.length - 1;
+      const oldRoom = rooms[slotIdx];
+      workers = workers.filter(w => w.room !== oldRoom);
+      cat = {
+        name: 'openbot: กะดึก #' + (extraTeamCounter++),
+        color: '#f97316',
+        lead: 'ยมบาล กะดึก #' + extraTeamCounter,
+        workers: ['Codex #1', 'Codex #2', 'Codex #3', 'Hydrogen #1', 'Hydrogen #2', 'Claude -p #1', 'Browser #1']
+      };
+      const newRoom = createRoom(slotIdx, cat, true);
+      rooms[slotIdx] = newRoom;
+      rebuildBridges();
+      spawnWorkersForRoom(newRoom, cat.workers, true);
+      selectedRoomId = newRoom.id;
+    }
+
+    hub.summonGlow = 1.0;
+    souls.push({ type: 'pillar', wx: hub.altar.wx, wy: hub.altar.wy, wz: 0, life: 0, maxLife: 1.8 });
+    updateRoomButtonsUI(rooms.length);
+    fitCamera(false);
+    updateStatsHUD();
+    showToast(`🔥 อัญเชิญห้องใหม่ “${cat.name}” ผุดจากทะเลลาวา! (${rooms.length} ห้อง)`);
+  }
+
+  function summonNewWorker() {
+    if (rooms.length === 0) return;
+    // เลือกห้องที่โฟกัสอยู่ หรือห้องที่ยังมีที่นั่งว่างที่สุด
+    let targetRoom = rooms.find(r => r.id === selectedRoomId);
+    if (!targetRoom) {
+      const sorted = [...rooms].sort((a, b) => {
+        const ca = workers.filter(w => w.room === a).length;
+        const cb = workers.filter(w => w.room === b).length;
+        return ca - cb;
+      });
+      targetRoom = sorted[0];
+    }
+
+    const existing = workers.filter(w => w.room === targetRoom);
+    const prefixes = ['Codex', 'Hydrogen', 'Claude -p', 'Browser', 'Runner', 'Sifter'];
+    const prefix = prefixes[existing.length % prefixes.length];
+    const sameCount = existing.filter(w => w.name.startsWith(prefix)).length + 1;
+    const workerName = `${prefix} #${sameCount}`;
+
+    const w = {
+      id: 'wk_' + (++workerSerial),
+      name: workerName,
+      room: targetRoom,
+      deskIndex: existing.length % targetRoom.desks.length,
+      status: 'working',
+      taskText: pickRandom(TASK_TEXTS.working),
+      wx: hub.altar.wx,
+      wy: hub.altar.wy,
+      path: [],
+      speed: 6.2,
+      walkPhase: 0,
+      potSeed: existing.length,
+      preferHubPot: existing.length % 2 === 0,
+      inPot: false,
+      inCage: false,
+      targetInPot: false,
+      targetInCage: false,
+      cageIdx: -1,
+      doneTimer: 0,
+      summonDelay: 0,
+      highlightTimer: 5.5
+    };
+    workers.push(w);
+
+    const tgt = computeTargetForWorker(w);
+    w.path = buildPath(w.wx, w.wy, hub, tgt.wx, tgt.wy, tgt.isl);
+
+    hub.summonGlow = 1.0;
+    souls.push({ type: 'pillar', wx: hub.altar.wx, wy: hub.altar.wy, wz: 0, life: 0, maxLife: 1.4 });
+    updateStatsHUD();
+    showToast(`✨ อัญเชิญ “${workerName}” จากวงเวทย์กลาง เดินข้ามสะพานโซ่ไปห้อง ${targetRoom.name}`);
+  }
+
+  function randomizeStatuses() {
+    let toLimit = 0, toWait = 0, toDone = 0;
+    const pool = ['working', 'working', 'working', 'waiting', 'limit', 'idle', 'done'];
+
+    workers.forEach(w => {
+      if (w.summonDelay > 0) return;
+      if (Math.random() < 0.62) {
+        const next = pickRandom(pool);
+        if (next !== w.status) {
+          if (next === 'limit') toLimit++;
+          else if (next === 'waiting') toWait++;
+          else if (next === 'done') toDone++;
+          assignWorkerStatus(w, next, false);
+        }
+      }
+    });
+
+    // จัดตำแหน่งคนในคุกใหม่ให้ไม่ทับจุดเดียว
+    workers.filter(w => w.status === 'limit').forEach(w => {
+      const tgt = computeTargetForWorker(w);
+      w.targetInCage = true;
+      w.cageIdx = tgt.cageIdx;
+      const currIsl = findIslandOfPoint(w.wx, w.wy, w.room);
+      w.path = buildPath(w.wx, w.wy, currIsl, tgt.wx, tgt.wy, hub);
+    });
+
+    updateStatsHUD();
+    showToast(`🎲 คำพิพากษาใหม่! รอหน้าบัลลังก์ +${toWait} · เข้าคุก Rate Limit +${toLimit} · งานเสร็จวิญญาณลอย +${toDone}`);
+  }
+
+  // ==================== เอฟเฟกต์สภาพแวดล้อม (ลาวา & ละอองไฟ) ====================
+  function initAtmosphere() {
+    lavaBubbles = [];
+    for (let i = 0; i < 42; i++) {
+      lavaBubbles.push({
+        wx: (Math.random() - 0.5) * 105,
+        wy: (Math.random() - 0.5) * 95,
+        phase: Math.random() * Math.PI * 2,
+        speed: 0.7 + Math.random() * 1.1,
+        size: 0.25 + Math.random() * 0.45
+      });
+    }
+    embers = [];
+    for (let i = 0; i < 48; i++) {
+      embers.push({
+        x: Math.random(),
+        y: Math.random(),
+        vy: 0.015 + Math.random() * 0.03,
+        vx: (Math.random() - 0.5) * 0.01,
+        r: 1.2 + Math.random() * 2.2,
+        alpha: 0.25 + Math.random() * 0.55
+      });
+    }
+  }
+
+  // ==================== Helpers วาดรูปทรง 2.5D Low-Poly ====================
+  function fillRoundRect(x, y, w, h, r) {
+    const rr = Math.min(r, w * 0.5, h * 0.5);
+    ctx.beginPath();
+    ctx.moveTo(x + rr, y);
+    ctx.arcTo(x + w, y, x + w, y + h, rr);
+    ctx.arcTo(x + w, y + h, x, y + h, rr);
+    ctx.arcTo(x, y + h, x, y, rr);
+    ctx.arcTo(x, y, x + w, y, rr);
+    ctx.closePath();
+  }
+
+  function poly(pts, fill, stroke = null, lineWidth = 1) {
+    ctx.beginPath();
+    ctx.moveTo(pts[0].x, pts[0].y);
+    for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i].x, pts[i].y);
+    ctx.closePath();
+    if (fill) {
+      ctx.fillStyle = fill;
+      ctx.fill();
+    }
+    if (stroke) {
+      ctx.strokeStyle = stroke;
+      ctx.lineWidth = lineWidth;
+      ctx.stroke();
+    }
+  }
+
+  // วาดกล่อง 3D Isometric Flat-Shaded
+  function drawIsoBox(wx, wy, wz, dx, dy, dz, topCol, leftCol, rightCol, strokeCol = null) {
+    const p000 = iso(wx, wy, wz);
+    const p100 = iso(wx + dx, wy, wz);
+    const p110 = iso(wx + dx, wy + dy, wz);
+    const p010 = iso(wx, wy + dy, wz);
+
+    const p001 = iso(wx, wy, wz + dz);
+    const p101 = iso(wx + dx, wy, wz + dz);
+    const p111 = iso(wx + dx, wy + dy, wz + dz);
+    const p011 = iso(wx, wy + dy, wz + dz);
+
+    // หน้าซ้ายล่าง (wy + dy)
+    poly([p010, p110, p111, p011], leftCol, strokeCol, 0.7);
+    // หน้าขวาล่าง (wx + dx)
+    poly([p100, p110, p111, p101], rightCol, strokeCol, 0.7);
+    // หน้าบน (wz + dz)
+    poly([p001, p101, p111, p011], topCol, strokeCol, 0.7);
+  }
+
+  // วาดปริซึม 8 เหลี่ยม (ใช้กับหม้อต้มทองแดง / แท่นอัญเชิญ)
+  function drawIsoOctagon(cx, cy, wz, r, dz, topCol, sideColA, sideColB) {
+    const topPts = [];
+    const botPts = [];
+    for (let i = 0; i < 8; i++) {
+      const ang = (i / 8) * Math.PI * 2 + Math.PI / 8;
+      const px = cx + Math.cos(ang) * r;
+      const py = cy + Math.sin(ang) * r;
+      topPts.push(iso(px, py, wz + dz));
+      botPts.push(iso(px, py, wz));
+    }
+    // วาดเฉพาะด้านหน้า
+    for (let i = 0; i < 8; i++) {
+      const ni = (i + 1) % 8;
+      const midX = (topPts[i].x + topPts[ni].x) * 0.5;
+      const midY = (topPts[i].y + topPts[ni].y) * 0.5;
+      const centerTop = iso(cx, cy, wz + dz);
+      if (midY >= centerTop.y - 2) {
+        poly([botPts[i], botPts[ni], topPts[ni], topPts[i]], midX < centerTop.x ? sideColA : sideColB);
+      }
+    }
+    poly(topPts, topCol, 'rgba(255,180,120,0.35)', 1);
+  }
+
+  // ==================== วาดทะเลลาวาและสะพานโซ่ ====================
+  function drawLavaSea(t) {
+    // พื้นหลังโทนอุ่นส้มอมชมพูเข้ม ไม่มืดทึบ
+    const grad = ctx.createRadialGradient(viewW * 0.5, viewH * 0.48, 40, viewW * 0.5, viewH * 0.5, Math.max(viewW, viewH) * 0.78);
+    grad.addColorStop(0, '#5a1e1a');
+    grad.addColorStop(0.45, '#3b1313');
+    grad.addColorStop(0.8, '#260c0d');
+    grad.addColorStop(1, '#1b0b0a');
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, viewW, viewH);
+
+    // เส้นสายแม่น้ำลาวาไหลช้า ๆ รอบหมู่เกาะ
+    ctx.save();
+    for (let band = -5; band <= 5; band++) {
+      const wyBase = band * 10 + Math.sin(t * 0.4 + band) * 1.2;
+      const p1 = iso(-65, wyBase, -1.55);
+      const p2 = iso(0, wyBase + Math.cos(t * 0.5 + band) * 2.2, -1.55);
+      const p3 = iso(65, wyBase, -1.55);
+      ctx.beginPath();
+      ctx.moveTo(p1.x, p1.y);
+      ctx.quadraticCurveTo(p2.x, p2.y, p3.x, p3.y);
+      ctx.strokeStyle = band % 2 === 0 ? 'rgba(255, 90, 31, 0.24)' : 'rgba(255, 132, 92, 0.16)';
+      ctx.lineWidth = cam.tileW * 0.85;
+      ctx.lineCap = 'round';
+      ctx.stroke();
+    }
+
+    // ฟองลาวาเดือดปุด ๆ
+    lavaBubbles.forEach(b => {
+      const pulse = (Math.sin(t * b.speed + b.phase) + 1) * 0.5;
+      const p = iso(b.wx, b.wy, -1.4);
+      if (p.x < -30 || p.x > viewW + 30 || p.y < -30 || p.y > viewH + 30) return;
+      const rad = b.size * cam.tileW * (0.4 + pulse * 0.7);
+      ctx.beginPath();
+      ctx.ellipse(p.x, p.y, rad, rad * 0.55, 0, 0, Math.PI * 2);
+      ctx.fillStyle = `rgba(255, 138, 56, ${0.18 + pulse * 0.35})`;
+      ctx.fill();
+      if (pulse > 0.7) {
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, rad * 0.35, 0, Math.PI * 2);
+        ctx.fillStyle = 'rgba(255, 224, 130, 0.65)';
+        ctx.fill();
+      }
+    });
+    ctx.restore();
+  }
+
+  function drawChainCurve(p1, p2, sagPx) {
+    ctx.beginPath();
+    ctx.moveTo(p1.x, p1.y);
+    ctx.quadraticCurveTo((p1.x + p2.x) * 0.5, (p1.y + p2.y) * 0.5 + sagPx, p2.x, p2.y);
+    ctx.strokeStyle = '#191112';
+    ctx.lineWidth = Math.max(1.4, cam.tileW * 0.11);
+    ctx.stroke();
+
+    ctx.setLineDash([Math.max(2, cam.tileW * 0.18), Math.max(2, cam.tileW * 0.14)]);
+    ctx.strokeStyle = '#7c5d56';
+    ctx.lineWidth = Math.max(1, cam.tileW * 0.07);
+    ctx.stroke();
+    ctx.setLineDash([]);
+  }
+
+  function drawBridge(br, t) {
+    const zA = br.a.zOffset || 0;
+    const zB = br.b.zOffset || 0;
+    const wz = Math.min(zA, zB);
+    if (wz < -2.6) return; // ซ่อนสะพานช่วงที่เกาะกำลังเริ่มผุดจากใต้ลาวา
+
+    const hw = br.width * 0.5;
+    if (br.axis === 'x') {
+      const len = br.x2 - br.x1;
+      // แสงลาวาใต้ท้องสะพาน
+      drawIsoBox(br.x1, br.y - hw, wz - 0.35, len, br.width, 0.35, '#2b1312', '#4a1d19', '#351311', '#6b2820');
+      // แผ่นหินขั้นสะพาน
+      const planks = Math.max(3, Math.round(len / 1.1));
+      const step = len / planks;
+      for (let k = 0; k < planks; k++) {
+        const px = br.x1 + k * step + 0.08;
+        const pPts = [
+          iso(px, br.y - hw + 0.18, wz + 0.02),
+          iso(px + step - 0.16, br.y - hw + 0.18, wz + 0.02),
+          iso(px + step - 0.16, br.y + hw - 0.18, wz + 0.02),
+          iso(px, br.y + hw - 0.18, wz + 0.02)
+        ];
+        poly(pPts, k % 2 === 0 ? '#3a1a18' : '#311513');
+      }
+      // เสาขึงโซ่หัวท้ายสะพาน
+      const posts = [
+        [br.x1 + 0.15, br.y - hw], [br.x2 - 0.35, br.y - hw],
+        [br.x1 + 0.15, br.y + hw - 0.2], [br.x2 - 0.35, br.y + hw - 0.2]
+      ];
+      posts.forEach(([px, py]) => drawIsoBox(px, py, wz, 0.25, 0.25, 0.85, '#592924', '#3d1916', '#29100e'));
+      drawChainCurve(iso(br.x1 + 0.25, br.y - hw + 0.1, wz + 0.72), iso(br.x2 - 0.25, br.y - hw + 0.1, wz + 0.72), cam.tileW * 0.32);
+      drawChainCurve(iso(br.x1 + 0.25, br.y + hw - 0.1, wz + 0.72), iso(br.x2 - 0.25, br.y + hw - 0.1, wz + 0.72), cam.tileW * 0.32);
+    } else {
+      const len = br.y2 - br.y1;
+      drawIsoBox(br.x - hw, br.y1, wz - 0.35, br.width, len, 0.35, '#2b1312', '#4a1d19', '#351311', '#6b2820');
+      const planks = Math.max(3, Math.round(len / 1.1));
+      const step = len / planks;
+      for (let k = 0; k < planks; k++) {
+        const py = br.y1 + k * step + 0.08;
+        const pPts = [
+          iso(br.x - hw + 0.18, py, wz + 0.02),
+          iso(br.x + hw - 0.18, py, wz + 0.02),
+          iso(br.x + hw - 0.18, py + step - 0.16, wz + 0.02),
+          iso(br.x - hw + 0.18, py + step - 0.16, wz + 0.02)
+        ];
+        poly(pPts, k % 2 === 0 ? '#3a1a18' : '#311513');
+      }
+      const posts = [
+        [br.x - hw, br.y1 + 0.15], [br.x - hw, br.y2 - 0.35],
+        [br.x + hw - 0.2, br.y1 + 0.15], [br.x + hw - 0.2, br.y2 - 0.35]
+      ];
+      posts.forEach(([px, py]) => drawIsoBox(px, py, wz, 0.25, 0.25, 0.85, '#592924', '#3d1916', '#29100e'));
+      drawChainCurve(iso(br.x - hw + 0.1, br.y1 + 0.25, wz + 0.72), iso(br.x - hw + 0.1, br.y2 - 0.25, wz + 0.72), cam.tileW * 0.32);
+      drawChainCurve(iso(br.x + hw - 0.1, br.y1 + 0.25, wz + 0.72), iso(br.x + hw - 0.1, br.y2 - 0.25, wz + 0.72), cam.tileW * 0.32);
+    }
+  }
+
+  // ==================== วาดฐานเกาะ พื้นหิน แสงส้มอมชมพู และร่องลาวา ====================
+  function drawSummonMagicCircleOnLava(isl, progress, t) {
+    const center = iso(isl.cx, isl.cy, -1.2);
+    const rx = isl.w * 0.58 * cam.tileW;
+    const ry = rx * 0.52;
+    ctx.save();
+    ctx.translate(center.x, center.y);
+
+    // วงแหวนเวทย์เรืองแสง
+    ctx.strokeStyle = `rgba(255, 160, 50, ${0.85 - progress * 0.3})`;
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.ellipse(0, 0, rx, ry, 0, 0, Math.PI * 2);
+    ctx.stroke();
+
+    ctx.strokeStyle = 'rgba(217, 162, 27, 0.75)';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.ellipse(0, 0, rx * 0.76, ry * 0.76, 0, 0, Math.PI * 2);
+    ctx.stroke();
+
+    // ดาว 6 แฉกหมุนบนผิวลาวา
+    for (let s = 0; s < 2; s++) {
+      ctx.beginPath();
+      for (let k = 0; k < 3; k++) {
+        const a = t * 2.2 + s * Math.PI + (k * Math.PI * 2) / 3;
+        const px = Math.cos(a) * rx * 0.75;
+        const py = Math.sin(a) * ry * 0.75;
+        if (k === 0) ctx.moveTo(px, py);
+        else ctx.lineTo(px, py);
+      }
+      ctx.closePath();
+      ctx.strokeStyle = '#ffd166';
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  function drawIslandBase(isl, t) {
+    if (!isl.isHub && isl.summonProgress < 0.22) {
+      drawSummonMagicCircleOnLava(isl, isl.summonProgress / 0.22, t);
+      return;
+    }
+
+    const wz = isl.zOffset || 0;
+    const isSelected = !isl.isHub && isl.id === selectedRoomId;
+
+    // ขอบแสงลาวาเรืองรอบฐานหน้าผาหิน
+    const glowPts = [
+      iso(isl.minX - 0.45, isl.minY - 0.45, -1.45),
+      iso(isl.maxX + 0.45, isl.minY - 0.45, -1.45),
+      iso(isl.maxX + 0.45, isl.maxY + 0.45, -1.45),
+      iso(isl.minX - 0.45, isl.maxY + 0.45, -1.45)
+    ];
+    poly(glowPts, 'rgba(255, 90, 31, 0.34)');
+
+    // หน้าผาหินภูเขาไฟจมลงทะเลลาวา + พื้นหินหลัก (#1B0B0A อมแดงอุ่น)
+    const cliffDepth = Math.max(0.4, 1.5 + wz);
+    drawIsoBox(
+      isl.minX, isl.minY, wz - cliffDepth,
+      isl.w, isl.h, cliffDepth,
+      '#210e0d', // พื้นหินหลัก
+      '#3a1614', // ผาหินซ้ายโดนแสงลาวา
+      '#280f0e', // ผาหินขวา
+      isSelected ? '#ffd166' : '#63241d'
+    );
+
+    // แสงไฟโทนชมพูอมส้ม (Warm Pink-Orange Light Pools) บนพื้นหินเมื่อโดนไฟคบเพลิง
+    const centerScreen = iso(isl.cx, isl.cy, wz);
+    const lightGrad = ctx.createRadialGradient(
+      centerScreen.x, centerScreen.y, cam.tileW * 0.5,
+      centerScreen.x, centerScreen.y, cam.tileW * isl.w * 0.65
+    );
+    lightGrad.addColorStop(0, 'rgba(255, 118, 98, 0.24)');
+    lightGrad.addColorStop(0.55, 'rgba(235, 92, 72, 0.13)');
+    lightGrad.addColorStop(1, 'rgba(27, 11, 10, 0)');
+    const floorPts = [
+      iso(isl.minX, isl.minY, wz),
+      iso(isl.maxX, isl.minY, wz),
+      iso(isl.maxX, isl.maxY, wz),
+      iso(isl.minX, isl.maxY, wz)
+    ];
+    poly(floorPts, lightGrad, isSelected ? '#ffd166' : null, isSelected ? 2.2 : 1);
+
+    // ร่องลาวาเรืองแสงตามขอบพื้นด้านใน
+    const rim = 0.42;
+    const pulse = 0.68 + Math.sin(t * 2.6 + isl.gx * 1.7 + isl.gy) * 0.22;
+    const rimPts = [
+      iso(isl.minX + rim, isl.minY + rim, wz + 0.01),
+      iso(isl.maxX - rim, isl.minY + rim, wz + 0.01),
+      iso(isl.maxX - rim, isl.maxY - rim, wz + 0.01),
+      iso(isl.minX + rim, isl.maxY - rim, wz + 0.01)
+    ];
+    ctx.beginPath();
+    ctx.moveTo(rimPts[0].x, rimPts[0].y);
+    for (let i = 1; i < 4; i++) ctx.lineTo(rimPts[i].x, rimPts[i].y);
+    ctx.closePath();
+    ctx.strokeStyle = `rgba(255, 90, 31, ${0.55 * pulse})`;
+    ctx.lineWidth = Math.max(1.3, cam.tileW * 0.11);
+    ctx.stroke();
+
+    // รอยแตกลาวาแซมตามพื้นหิน
+    isl.cracks.forEach(pts => {
+      ctx.beginPath();
+      pts.forEach((pt, idx) => {
+        const sp = iso(pt.x, pt.y, wz + 0.01);
+        if (idx === 0) ctx.moveTo(sp.x, sp.y);
+        else ctx.lineTo(sp.x, sp.y);
+      });
+      ctx.strokeStyle = `rgba(255, 90, 31, ${0.65 * pulse})`;
+      ctx.lineWidth = Math.max(1.4, cam.tileW * 0.12);
+      ctx.stroke();
+
+      ctx.strokeStyle = `rgba(255, 200, 110, ${0.5 * pulse})`;
+      ctx.lineWidth = Math.max(0.7, cam.tileW * 0.05);
+      ctx.stroke();
+    });
+
+    if (isl.isHub) {
+      drawHubFloorMarkings(isl, wz, t);
+    } else {
+      drawRoomFloorMarkings(isl, wz);
+      if (isl.summonProgress < 0.7) {
+        drawSummonMagicCircleOnLava(isl, isl.summonProgress, t);
+      }
+    }
+  }
+
+  function drawHubFloorMarkings(h, wz, t) {
+    // ถนนหินกากบาทเชื่อมสะพาน 4 ทิศ
+    const roadX = [
+      iso(h.minX + 0.4, -1.35, wz + 0.015),
+      iso(h.maxX - 0.4, -1.35, wz + 0.015),
+      iso(h.maxX - 0.4,  1.35, wz + 0.015),
+      iso(h.minX + 0.4,  1.35, wz + 0.015)
+    ];
+    poly(roadX, 'rgba(72, 30, 27, 0.65)');
+    const roadY = [
+      iso(-1.35, h.minY + 0.4, wz + 0.015),
+      iso( 1.35, h.minY + 0.4, wz + 0.015),
+      iso( 1.35, h.maxY - 0.4, wz + 0.015),
+      iso(-1.35, h.maxY - 0.4, wz + 0.015)
+    ];
+    poly(roadY, 'rgba(72, 30, 27, 0.65)');
+
+    // พื้นบ่อลาวาตื้น ๆ ใต้กรงคุก Rate Limit
+    const pitPts = [
+      iso(3.2, 2.8, wz + 0.02),
+      iso(8.8, 2.8, wz + 0.02),
+      iso(8.8, 8.2, wz + 0.02),
+      iso(3.2, 8.2, wz + 0.02)
+    ];
+    poly(pitPts, 'rgba(255, 90, 31, 0.22)', 'rgba(255, 130, 60, 0.5)', 1);
+  }
+
+  function drawRoomFloorMarkings(room, wz) {
+    // แผ่นหินเข้าแถวรอคำพิพากษาหน้าบัลลังก์ยมบาล
+    room.queueSpots.forEach((sp, idx) => {
+      const s = 0.36;
+      const qPts = [
+        iso(sp.wx - s, sp.wy - s, wz + 0.02),
+        iso(sp.wx + s, sp.wy - s, wz + 0.02),
+        iso(sp.wx + s, sp.wy + s, wz + 0.02),
+        iso(sp.wx - s, sp.wy + s, wz + 0.02)
+      ];
+      poly(qPts, idx === 0 ? 'rgba(217, 162, 27, 0.32)' : 'rgba(160, 72, 52, 0.28)', 'rgba(217, 162, 27, 0.5)', 0.8);
+    });
+  }
+
+  // ==================== สร้างรายการวัตถุ 3D บนเกาะ (Walls, Props, Characters) ====================
+  function drawTornBannerOnWall(wx, wy, wz, axis, width, height, goldText = false) {
+    // ป้ายผ้าแดงขาด ๆ ชายหยักประดับทองแขวนบนผนังหลัง
+    const pts = [];
+    if (axis === 'x') {
+      pts.push(iso(wx, wy + 0.04, wz));
+      pts.push(iso(wx + width, wy + 0.04, wz));
+      pts.push(iso(wx + width, wy + 0.04, wz - height * 0.78));
+      pts.push(iso(wx + width * 0.72, wy + 0.04, wz - height));
+      pts.push(iso(wx + width * 0.48, wy + 0.04, wz - height * 0.68));
+      pts.push(iso(wx + width * 0.22, wy + 0.04, wz - height * 0.96));
+      pts.push(iso(wx, wy + 0.04, wz - height * 0.72));
+    } else {
+      pts.push(iso(wx + 0.04, wy, wz));
+      pts.push(iso(wx + 0.04, wy + width, wz));
+      pts.push(iso(wx + 0.04, wy + width, wz - height * 0.76));
+      pts.push(iso(wx + 0.04, wy + width * 0.68, wz - height));
+      pts.push(iso(wx + 0.04, wy + width * 0.42, wz - height * 0.66));
+      pts.push(iso(wx + 0.04, wy + width * 0.18, wz - height * 0.94));
+      pts.push(iso(wx + 0.04, wy, wz - height * 0.74));
+    }
+    poly(pts, '#9e211f', '#d9a21b', 1);
+
+    if (goldText && cam.tileW > 9) {
+      const mid = axis === 'x'
+        ? iso(wx + width * 0.5, wy + 0.06, wz - height * 0.4)
+        : iso(wx + 0.06, wy + width * 0.5, wz - height * 0.4);
+      ctx.fillStyle = '#ffd166';
+      ctx.beginPath();
+      ctx.arc(mid.x, mid.y, Math.max(1.8, cam.tileW * 0.14), 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+
+  function drawTorchFlame(wx, wy, wz, t, scale = 1) {
+    const p = iso(wx, wy, wz);
+    const flick = Math.sin(t * 9 + wx * 3.1 + wy * 2.3) * cam.tileW * 0.08;
+    const h = cam.tileW * 0.52 * scale;
+    const w = cam.tileW * 0.22 * scale;
+
+    // แสงเรืองรอบคบไฟ
+    const g = ctx.createRadialGradient(p.x, p.y - h * 0.3, 1, p.x, p.y - h * 0.3, h * 2.4);
+    g.addColorStop(0, 'rgba(255, 130, 65, 0.42)');
+    g.addColorStop(1, 'rgba(255, 90, 31, 0)');
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.arc(p.x, p.y - h * 0.3, h * 2.4, 0, Math.PI * 2);
+    ctx.fill();
+
+    // เปลวไฟนอก (#FF5A1F)
+    poly([
+      { x: p.x - w, y: p.y },
+      { x: p.x + flick, y: p.y - h },
+      { x: p.x + w, y: p.y }
+    ], '#ff5a1f');
+
+    // แกนไฟใน (#FFD166)
+    poly([
+      { x: p.x - w * 0.5, y: p.y },
+      { x: p.x + flick * 0.6, y: p.y - h * 0.62 },
+      { x: p.x + w * 0.5, y: p.y }
+    ], '#ffd166');
+  }
+
+  function collectRoomItems(room, items, t) {
+    if (room.summonProgress < 0.25) return;
+    const wz = room.zOffset || 0;
+    const wallH = 2.45;
+    const wallT = 0.42;
+
+    // 1. ผนังอิฐภูเขาไฟสีแดงเข้มด้านเหนือ (wy = minY) เว้นซุ้มประตูถ้ามีสะพานทิศเหนือ
+    const northSegs = room.doors.N
+      ? [[0, 5.5], [8.5, 14]]
+      : [[0, 14]];
+    northSegs.forEach(([s0, s1], idx) => {
+      items.push({
+        depth: (room.minX + (s0 + s1) * 0.5) + room.minY - 0.5,
+        draw: () => {
+          drawIsoBox(room.minX + s0, room.minY, wz, s1 - s0, wallT, wallH, '#7d2b23', '#611f1a', '#481512', '#2e0d0b');
+          // แถบคิ้วหินด้านบนผนัง
+          drawIsoBox(room.minX + s0, room.minY, wz + wallH, s1 - s0, wallT + 0.06, 0.16, '#94382d', '#6e251e', '#4f1814');
+          // ป้ายผ้าแดงขาดตัวทอง + คบไฟติดผนัง
+          if (s1 - s0 >= 4.5) {
+            const mid = room.minX + (s0 + s1) * 0.5;
+            drawTornBannerOnWall(mid - 0.9, room.minY + wallT, wz + wallH - 0.15, 'x', 1.8, 1.35, true);
+            drawTorchFlame(room.minX + s0 + 1.2, room.minY + wallT + 0.18, wz + 1.65, t, 0.85);
+            if (s1 - s0 > 9) {
+              drawTorchFlame(room.minX + s1 - 1.5, room.minY + wallT + 0.18, wz + 1.65, t, 0.85);
+            }
+          }
+        }
+      });
+    });
+
+    // คานซุ้มประตูทิศเหนือถ้าเปิดสะพาน
+    if (room.doors.N) {
+      items.push({
+        depth: (room.minX + 7) + room.minY - 0.3,
+        draw: () => {
+          drawIsoBox(room.minX + 5.3, room.minY, wz + 1.95, 3.4, wallT + 0.1, 0.65, '#8f3329', '#6b221b', '#4d1713');
+          drawTorchFlame(room.minX + 5.3, room.minY + 0.55, wz + 1.8, t, 0.75);
+          drawTorchFlame(room.minX + 8.7, room.minY + 0.55, wz + 1.8, t, 0.75);
+        }
+      });
+    }
+
+    // 2. ผนังอิฐภูเขาไฟด้านตะวันตก (wx = minX) เว้นซุ้มประตูถ้ามีสะพานทิศตะวันตก
+    const westSegs = room.doors.W
+      ? [[0.42, 4.6], [7.4, 12]]
+      : [[0.42, 12]];
+    westSegs.forEach(([s0, s1]) => {
+      items.push({
+        depth: room.minX + (room.minY + (s0 + s1) * 0.5) - 0.5,
+        draw: () => {
+          drawIsoBox(room.minX, room.minY + s0, wz, wallT, s1 - s0, wallH, '#7d2b23', '#481512', '#66211b', '#2e0d0b');
+          drawIsoBox(room.minX, room.minY + s0, wz + wallH, wallT + 0.06, s1 - s0, 0.16, '#94382d', '#521915', '#732720');
+          if (s1 - s0 >= 4.0) {
+            const midY = room.minY + (s0 + s1) * 0.5;
+            drawTornBannerOnWall(room.minX + wallT, midY - 0.8, wz + wallH - 0.15, 'y', 1.6, 1.3, true);
+            drawTorchFlame(room.minX + wallT + 0.18, room.minY + s1 - 1.1, wz + 1.65, t, 0.85);
+          }
+        }
+      });
+    });
+
+    if (room.doors.W) {
+      items.push({
+        depth: room.minX + (room.minY + 6) - 0.3,
+        draw: () => {
+          drawIsoBox(room.minX, room.minY + 4.4, wz + 1.95, wallT + 0.1, 3.2, 0.65, '#8f3329', '#4d1713', '#6e241d');
+        }
+      });
+    }
+
+    // 3. รั้วโซ่เหล็กและเสาหินเตี้ย 2 ด้านหน้า (เพื่อให้เห็นขอบเขตห้องชัดเจนโดยไม่บังข้างใน)
+    items.push({
+      depth: room.maxX + room.maxY + 0.4,
+      draw: () => {
+        const pPostsE = [0.6, 4.4, 7.6, 11.4];
+        pPostsE.forEach(ly => {
+          drawIsoBox(room.maxX - 0.32, room.minY + ly, wz, 0.28, 0.28, 0.72, '#5e2b25', '#421b17', '#2c110f');
+        });
+        drawChainCurve(iso(room.maxX - 0.18, room.minY + 0.74, wz + 0.62), iso(room.maxX - 0.18, room.minY + 4.4, wz + 0.62), cam.tileW * 0.22);
+        drawChainCurve(iso(room.maxX - 0.18, room.minY + 7.74, wz + 0.62), iso(room.maxX - 0.18, room.minY + 11.4, wz + 0.62), cam.tileW * 0.22);
+        if (!room.doors.E) {
+          drawChainCurve(iso(room.maxX - 0.18, room.minY + 4.54, wz + 0.62), iso(room.maxX - 0.18, room.minY + 7.6, wz + 0.62), cam.tileW * 0.22);
+        }
+
+        const pPostsS = [0.6, 5.4, 8.6, 13.4];
+        pPostsS.forEach(lx => {
+          drawIsoBox(room.minX + lx, room.maxY - 0.32, wz, 0.28, 0.28, 0.72, '#5e2b25', '#421b17', '#2c110f');
+        });
+        drawChainCurve(iso(room.minX + 0.74, room.maxY - 0.18, wz + 0.62), iso(room.minX + 5.4, room.maxY - 0.18, wz + 0.62), cam.tileW * 0.22);
+        drawChainCurve(iso(room.minX + 8.74, room.maxY - 0.18, wz + 0.62), iso(room.minX + 13.4, room.maxY - 0.18, wz + 0.62), cam.tileW * 0.22);
+        if (!room.doors.S) {
+          drawChainCurve(iso(room.minX + 5.54, room.maxY - 0.18, wz + 0.62), iso(room.minX + 8.6, room.maxY - 0.18, wz + 0.62), cam.tileW * 0.22);
+        }
+      }
+    });
+
+    if (room.summonProgress < 0.55) return;
+
+    // 4. แท่นหินสองชั้น + บันได + บัลลังก์ยมบาล + ตัวละครยมบาลสวมมงกุฎทอง
+    const tx = room.throne.wx;
+    const ty = room.throne.wy;
+    items.push({
+      depth: tx + ty,
+      draw: () => {
+        // แท่นหินชั้น 1 และ ชั้น 2
+        drawIsoBox(tx - 1.6, ty - 1.2, wz, 3.3, 2.7, 0.32, '#4a201d', '#361513', '#260e0d', '#7a3329');
+        drawIsoBox(tx - 1.15, ty - 0.9, wz + 0.32, 2.4, 2.0, 0.32, '#5e2824', '#421a17', '#2e110f', '#d9a21b');
+        // บันไดหิน + พรมแดงขอบทองทอดลงหน้าบัลลังก์
+        drawIsoBox(tx - 0.45, ty + 1.05, wz, 1.05, 0.55, 0.2, '#a32422', '#751817', '#591110', '#d9a21b');
+        drawIsoBox(tx - 0.45, ty + 0.72, wz + 0.2, 1.05, 0.42, 0.22, '#b82b28', '#851c1a', '#631413', '#d9a21b');
+
+        // บัลลังก์หินออบซิเดียนประดับเขาทอง
+        drawIsoBox(tx - 0.55, ty - 0.55, wz + 0.64, 1.15, 0.95, 0.45, '#2b2038', '#1e1629', '#16101f', '#d9a21b');
+        drawIsoBox(tx - 0.55, ty - 0.62, wz + 1.05, 1.15, 0.28, 1.15, '#352645', '#241a30', '#191222', '#d9a21b');
+        // ยอดเขาทองซ้าย-ขวาบนพนักบัลลังก์
+        drawIsoBox(tx - 0.62, ty - 0.62, wz + 2.15, 0.22, 0.22, 0.38, '#ffd166', '#d9a21b', '#a6780e');
+        drawIsoBox(tx + 0.45, ty - 0.62, wz + 2.15, 0.22, 0.22, 0.38, '#ffd166', '#d9a21b', '#a6780e');
+
+        // ยมบาล (ลอยลงประทับช่วง summonProgress 0.58-0.85)
+        const yamaFloat = room.summonProgress < 0.88
+          ? (1 - clamp((room.summonProgress - 0.55) / 0.33, 0, 1)) * 2.5
+          : 0;
+        if (yamaFloat > 0.05) {
+          // ลำแสงทองอัญเชิญยมบาล
+          const bp = iso(tx + 0.05, ty, wz + 0.64);
+          ctx.fillStyle = 'rgba(255, 209, 102, 0.28)';
+          ctx.fillRect(bp.x - cam.tileW * 0.45, bp.y - cam.tileW * 3.2, cam.tileW * 0.9, cam.tileW * 3.2);
+        }
+        drawYamaCharacter(tx + 0.04, ty + 0.04, wz + 0.88 + yamaFloat, room.color, t);
+      }
+    });
+
+    // 5. มุมพักหม้อต้มทองแดงย่อยประจำห้อง
+    items.push({
+      depth: room.breakPot.wx + room.breakPot.wy,
+      draw: () => {
+        drawCauldron(room.breakPot.wx, room.breakPot.wy, wz, 0.85, t, workers.filter(w => w.inPot && w.room === room && !w.preferHubPot));
+      }
+    });
+
+    // 6. โต๊ะหินออบซิเดียน + จอ CRT + เก้าอี้หนาม (แสดง 2 หรือ 3 กลุ่มตามจำนวนคนในห้อง)
+    const roomWorkerCount = workers.filter(w => w.room === room).length;
+    const deskLimit = roomWorkerCount <= 8 ? 8 : 12;
+    for (let di = 0; di < deskLimit; di++) {
+      const d = room.desks[di];
+      const activeAtDesk = workers.some(w => w.room === room && (w.status === 'working' || w.status === 'done') && (w.deskIndex % room.desks.length) === di && w.path.length === 0);
+      items.push({
+        depth: d.wx + d.wy,
+        draw: () => drawObsidianDesk(d, wz, activeAtDesk, room.color, t)
+      });
+    }
+  }
+
+  function drawObsidianDesk(d, wz, isWorking, teamColor, t) {
+    // เก้าอี้หนามเหล็ก
+    const cx = d.seatWx - 0.24;
+    const cy = d.seatWy - 0.24;
+    drawIsoBox(cx, cy, wz, 0.48, 0.48, 0.36, '#2b252c', '#1c181d', '#141115');
+    const backY = d.facingFront ? cy - 0.04 : cy + 0.38;
+    drawIsoBox(cx, backY, wz + 0.36, 0.48, 0.1, 0.52, '#3a2f3d', '#241d26', '#171219');
+    // หนามเล็ก ๆ บนพนักเก้าอี้
+    const sp1 = iso(cx + 0.12, backY + 0.05, wz + 0.88);
+    const sp2 = iso(cx + 0.36, backY + 0.05, wz + 0.88);
+    [sp1, sp2].forEach(sp => {
+      poly([
+        { x: sp.x - cam.tileW * 0.07, y: sp.y },
+        { x: sp.x, y: sp.y - cam.tileW * 0.18 },
+        { x: sp.x + cam.tileW * 0.07, y: sp.y }
+      ], '#8c7a82');
+    });
+
+    // โต๊ะหินออบซิเดียนสีดำอมม่วงสะท้อนแสงไฟส้ม
+    drawIsoBox(d.wx - 0.62, d.wy - 0.38, wz, 1.24, 0.76, 0.62, '#312540', '#21182c', '#171020', '#5c3439');
+
+    // จอ CRT อ้วนยุค 90 บนโต๊ะ
+    drawIsoBox(d.wx - 0.26, d.wy - 0.22, wz + 0.62, 0.52, 0.44, 0.44, '#544a4e', '#3d3538', '#2c2628');
+    // แสงหน้าจอเรืองแสงเมื่อมีคนนั่งปั่นงาน
+    if (isWorking) {
+      const scr = iso(d.wx, d.wy + (d.facingFront ? -0.22 : 0.22), wz + 0.84);
+      const glowR = cam.tileW * 0.48;
+      const g = ctx.createRadialGradient(scr.x, scr.y, 1, scr.x, scr.y, glowR);
+      g.addColorStop(0, 'rgba(105, 255, 175, 0.55)');
+      g.addColorStop(1, 'rgba(57, 217, 138, 0)');
+      ctx.fillStyle = g;
+      ctx.beginPath();
+      ctx.arc(scr.x, scr.y, glowR, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+
+  function drawCauldron(wx, wy, wz, r, t, bathers) {
+    // กองไฟลาวาใต้หม้อต้ม
+    drawIsoOctagon(wx, wy, wz, r * 0.92, 0.22, '#ff5a1f', '#b53214', '#82200c');
+    // ตัวหม้อทองแดงต้มเดือด
+    drawIsoOctagon(wx, wy, wz + 0.18, r, 0.78, '#ff7847', '#b85d3b', '#873f25');
+    // ขอบปากหม้อทองแดงและซุปเดือดสีส้มอมชมพู
+    drawIsoOctagon(wx, wy, wz + 0.92, r * 0.9, 0.08, '#ff8e61', '#d9784f', '#9c4e2f');
+
+    // ฟองซุปเดือด + ไอน้ำ
+    const topC = iso(wx, wy, wz + 1.02);
+    for (let i = 0; i < 3; i++) {
+      const ph = (t * 1.4 + i * 2.1) % 2.0;
+      const bx = topC.x + Math.sin(t * 2 + i * 2.5) * r * cam.tileW * 0.4;
+      const by = topC.y - ph * cam.tileW * 0.55;
+      ctx.beginPath();
+      ctx.arc(bx, by, Math.max(1.5, cam.tileW * 0.14 * (2 - ph)), 0, Math.PI * 2);
+      ctx.fillStyle = `rgba(255, 216, 195, ${(2 - ph) * 0.22})`;
+      ctx.fill();
+    }
+
+    // พนักงานที่ลงไปแช่พักในหม้อต้ม (โผล่หัวและไหล่)
+    bathers.slice(0, 3).forEach((b, idx) => {
+      const ang = idx * 2.1 + 0.4;
+      const px = wx + Math.cos(ang) * r * 0.36;
+      const py = wy + Math.sin(ang) * r * 0.36;
+      drawWorkerHeadOnly(px, py, wz + 1.05, b.room.color, t + idx);
+    });
+  }
+
+  // ==================== โซนทั้ง 6 บนเกาะส่วนกลาง (Hub) ====================
+  function collectHubItems(h, items, t) {
+    const wz = 0;
+
+    // 1. ซุ้มคำขวัญใหญ่ "อยู่กันแบบครอบครัว" (มุมบนซ้ายของเกาะกลาง)
+    items.push({
+      depth: -6.2 + (-8.3),
+      draw: () => {
+        // เสาหินคู่ + คานหินประดับป้ายผ้าแดงขาดตัวทองผืนใหญ่
+        drawIsoBox(-8.6, -8.6, wz, 0.75, 0.75, 3.3, '#6e2820', '#4f1b16', '#38120e', '#d9a21b');
+        drawIsoBox(-3.6, -8.6, wz, 0.75, 0.75, 3.3, '#6e2820', '#4f1b16', '#38120e', '#d9a21b');
+        drawIsoBox(-8.9, -8.8, wz + 3.2, 6.3, 1.05, 0.55, '#8a3228', '#61201a', '#451511', '#d9a21b');
+        drawTornBannerOnWall(-7.8, -7.8, wz + 3.15, 'x', 4.2, 1.75, true);
+        drawTorchFlame(-8.2, -8.2, wz + 3.85, t, 1.15);
+        drawTorchFlame(-3.2, -8.2, wz + 3.85, t, 1.15);
+
+        if (cam.tileW > 8.5) {
+          const sp = iso(-5.7, -8.2, wz + 3.9);
+          drawZoneSign(sp.x, sp.y - cam.tileW * 0.55, '“อยู่กันแบบครอบครัว”', '#ffd166', true);
+        }
+      }
+    });
+
+    // 2. ห้องประชุมไม่รู้จบ (ผนังกระจกใสกรอบเหล็กดำ มองเห็นโต๊ะประชุมยาวและกระดาน KPI ดิ่งเหว)
+    items.push({
+      depth: -6.0 + (-4.6),
+      draw: () => {
+        const mx = -8.6, my = -6.7, mw = 5.4, mh = 4.1;
+        // พื้นห้องประชุม
+        drawIsoBox(mx, my, wz, mw, mh, 0.1, '#331c24', '#26141b', '#1c0e14', '#5c3b47');
+        // โต๊ะประชุมหินออบซิเดียนยาวข้างใน
+        drawIsoBox(mx + 1.1, my + 1.2, wz + 0.1, 3.2, 1.5, 0.58, '#2d223b', '#1f1729', '#16101d', '#6e4555');
+        // กระดานกราฟ KPI หัวทิ่มลงลาวา
+        drawIsoBox(mx + 0.35, my + 0.8, wz + 0.85, 0.16, 2.2, 1.25, '#4a201d', '#241214', '#f8ebe6', '#d9a21b');
+        const g1 = iso(mx + 0.55, my + 1.1, wz + 1.85);
+        const g2 = iso(mx + 0.55, my + 1.9, wz + 1.6);
+        const g3 = iso(mx + 0.55, my + 2.7, wz + 1.05);
+        ctx.beginPath();
+        ctx.moveTo(g1.x, g1.y);
+        ctx.lineTo(g2.x, g2.y);
+        ctx.lineTo(g3.x, g3.y);
+        ctx.strokeStyle = '#ff4d4f';
+        ctx.lineWidth = Math.max(1.5, cam.tileW * 0.11);
+        ctx.stroke();
+
+        // ผนังกระจกโปร่งแสงกรอบเหล็กดัด
+        const gh = 2.15;
+        const c00 = iso(mx, my, wz);
+        const c10 = iso(mx + mw, my, wz);
+        const c11 = iso(mx + mw, my + mh, wz);
+        const c01 = iso(mx, my + mh, wz);
+        const t00 = iso(mx, my, wz + gh);
+        const t10 = iso(mx + mw, my, wz + gh);
+        const t11 = iso(mx + mw, my + mh, wz + gh);
+        const t01 = iso(mx, my + mh, wz + gh);
+
+        poly([c00, c10, t10, t00], 'rgba(255, 165, 145, 0.12)', 'rgba(120, 75, 78, 0.8)', 1.2);
+        poly([c00, c01, t01, t00], 'rgba(255, 165, 145, 0.10)', 'rgba(120, 75, 78, 0.8)', 1.2);
+        poly([c01, c11, t11, t01], 'rgba(255, 190, 170, 0.13)', 'rgba(155, 95, 95, 0.85)', 1.2);
+        poly([c10, c11, t11, t10], 'rgba(255, 150, 130, 0.11)', 'rgba(155, 95, 95, 0.85)', 1.2);
+        poly([t00, t10, t11, t01], 'rgba(255, 200, 180, 0.08)', 'rgba(217, 162, 27, 0.55)', 1);
+
+        if (cam.tileW > 8) {
+          const sp = iso(mx + mw * 0.5, my + mh * 0.5, wz + gh + 0.35);
+          drawZoneSign(sp.x, sp.y, 'ห้องประชุมไม่รู้จบ', '#f3c6b8');
+        }
+      }
+    });
+
+    // 3. เซิร์ฟเวอร์นรก (ตู้แร็คออบซิเดียน 4 ตู้ + ท่อทองแดงสูบลาวาระบายความร้อน)
+    items.push({
+      depth: 5.8 + (-5.5),
+      draw: () => {
+        const sx = 3.0, sy = -7.6;
+        drawIsoBox(sx - 0.4, sy - 0.4, wz, 5.8, 4.4, 0.22, '#361918', '#291110', '#1d0b0a', '#7a3126');
+        const activeCount = workers.filter(w => w.status === 'working').length;
+        for (let r = 0; r < 4; r++) {
+          const rx = sx + r * 1.32;
+          const ry = sy + 0.4;
+          drawIsoBox(rx, ry, wz + 0.22, 1.02, 1.25, 2.35, '#2d2338', '#1c1524', '#130e1a', '#593742');
+          // ท่อลาวาทองแดงด้านบนตู้แร็ค
+          drawIsoBox(rx + 0.35, ry + 0.45, wz + 2.57, 0.3, 2.2, 0.22, '#ff6e30', '#b85228', '#803416');
+          // ไฟ LED กะพริบตามปริมาณงานที่รันอยู่จริง
+          for (let led = 0; led < 4; led++) {
+            const lp = iso(rx + 0.25 + (led % 2) * 0.45, ry + 1.27, wz + 0.7 + led * 0.42);
+            const blink = Math.sin(t * (5 + activeCount * 0.15) + r * 1.9 + led * 2.7) > -0.2;
+            ctx.fillStyle = blink ? (led === 3 ? '#ff5a1f' : '#39d98a') : '#3d2224';
+            ctx.beginPath();
+            ctx.arc(lp.x, lp.y, Math.max(1.3, cam.tileW * 0.09), 0, Math.PI * 2);
+            ctx.fill();
+          }
+        }
+        if (cam.tileW > 8) {
+          const sp = iso(sx + 2.5, sy + 1.5, wz + 3.05);
+          drawZoneSign(sp.x, sp.y, 'เซิร์ฟเวอร์นรก', '#ffb499');
+        }
+      }
+    });
+
+    // 4. แท่นอัญเชิญกลาง (วงเวทย์ 8 เหลี่ยมใจกลางเกาะ)
+    items.push({
+      depth: 0,
+      draw: () => {
+        drawIsoOctagon(0, 0, wz, 2.25, 0.28, '#3b1817', '#54201c', '#381311');
+        drawIsoOctagon(0, 0, wz + 0.28, 1.72, 0.18, '#291010', '#692822', '#471915');
+
+        const c = iso(0, 0, wz + 0.48);
+        const rx = 1.48 * cam.tileW;
+        const ry = rx * 0.52;
+        const glowBoost = h.summonGlow > 0.02 ? h.summonGlow : 0;
+
+        ctx.save();
+        ctx.translate(c.x, c.y);
+        ctx.strokeStyle = glowBoost > 0 ? '#fff0b3' : '#ff7b33';
+        ctx.lineWidth = glowBoost > 0 ? 2.6 : 1.6;
+        ctx.beginPath();
+        ctx.ellipse(0, 0, rx, ry, 0, 0, Math.PI * 2);
+        ctx.stroke();
+
+        for (let s = 0; s < 2; s++) {
+          ctx.beginPath();
+          for (let k = 0; k < 3; k++) {
+            const ang = t * 0.9 + s * Math.PI + (k * Math.PI * 2) / 3;
+            const px = Math.cos(ang) * rx * 0.82;
+            const py = Math.sin(ang) * ry * 0.82;
+            if (k === 0) ctx.moveTo(px, py);
+            else ctx.lineTo(px, py);
+          }
+          ctx.closePath();
+          ctx.strokeStyle = '#ffd166';
+          ctx.lineWidth = 1.3;
+          ctx.stroke();
+        }
+        ctx.restore();
+
+        if (cam.tileW > 8) {
+          drawZoneSign(c.x, c.y + cam.tileW * 1.15, 'แท่นอัญเชิญ', '#ffd166');
+        }
+      }
+    });
+
+    // 5. มุมเอาตัวรอดรอบหม้อต้ม (หม้อทองแดงยักษ์ 2 ใบมีคนแช่พัก)
+    h.cauldrons.forEach((pot, idx) => {
+      items.push({
+        depth: pot.wx + pot.wy,
+        draw: () => {
+          const bathers = workers.filter((w, wi) => w.inPot && w.preferHubPot && (wi % h.cauldrons.length) === idx);
+          drawCauldron(pot.wx, pot.wy, wz, pot.r, t + idx * 1.5, bathers);
+          if (idx === 0 && cam.tileW > 8) {
+            const sp = iso(-5.6, 5.8, wz + 2.15);
+            drawZoneSign(sp.x, sp.y, 'มุมเอาตัวรอดรอบหม้อต้ม', '#f5c2ff');
+          }
+        }
+      });
+    });
+
+    // 6. คุก Rate Limit (เสาตะแลงแกงแขวนกรงเหล็ก 4 กรง แกว่งเบา ๆ)
+    h.cages.forEach((cg, idx) => {
+      items.push({
+        depth: cg.wx + cg.wy + 0.15,
+        draw: () => {
+          const sway = Math.sin(t * 1.7 + idx * 1.4) * 0.16;
+          const gx = cg.wx + sway;
+          const gy = cg.wy - sway * 0.5;
+
+          // เสาตะแลงแกงเหล็กดำ
+          drawIsoBox(cg.wx - 0.85, cg.wy - 0.85, wz, 0.24, 0.24, 3.25, '#3d3336', '#292124', '#1a1517');
+          drawIsoBox(cg.wx - 0.85, cg.wy - 0.85, wz + 3.15, 1.05, 0.24, 0.22, '#4a3d41', '#2e2528', '#1f181b');
+
+          // โซ่ห้อยกรง
+          const topHook = iso(cg.wx + 0.02, cg.wy - 0.72, wz + 3.15);
+          const cageTop = iso(gx, gy, wz + 2.05);
+          ctx.beginPath();
+          ctx.moveTo(topHook.x, topHook.y);
+          ctx.lineTo(cageTop.x, cageTop.y);
+          ctx.strokeStyle = '#947e7a';
+          ctx.lineWidth = Math.max(1.3, cam.tileW * 0.1);
+          ctx.stroke();
+
+          // พื้นกรงเหล็กแขวนลอยเหนือบ่อลาวา
+          drawIsoBox(gx - 0.65, gy - 0.65, wz + 0.55, 1.3, 1.3, 0.12, '#3a2e30', '#261d1f', '#1a1314', '#705858');
+
+          // ซี่กรงด้านหลัง
+          drawCageBars(gx, gy, wz + 0.67, 1.3, 1.38, true);
+
+          // วาดพนักงานที่ติดโควตาอยู่ในกรงนี้ (แกว่งไปพร้อมกรง!)
+          const prisoners = workers.filter(w => w.inCage && w.cageIdx === idx);
+          prisoners.forEach((pr, pi) => {
+            const ox = ((pi % 2) - 0.45) * 0.38;
+            const oy = ((Math.floor(pi / 2) % 2) - 0.45) * 0.38;
+            drawWorkerCharacter(gx + ox, gy + oy, wz + 0.68, pr, t);
+          });
+
+          // ซี่กรงด้านหน้า + ฝาบนกรง
+          drawCageBars(gx, gy, wz + 0.67, 1.3, 1.38, false);
+          drawIsoBox(gx - 0.65, gy - 0.65, wz + 2.02, 1.3, 1.3, 0.1, '#47393c', '#2e2426', '#1f1819', '#876b6b');
+
+          if (idx === 1 && cam.tileW > 8) {
+            const sp = iso(5.9, 5.5, wz + 3.7);
+            drawZoneSign(sp.x, sp.y, '⛓ คุก Rate Limit', '#ff9494', true);
+          }
+        }
+      });
+    });
+  }
+
+  function drawCageBars(cx, cy, wz, size, h, backHalf) {
+    const hs = size * 0.5;
+    ctx.strokeStyle = backHalf ? '#4d3e40' : '#7d6668';
+    ctx.lineWidth = Math.max(1.1, cam.tileW * 0.08);
+    const steps = 4;
+    for (let i = 0; i <= steps; i++) {
+      const f = -hs + (size * i) / steps;
+      if (backHalf) {
+        line3D(cx + f, cy - hs, wz, cx + f, cy - hs, wz + h);
+        line3D(cx - hs, cy + f, wz, cx - hs, cy + f, wz + h);
+      } else {
+        line3D(cx + f, cy + hs, wz, cx + f, cy + hs, wz + h);
+        line3D(cx + hs, cy + f, wz, cx + hs, cy + f, wz + h);
+      }
+    }
+  }
+
+  function line3D(x1, y1, z1, x2, y2, z2) {
+    const p1 = iso(x1, y1, z1);
+    const p2 = iso(x2, y2, z2);
+    ctx.beginPath();
+    ctx.moveTo(p1.x, p1.y);
+    ctx.lineTo(p2.x, p2.y);
+    ctx.stroke();
+  }
+
+  function drawZoneSign(x, y, text, color, isBanner = false) {
+    ctx.save();
+    ctx.font = `700 ${Math.round(clamp(cam.tileW * 0.72, 10, 12.5))}px 'Segoe UI', 'Leelawadee UI', Tahoma, sans-serif`;
+    const tw = ctx.measureText(text).width;
+    const pw = tw + 12;
+    const ph = 18;
+    fillRoundRect(x - pw * 0.5, y - ph * 0.5, pw, ph, 4);
+    ctx.fillStyle = isBanner ? 'rgba(115, 22, 19, 0.90)' : 'rgba(25, 10, 10, 0.84)';
+    ctx.fill();
+    ctx.strokeStyle = isBanner ? '#d9a21b' : 'rgba(217, 162, 27, 0.45)';
+    ctx.lineWidth = 1;
+    ctx.stroke();
+    ctx.fillStyle = color;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(text, x, y + 0.5);
+    ctx.restore();
+  }
+
+  // ==================== วาดตัวละคร: ยมบาล (มงกุฎทอง) & พนักงานตกนรก ====================
+  function drawYamaCharacter(wx, wy, wz, teamColor, t) {
+    const p = iso(wx, wy, wz);
+    const s = cam.tileW;
+
+    // เงาและออร่าหัวหน้า
+    ctx.beginPath();
+    ctx.ellipse(p.x, p.y, s * 0.42, s * 0.22, 0, 0, Math.PI * 2);
+    ctx.fillStyle = 'rgba(217, 162, 27, 0.28)';
+    ctx.fill();
+
+    // เสื้อคลุมไหล่ยมบาลสีแดงเข้มขอบทอง
+    poly([
+      { x: p.x - s * 0.36, y: p.y },
+      { x: p.x - s * 0.26, y: p.y - s * 0.78 },
+      { x: p.x + s * 0.26, y: p.y - s * 0.78 },
+      { x: p.x + s * 0.36, y: p.y }
+    ], '#7d1919', '#d9a21b', 1.1);
+
+    // แถบสีประจำทีมกลางอก
+    ctx.fillStyle = teamColor;
+    ctx.fillRect(p.x - s * 0.08, p.y - s * 0.72, s * 0.16, s * 0.55);
+
+    // ศีรษะยมบาล
+    const headY = p.y - s * 0.98 + Math.sin(t * 2.2 + wx) * s * 0.03;
+    ctx.beginPath();
+    ctx.arc(p.x, headY, s * 0.25, 0, Math.PI * 2);
+    ctx.fillStyle = '#e0a98b';
+    ctx.fill();
+    ctx.strokeStyle = '#3b1512';
+    ctx.lineWidth = 1;
+    ctx.stroke();
+
+    // มงกุฎทอง 3 ยอด (#D9A21B / #FFD166)
+    const cy = headY - s * 0.18;
+    poly([
+      { x: p.x - s * 0.26, y: cy },
+      { x: p.x - s * 0.28, y: cy - s * 0.32 },
+      { x: p.x - s * 0.11, y: cy - s * 0.16 },
+      { x: p.x,            y: cy - s * 0.40 },
+      { x: p.x + s * 0.11, y: cy - s * 0.16 },
+      { x: p.x + s * 0.28, y: cy - s * 0.32 },
+      { x: p.x + s * 0.26, y: cy }
+    ], '#ffd166', '#b8820b', 1);
+  }
+
+  function drawWorkerHeadOnly(wx, wy, wz, teamColor, t) {
+    const p = iso(wx, wy, wz);
+    const s = cam.tileW;
+    const bob = Math.sin(t * 2.4) * s * 0.04;
+    ctx.beginPath();
+    ctx.arc(p.x, p.y - s * 0.14 + bob, s * 0.17, 0, Math.PI * 2);
+    ctx.fillStyle = '#ecc2ab';
+    ctx.fill();
+    ctx.strokeStyle = teamColor;
+    ctx.lineWidth = 1.2;
+    ctx.stroke();
+  }
+
+  function drawWorkerCharacter(wx, wy, wz, w, t) {
+    const isWalking = w.path && w.path.length > 0;
+    const bounce = isWalking ? Math.abs(Math.sin(w.walkPhase)) * 0.16 : 0;
+    const p = iso(wx, wy, wz + bounce);
+    const s = cam.tileW;
+    const stColor = STATUS_META[w.status].color;
+
+    // วงแหวนจุดสีสถานะใต้เท้า (เห็นชัดแม้ซูมออก 10 ห้อง)
+    ctx.beginPath();
+    ctx.ellipse(p.x, p.y + bounce * cam.zScale, s * 0.30, s * 0.16, 0, 0, Math.PI * 2);
+    ctx.fillStyle = stColor;
+    ctx.globalAlpha = 0.85;
+    ctx.fill();
+    ctx.globalAlpha = 1;
+
+    // ลำตัวมนุษย์ออฟฟิศเหนื่อย ๆ (เชิ้ตหม่น + สายคล้องบัตรสีประจำทีม)
+    const hunch = w.status === 'limit' ? s * 0.05 : 0;
+    const bodyH = s * 0.50;
+    poly([
+      { x: p.x - s * 0.19, y: p.y },
+      { x: p.x - s * 0.16 + hunch, y: p.y - bodyH },
+      { x: p.x + s * 0.16 + hunch, y: p.y - bodyH },
+      { x: p.x + s * 0.19, y: p.y }
+    ], '#d8c5be', '#2b1615', 0.9);
+
+    // เนกไท / สายคล้องป้ายชื่อสีทีม
+    ctx.fillStyle = w.room.color;
+    ctx.fillRect(p.x - s * 0.04 + hunch, p.y - bodyH + 1, s * 0.08, bodyH * 0.7);
+
+    // แขนชูฉลองเมื่อสถานะ DONE
+    if (w.status === 'done') {
+      ctx.strokeStyle = '#ecc2ab';
+      ctx.lineWidth = Math.max(1.5, s * 0.1);
+      ctx.beginPath();
+      ctx.moveTo(p.x - s * 0.16, p.y - bodyH * 0.8);
+      ctx.lineTo(p.x - s * 0.32, p.y - bodyH * 1.45);
+      ctx.moveTo(p.x + s * 0.16, p.y - bodyH * 0.8);
+      ctx.lineTo(p.x + s * 0.32, p.y - bodyH * 1.45);
+      ctx.stroke();
+    }
+
+    // หัวพนักงาน + ขอบตาคล้ำเล็ก ๆ
+    const headY = p.y - bodyH - s * 0.17;
+    ctx.beginPath();
+    ctx.arc(p.x + hunch, headY, s * 0.18, 0, Math.PI * 2);
+    ctx.fillStyle = '#ecc2ab';
+    ctx.fill();
+    ctx.strokeStyle = '#381c19';
+    ctx.lineWidth = 0.9;
+    ctx.stroke();
+
+    // ทรงผมเรียบ ๆ
+    ctx.beginPath();
+    ctx.arc(p.x + hunch, headY - s * 0.03, s * 0.18, Math.PI * 1.08, Math.PI * 1.92);
+    ctx.fillStyle = '#2d1b1e';
+    ctx.fill();
+
+    // ถุงใต้ตาคนอดนอน (แสดงเมื่อซูมใกล้พอ)
+    if (s > 11) {
+      ctx.fillStyle = 'rgba(72, 42, 58, 0.65)';
+      ctx.fillRect(p.x + hunch - s * 0.09, headY - s * 0.01, s * 0.05, s * 0.04);
+      ctx.fillRect(p.x + hunch + s * 0.04, headY - s * 0.01, s * 0.05, s * 0.04);
+    }
+
+    // สัญลักษณ์จิ๋วบนหัวสำหรับ รอคุณ (!) และ เพิ่งถูกอัญเชิญ
+    if (w.status === 'waiting') {
+      const wyMark = headY - s * 0.36 + Math.sin(t * 6) * 2;
+      ctx.fillStyle = '#ffd166';
+      ctx.font = `900 ${Math.round(clamp(s * 0.75, 10, 15))}px sans-serif`;
+      ctx.textAlign = 'center';
+      ctx.fillText('!', p.x, wyMark);
+    }
+  }
+
+  // ==================== เอฟเฟกต์วิญญาณงานเสร็จ & เสาแสงอัญเชิญ ====================
+  function drawSoulEffects() {
+    souls.forEach(ef => {
+      const prog = ef.life / ef.maxLife;
+      if (ef.type === 'pillar') {
+        const p = iso(ef.wx, ef.wy, 0);
+        const alpha = (1 - prog) * 0.55;
+        const w = cam.tileW * (1.3 - prog * 0.6);
+        const h = cam.tileW * 5.5;
+        const g = ctx.createLinearGradient(p.x, p.y, p.x, p.y - h);
+        g.addColorStop(0, `rgba(255, 190, 80, ${alpha})`);
+        g.addColorStop(1, 'rgba(255, 90, 31, 0)');
+        ctx.fillStyle = g;
+        ctx.fillRect(p.x - w, p.y - h, w * 2, h);
+      } else {
+        // ดวงวิญญาณงานเสร็จลอยขึ้นฟ้า
+        const p = iso(ef.wx, ef.wy, ef.wz + prog * 2.8);
+        const alpha = 1 - prog;
+        const r = cam.tileW * 0.28;
+        ctx.save();
+        ctx.globalAlpha = alpha;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, r, 0, Math.PI * 2);
+        ctx.fillStyle = '#67e8f9';
+        ctx.fill();
+        ctx.beginPath();
+        ctx.moveTo(p.x - r * 0.8, p.y);
+        ctx.quadraticCurveTo(p.x, p.y + r * 2.3, p.x + r * 0.8, p.y);
+        ctx.fillStyle = 'rgba(103, 232, 249, 0.65)';
+        ctx.fill();
+
+        ctx.font = `700 11px 'Segoe UI', Tahoma, sans-serif`;
+        ctx.fillStyle = '#b9f6ff';
+        ctx.textAlign = 'center';
+        ctx.fillText('✓ เสร็จ!', p.x, p.y - r - 5);
+        ctx.restore();
+      }
+    });
+  }
+
+  // ==================== ป้ายชื่อห้อง + ระบบป้ายชื่อคนไม่ซ้อนกัน (Anti-Overlap LOD) ====================
+  function drawRoomHeaders(t) {
+    rooms.forEach(room => {
+      if (room.summonProgress < 0.5) return;
+      const wz = room.zOffset || 0;
+      // วางป้ายหัวห้องเหนือมุมบนสุดของห้อง (minX, minY) อ่านออกชัดแม้เปิด 10-12 ห้อง
+      const anchor = iso(room.minX + 2.2, room.minY + 1.0, wz + 3.05);
+      const rw = workers.filter(w => w.room === room);
+      const cWork = rw.filter(w => w.status === 'working').length;
+      const cWait = rw.filter(w => w.status === 'waiting').length;
+      const cLimit = rw.filter(w => w.status === 'limit').length;
+      const cIdle = rw.filter(w => w.status === 'idle' || w.status === 'done').length;
+
+      const isSelected = room.id === selectedRoomId;
+      const fontSize = rooms.length >= 10 ? 12 : 13;
+      ctx.font = `800 ${fontSize}px 'Segoe UI', 'Leelawadee UI', Tahoma, sans-serif`;
+      const titleW = ctx.measureText(room.name).width;
+
+      const summaryParts = [
+        { c: '#39d98a', n: cWork },
+        { c: '#ffd166', n: cWait },
+        { c: '#ff4d4f', n: cLimit },
+        { c: '#c084fc', n: cIdle }
+      ].filter(x => x.n > 0);
+
+      const summaryW = summaryParts.length * 24 + 6;
+      const boxW = Math.max(titleW + 22, summaryW + 18);
+      const boxH = 36;
+      const bx = anchor.x - boxW * 0.5;
+      const by = anchor.y - boxH * 0.5;
+
+      // เอฟเฟกต์ป้ายชื่อทีมลุกเป็นไฟตอนเพิ่งอัญเชิญห้องใหม่
+      if (room.flameBanner > 0.02) {
+        for (let f = 0; f < 7; f++) {
+          const fx = bx + (boxW * (f + 0.5)) / 7;
+          const fh = (10 + Math.sin(t * 14 + f * 2) * 5) * room.flameBanner;
+          poly([
+            { x: fx - 7, y: by + 4 },
+            { x: fx, y: by - fh },
+            { x: fx + 7, y: by + 4 }
+          ], f % 2 === 0 ? '#ff5a1f' : '#ffd166');
+        }
+      }
+
+      fillRoundRect(bx, by, boxW, boxH, 6);
+      ctx.fillStyle = isSelected ? 'rgba(58, 22, 18, 0.96)' : 'rgba(24, 10, 10, 0.91)';
+      ctx.fill();
+      ctx.strokeStyle = isSelected ? '#ffd166' : room.color;
+      ctx.lineWidth = isSelected ? 2 : 1.4;
+      ctx.stroke();
+
+      // แถบสีประจำทีมด้านซ้ายป้าย
+      fillRoundRect(bx, by, 5, boxH, 3);
+      ctx.fillStyle = room.color;
+      ctx.fill();
+
+      // ชื่อห้องทีม
+      ctx.fillStyle = '#fff5eb';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(room.name, anchor.x + 2, by + 11.5);
+
+      // จุดสี + ตัวเลขสรุปคนในห้อง
+      ctx.font = `700 10.5px 'Segoe UI', Tahoma, sans-serif`;
+      let sx = anchor.x - (summaryParts.length * 23) * 0.5 + 4;
+      const sy = by + 26.5;
+      summaryParts.forEach(sp => {
+        ctx.beginPath();
+        ctx.arc(sx, sy, 3.6, 0, Math.PI * 2);
+        ctx.fillStyle = sp.c;
+        ctx.fill();
+        ctx.fillStyle = '#f3d8ce';
+        ctx.textAlign = 'left';
+        ctx.fillText(String(sp.n), sx + 5.5, sy + 0.5);
+        sx += 23;
+      });
+
+      // เก็บกรอบป้ายห้องไว้ให้คลิกเลือกห้องได้ง่ายด้วย
+      room._headerBox = { x: bx, y: by, w: boxW, h: boxH };
+    });
+  }
+
+  function drawCharacterLabels() {
+    // สร้างผู้สมัครป้ายชื่อตามโหมดและลำดับความสำคัญ แล้วกันป้ายซ้อนกันบนจอ 100%
+    const candidates = [];
+    const manyRooms = rooms.length >= 6;
+
+    workers.forEach(w => {
+      if (w.summonDelay > 0) return;
+      if (w.room.summonProgress < 0.7) return;
+
+      const isHovered = hoveredEntity && hoveredEntity.worker === w;
+      const inSelectedRoom = selectedRoomId && w.room.id === selectedRoomId;
+      const isHighlighted = (w.highlightTimer || 0) > 0;
+
+      let priority = 0;
+      if (isHovered) priority = 100;
+      else if (isHighlighted) priority = 90;
+      else if (inSelectedRoom) priority = 80;
+      else if (w.status === 'waiting') priority = 70;
+      else if (w.status === 'limit') priority = 65;
+      else if (w.status === 'done') priority = 60;
+      else if (w.status === 'working') priority = 40;
+      else priority = 15;
+
+      // กรองตามโหมดป้ายชื่อเพื่อไม่ให้รกเมื่อมี 8-12 ห้อง (60-90 ตัวละคร)
+      let allow = false;
+      if (labelMode === 2) {
+        allow = true;
+      } else if (labelMode === 1) {
+        allow = priority >= 60;
+      } else {
+        // โหมด 0: อัจฉริยะ (ไม่ซ้อน)
+        if (!manyRooms) {
+          allow = w.status !== 'idle' || inSelectedRoom || isHovered;
+        } else {
+          // ตอน 6-12 ห้อง: แสดงชื่อเฉพาะคนที่รอคุณ / ติด LIMIT / เพิ่งเสร็จ / ห้องที่เลือก / ชี้เมาส์ และตัวอย่างคนทำงานที่ไม่ชนใคร
+          allow = priority >= 60 || (!selectedRoomId && w.status === 'working' && (w.deskIndex === 0));
+        }
+      }
+
+      if (!allow) return;
+
+      let wz = (w.room.zOffset || 0) + 1.15;
+      if (w.inCage) wz = 2.05;
+      if (w.inPot) wz = 1.35;
+      const sp = iso(w.wx, w.wy, wz);
+      candidates.push({
+        w,
+        priority,
+        x: sp.x,
+        y: sp.y - cam.tileW * 0.45,
+        text: w.name,
+        color: STATUS_META[w.status].color,
+        extraCount: 0
+      });
+    });
+
+    // เรียงตามความสำคัญสูงสุดก่อน
+    candidates.sort((a, b) => b.priority - a.priority);
+
+    // กันซ้อนทับใน Screen-Space: ถ้าชนกับป้ายที่วาดแล้วและอยู่โซนเดียวกัน ยุบรวมเป็น +N!
+    const placed = [];
+    ctx.font = `700 10.5px 'Segoe UI', 'Leelawadee UI', Tahoma, sans-serif`;
+
+    for (const c of candidates) {
+      const tw = ctx.measureText(c.text).width;
+      c.boxW = tw + 14;
+      c.boxH = 16;
+
+      let collidedWith = null;
+      for (const p of placed) {
+        if (Math.abs(c.x - p.x) < (c.boxW + p.boxW) * 0.5 + 3 &&
+            Math.abs(c.y - p.y) < (c.boxH + p.boxH) * 0.5 + 2) {
+          collidedWith = p;
+          break;
+        }
+      }
+
+      if (!collidedWith) {
+        placed.push(c);
+      } else {
+        // ลองขยับขึ้น 1 ชั้นถ้าอยู่ในห้องที่ผู้ใช้คลิกโฟกัสอยู่
+        if (c.priority >= 80) {
+          const shiftedY = c.y - 17;
+          const stillCollides = placed.some(p =>
+            Math.abs(c.x - p.x) < (c.boxW + p.boxW) * 0.5 + 3 &&
+            Math.abs(shiftedY - p.y) < (c.boxH + p.boxH) * 0.5 + 2
+          );
+          if (!stillCollides) {
+            c.y = shiftedY;
+            placed.push(c);
+            continue;
+          }
+        }
+        // ยุบรวมเป็นตัวเลข +N บนป้ายตัวหน้า
+        collidedWith.extraCount++;
+      }
+    }
+
+    // วาดป้ายที่ผ่านการคัดกรองแล้ว
+    placed.forEach(p => {
+      const label = p.extraCount > 0 ? `${p.text} +${p.extraCount}` : p.text;
+      const w = ctx.measureText(label).width + 15;
+      const h = 16;
+      const bx = p.x - w * 0.5;
+      const by = p.y - h * 0.5;
+
+      fillRoundRect(bx, by, w, h, 4);
+      ctx.fillStyle = 'rgba(20, 8, 8, 0.88)';
+      ctx.fill();
+      ctx.strokeStyle = p.color;
+      ctx.lineWidth = 1;
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.arc(bx + 5.5, p.y, 2.5, 0, Math.PI * 2);
+      ctx.fillStyle = p.color;
+      ctx.fill();
+
+      ctx.fillStyle = '#fff3e8';
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(label, bx + 10.5, p.y + 0.5);
+    });
+  }
+
+  function drawEmbersOverlay(dt) {
+    ctx.save();
+    embers.forEach(e => {
+      e.y -= e.vy * dt;
+      e.x += e.vx * dt;
+      if (e.y < -0.02) {
+        e.y = 1.02;
+        e.x = Math.random();
+      }
+      ctx.beginPath();
+      ctx.arc(e.x * viewW, e.y * viewH, e.r, 0, Math.PI * 2);
+      ctx.fillStyle = `rgba(255, 145, 85, ${e.alpha})`;
+      ctx.fill();
+    });
+    ctx.restore();
+  }
+
+  // ==================== อัปเดตลอจิกอนิเมชันรายเฟรม ====================
+  function updateSimulation(dt) {
+    // Lerp มุมกล้องนุ่มนวล
+    if (!cam.dragging) {
+      cam.tileW += (cam.targetTileW - cam.tileW) * Math.min(1, dt * 7);
+      cam.cx += (cam.targetCx - cam.cx) * Math.min(1, dt * 7);
+      cam.cy += (cam.targetCy - cam.cy) * Math.min(1, dt * 7);
+    }
+    cam.tileH = cam.tileW * 0.52;
+    cam.zScale = cam.tileW * 0.62;
+
+    if (hub.summonGlow > 0) {
+      hub.summonGlow = Math.max(0, hub.summonGlow - dt * 0.8);
+    }
+
+    // อนิเมชันห้องใหม่ถูกอัญเชิญขึ้นจากทะเลลาวา (4 เฟส)
+    rooms.forEach(r => {
+      if (r.summonProgress < 1) {
+        r.summonProgress = Math.min(1, r.summonProgress + dt * 0.34);
+        if (r.summonProgress < 0.22) {
+          r.zOffset = -4.2;
+        } else if (r.summonProgress < 0.68) {
+          const k = (r.summonProgress - 0.22) / 0.46;
+          r.zOffset = -4.2 * (1 - easeOutBack(k));
+        } else {
+          r.zOffset = 0;
+        }
+      }
+      if (r.flameBanner > 0 && r.summonProgress > 0.72) {
+        r.flameBanner = Math.max(0, r.flameBanner - dt * 0.42);
+      }
+    });
+
+    // อัปเดตการเดินของพนักงานตกนรกทุกตัว
+    let statusChangedToIdle = false;
+    workers.forEach(w => {
+      if (w.summonDelay > 0) {
+        w.summonDelay = Math.max(0, w.summonDelay - dt);
+        return;
+      }
+      if (w.highlightTimer > 0) {
+        w.highlightTimer = Math.max(0, w.highlightTimer - dt);
+      }
+
+      if (w.path && w.path.length > 0) {
+        const nextPt = w.path[0];
+        const dx = nextPt.wx - w.wx;
+        const dy = nextPt.wy - w.wy;
+        const dist = Math.hypot(dx, dy);
+        const step = w.speed * dt;
+        w.walkPhase += dt * 15;
+
+        if (dist <= step) {
+          w.wx = nextPt.wx;
+          w.wy = nextPt.wy;
+          w.path.shift();
+          if (w.path.length === 0) {
+            w.inPot = w.targetInPot;
+            w.inCage = w.targetInCage;
+          }
+        } else {
+          w.wx += (dx / dist) * step;
+          w.wy += (dy / dist) * step;
+        }
+      } else if (w.status === 'done') {
+        w.doneTimer -= dt;
+        if (w.doneTimer <= 0) {
+          // ฉลองปล่อยวิญญาณเสร็จแล้ว เดินไปพักที่หม้อต้ม!
+          assignWorkerStatus(w, 'idle', false);
+          statusChangedToIdle = true;
+        }
+      }
+    });
+
+    if (statusChangedToIdle) updateStatsHUD();
+
+    // อัปเดตเอฟเฟกต์วิญญาณลอยขึ้น & เสาแสง
+    for (let i = souls.length - 1; i >= 0; i--) {
+      souls[i].life += dt;
+      if (souls[i].life >= souls[i].maxLife) {
+        souls.splice(i, 1);
+      }
+    }
+  }
+
+  // ==================== วาดทั้งฉาก ====================
+  function renderScene(t, dt) {
+    drawLavaSea(t);
+
+    // เรียงเกาะจากไกลกล้องมาใกล้กล้อง (gx + gy น้อยไปมาก)
+    const sortedIslands = [hub, ...rooms].sort((a, b) => (a.cx + a.cy) - (b.cx + b.cy));
+
+    // วาดสะพานโซ่เหนือแม่น้ำลาวา
+    bridges.forEach(br => drawBridge(br, t));
+
+    // วาดฐานหน้าผา พื้นหิน แสงส้มอมชมพู และรอยแตกลาวาของทุกเกาะ
+    sortedIslands.forEach(isl => drawIslandBase(isl, t));
+
+    // รวบรวมวัตถุ 3D เหนือพื้นทั้งหมด (ผนัง, โต๊ะ, บัลลังก์, คุก, หม้อต้ม, ตัวละคร) แล้วเรียง Depth
+    const sceneItems = [];
+    collectHubItems(hub, sceneItems, t);
+    rooms.forEach(r => collectRoomItems(r, sceneItems, t));
+
+    // ตัวละครที่ไม่ได้อยู่ในหม้อต้มและไม่ได้ถูกวาดข้างในกรงแขวน
+    workers.forEach(w => {
+      if (w.summonDelay > 0) return;
+      if (w.inPot || w.inCage) return;
+      if (w.room.summonProgress < 0.65 && findIslandOfPoint(w.wx, w.wy, hub) === w.room) return;
+      const isl = findIslandOfPoint(w.wx, w.wy, hub);
+      const wz = isl.zOffset || 0;
+      sceneItems.push({
+        depth: w.wx + w.wy + 0.08,
+        draw: () => drawWorkerCharacter(w.wx, w.wy, wz, w, t)
+      });
+    });
+
+    sceneItems.sort((a, b) => a.depth - b.depth);
+    sceneItems.forEach(item => item.draw());
+
+    // เอฟเฟกต์วิญญาณงานเสร็จ & เสาแสง
+    drawSoulEffects();
+
+    // ป้ายหัวห้อง + ป้ายชื่อตัวละครแบบกันซ้อนทับ
+    drawRoomHeaders(t);
+    drawCharacterLabels();
+
+    // ละอองเถ้าไฟอุ่น ๆ ลอยในอากาศ
+    drawEmbersOverlay(dt);
+  }
+
+  // ==================== UI HUD, Tooltip และการคลิก/ลาก/ซูม ====================
+  function updateStatsHUD() {
+    const cWork = workers.filter(w => w.status === 'working').length;
+    const cWait = workers.filter(w => w.status === 'waiting').length;
+    const cLimit = workers.filter(w => w.status === 'limit').length;
+    const cIdle = workers.filter(w => w.status === 'idle').length;
+    const cDone = workers.filter(w => w.status === 'done').length;
+    const totalChars = rooms.length + workers.length; // ยมบาล + ลูกทีม
+
+    statsStrip.innerHTML = `
+      <span class="stat-pill">🏰 ${rooms.length} ห้องทีม</span>
+      <span>·</span>
+      <span class="stat-pill">👥 ${totalChars} ตน (ยมบาล ${rooms.length} + ลูกทีม ${workers.length})</span>
+      <span>·</span>
+      <span class="stat-pill"><span class="dot" style="background:#39d98a"></span>${cWork}</span>
+      <span class="stat-pill"><span class="dot" style="background:#ffd166"></span>${cWait}</span>
+      <span class="stat-pill"><span class="dot" style="background:#ff4d4f"></span>${cLimit}</span>
+      <span class="stat-pill"><span class="dot" style="background:#c084fc"></span>${cIdle + cDone}</span>
+    `;
+  }
+
+  function updateRoomButtonsUI(activeCount) {
+    document.querySelectorAll('.room-count-btn').forEach(btn => {
+      const n = Number(btn.dataset.count);
+      btn.classList.toggle('active', n === activeCount);
+    });
+  }
+
+  function showToast(msg) {
+    toastEl.textContent = msg;
+    toastEl.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => toastEl.classList.remove('show'), 3300);
+  }
+
+  function hitTestMouse(mx, my) {
+    // 1. ตรวจตัวละครลูกทีมก่อน
+    let bestWorker = null;
+    let bestDist = Math.max(14, cam.tileW * 0.75);
+    workers.forEach(w => {
+      if (w.summonDelay > 0) return;
+      let wz = 0.55;
+      if (w.inCage) wz = 1.3;
+      if (w.inPot) wz = 1.1;
+      const p = iso(w.wx, w.wy, wz);
+      const d = Math.hypot(mx - p.x, my - p.y);
+      if (d < bestDist) {
+        bestDist = d;
+        bestWorker = w;
+      }
+    });
+    if (bestWorker) {
+      return { type: 'worker', worker: bestWorker, room: bestWorker.room };
+    }
+
+    // 2. ตรวจยมบาลหัวหน้าห้อง
+    for (const r of rooms) {
+      const p = iso(r.throne.wx, r.throne.wy, (r.zOffset || 0) + 1.4);
+      if (Math.hypot(mx - p.x, my - p.y) < Math.max(16, cam.tileW * 0.9)) {
+        return { type: 'yama', room: r };
+      }
+    }
+
+    // 3. ตรวจกรอบป้ายชื่อห้อง หรือพื้นเกาะห้อง
+    for (const r of rooms) {
+      if (r._headerBox) {
+        const b = r._headerBox;
+        if (mx >= b.x && mx <= b.x + b.w && my >= b.y && my <= b.y + b.h) {
+          return { type: 'room', room: r };
+        }
+      }
+    }
+
+    // แปลงพิกัดจอกลับเป็นพิกัดโลกที่ wz = 0 เพื่อเช็กว่าชี้ห้องไหน
+    const dx = mx - cam.cx;
+    const dy = my - cam.cy;
+    const wx = 0.5 * (dx / cam.tileW + dy / cam.tileH);
+    const wy = 0.5 * (dy / cam.tileH - dx / cam.tileW);
+
+    for (const r of rooms) {
+      if (wx >= r.minX && wx <= r.maxX && wy >= r.minY && wy <= r.maxY) {
+        return { type: 'room', room: r };
+      }
+    }
+    if (wx >= hub.minX && wx <= hub.maxX && wy >= hub.minY && wy <= hub.maxY) {
+      return { type: 'hub', wx, wy };
+    }
+    return null;
+  }
+
+  function updateTooltip(mx, my) {
+    hoveredEntity = hitTestMouse(mx, my);
+    if (!hoveredEntity) {
+      tooltipEl.style.display = 'none';
+      return;
+    }
+
+    let html = '';
+    if (hoveredEntity.type === 'worker') {
+      const w = hoveredEntity.worker;
+      const st = STATUS_META[w.status];
+      const moving = w.path && w.path.length > 0 ? ' (กำลังเดินย้ายโซน)' : '';
+      html = `
+        <div class="tooltip-title">${w.name} · <span style="color:${st.color}">${st.label}${moving}</span></div>
+        <div>ทีม: <strong>${w.room.name}</strong></div>
+        <div class="tooltip-sub">${w.taskText}</div>
+      `;
+    } else if (hoveredEntity.type === 'yama') {
+      const r = hoveredEntity.room;
+      const count = workers.filter(w => w.room === r).length;
+      html = `
+        <div class="tooltip-title">👑 ${r.leadName} (หัวหน้าห้อง)</div>
+        <div>ห้องทีม: <strong>${r.name}</strong> · ลูกทีม ${count} คน</div>
+        <div class="tooltip-sub">ประทับบัลลังก์หิน 2 ชั้น คอยพิพากษางานลูกทีม</div>
+      `;
+    } else if (hoveredEntity.type === 'room') {
+      const r = hoveredEntity.room;
+      const rw = workers.filter(w => w.room === r);
+      html = `
+        <div class="tooltip-title">🏰 ห้องทีม: ${r.name}</div>
+        <div class="tooltip-sub">ลูกทีม ${rw.length} คน · คลิกเพื่อโฟกัสและกางป้ายชื่อทุกคนในห้องนี้</div>
+      `;
+    } else if (hoveredEntity.type === 'hub') {
+      html = `
+        <div class="tooltip-title">🔥 ลานส่วนกลางนรก (20 × 18 ม.)</div>
+        <div class="tooltip-sub">ซุ้มคำขวัญ “อยู่กันแบบครอบครัว” · วงเวทย์อัญเชิญ · คุก Rate Limit · หม้อต้มใหญ่ · ห้องประชุมไม่รู้จบ · เซิร์ฟเวอร์นรก</div>
+      `;
+    }
+
+    if (html) {
+      tooltipEl.innerHTML = html;
+      tooltipEl.style.display = 'block';
+      tooltipEl.style.left = Math.min(viewW - 270, mx + 14) + 'px';
+      tooltipEl.style.top = Math.min(viewH - 95, my + 14) + 'px';
+    } else {
+      tooltipEl.style.display = 'none';
+    }
+  }
+
+  // ==================== ผูก Event ปุ่มและเมาส์ ====================
+  function resizeCanvas() {
+    viewW = window.innerWidth;
+    viewH = window.innerHeight;
+    dpr = Math.min(window.devicePixelRatio || 1, 2);
+    canvas.width = Math.floor(viewW * dpr);
+    canvas.height = Math.floor(viewH * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    if (hub) fitCamera(false);
+  }
+
+  window.addEventListener('resize', resizeCanvas);
+
+  document.querySelectorAll('.room-count-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const cnt = Number(btn.dataset.count);
+      setRoomCount(cnt);
+      showToast(`จัดผังนรก ${cnt} ห้องทีมเรียบร้อย (เดินเชื่อมสะพานโซ่สู่ลานส่วนกลางทุกห้อง)`);
+    });
+  });
+
+  document.getElementById('btnFit').addEventListener('click', () => {
+    selectedRoomId = null;
+    fitCamera(false);
+  });
+
+  document.getElementById('btnSummonTeam').addEventListener('click', summonNewTeam);
+  document.getElementById('btnSummonWorker').addEventListener('click', summonNewWorker);
+  document.getElementById('btnRandomStatus').addEventListener('click', randomizeStatuses);
+
+  const btnLabelMode = document.getElementById('btnLabelMode');
+  btnLabelMode.addEventListener('click', () => {
+    labelMode = (labelMode + 1) % LABEL_MODE_NAMES.length;
+    btnLabelMode.textContent = LABEL_MODE_NAMES[labelMode];
+  });
+
+  const notesHeader = document.getElementById('notesHeader');
+  const notesBody = document.getElementById('notesBody');
+  const notesToggleText = document.getElementById('notesToggleText');
+  notesHeader.addEventListener('click', () => {
+    const collapsed = notesBody.classList.toggle('collapsed');
+    notesToggleText.textContent = collapsed ? 'เปิดอ่าน ▴' : 'ย่อ ▾';
+  });
+
+  // ลากเมาส์เลื่อนผัง / คลิกเลือกห้อง / ล้อเมาส์ซูม
+  canvas.addEventListener('mousedown', e => {
+    cam.dragging = true;
+    cam.movedDuringDrag = false;
+    cam.dragStartX = e.clientX;
+    cam.dragStartY = e.clientY;
+    cam.camStartX = cam.cx;
+    cam.camStartY = cam.cy;
+  });
+
+  window.addEventListener('mousemove', e => {
+    mouseX = e.clientX;
+    mouseY = e.clientY;
+    if (cam.dragging) {
+      const dx = e.clientX - cam.dragStartX;
+      const dy = e.clientY - cam.dragStartY;
+      if (Math.hypot(dx, dy) > 4) cam.movedDuringDrag = true;
+      cam.cx = cam.camStartX + dx;
+      cam.cy = cam.camStartY + dy;
+      cam.targetCx = cam.cx;
+      cam.targetCy = cam.cy;
+    } else {
+      updateTooltip(mouseX, mouseY);
+    }
+  });
+
+  window.addEventListener('mouseup', e => {
+    if (cam.dragging && !cam.movedDuringDrag) {
+      const hit = hitTestMouse(e.clientX, e.clientY);
+      if (hit && hit.room) {
+        selectedRoomId = selectedRoomId === hit.room.id ? null : hit.room.id;
+        if (selectedRoomId) {
+          showToast(`โฟกัสห้อง “${hit.room.name}” — กางป้ายชื่อลูกทีมในห้องครบทุกคน`);
+        }
+      } else {
+        selectedRoomId = null;
+      }
+    }
+    cam.dragging = false;
+  });
+
+  canvas.addEventListener('wheel', e => {
+    e.preventDefault();
+    const zoomFactor = e.deltaY < 0 ? 1.12 : 0.89;
+    const oldTw = cam.tileW;
+    const newTw = clamp(oldTw * zoomFactor, 5.2, 38);
+    const scale = newTw / oldTw;
+
+    // ซูมโดยยึดจุดใต้เมาส์เป็นศูนย์กลาง
+    cam.cx = e.clientX - (e.clientX - cam.cx) * scale;
+    cam.cy = e.clientY - (e.clientY - cam.cy) * scale;
+    cam.tileW = newTw;
+    cam.targetTileW = newTw;
+    cam.targetCx = cam.cx;
+    cam.targetCy = cam.cy;
+  }, { passive: false });
+
+  // ==================== เริ่มต้นรันที่ตัวอย่าง 8 ห้อง (~72 ตัวละคร) ====================
+  resizeCanvas();
+  initAtmosphere();
+  setRoomCount(8);
+
+  let lastTime = performance.now();
+  function loop(now) {
+    const dt = Math.min(0.05, (now - lastTime) / 1000);
+    lastTime = now;
+    const t = now / 1000;
+
+    updateSimulation(dt);
+    renderScene(t, dt);
+    requestAnimationFrame(loop);
+  }
+  requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>

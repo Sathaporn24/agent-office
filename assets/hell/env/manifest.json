@@ -1,0 +1,281 @@
+{
+  "batch": "hell/env",
+  "items": [
+    {
+      "file": "hell/env/floor_basalt_1x1_a.glb",
+      "tris": 68,
+      "bbox": [
+        0.96,
+        0.315,
+        0.96
+      ],
+      "materials": [
+        "H_basalt",
+        "H_basalt_dark",
+        "H_cracked_stone"
+      ],
+      "animations": []
+    },
+    {
+      "file": "hell/env/floor_basalt_1x1_b.glb",
+      "tris": 68,
+      "bbox": [
+        0.96,
+        0.308,
+        0.96
+      ],
+      "materials": [
+        "H_basalt",
+        "H_basalt_dark",
+        "H_cracked_stone"
+      ],
+      "animations": []
+    },
+    {
+      "file": "hell/env/floor_basalt_1x1_c.glb",
+      "tris": 68,
+      "bbox": [
+        0.96,
+        0.319,
+        0.96
+      ],
+      "materials": [
+        "H_basalt",
+        "H_basalt_dark",
+        "H_cracked_stone"
+      ],
+      "animations": []
+    },
+    {
+      "file": "hell/env/floor_basalt_1x1_d.glb",
+      "tris": 68,
+      "bbox": [
+        0.96,
+        0.311,
+        0.96
+      ],
+      "materials": [
+        "H_basalt",
+        "H_basalt_dark",
+        "H_cracked_stone"
+      ],
+      "animations": []
+    },
+    {
+      "file": "hell/env/floor_edge_lava.glb",
+      "tris": 154,
+      "bbox": [
+        1.0,
+        1.091,
+        1.1
+      ],
+      "materials": [
+        "H_basalt",
+        "H_basalt_dark",
+        "LAVA_flow"
+      ],
+      "animations": []
+    },
+    {
+      "file": "hell/env/floor_edge_lava_corner.glb",
+      "tris": 140,
+      "bbox": [
+        1.1,
+        1.091,
+        1.1
+      ],
+      "materials": [
+        "H_basalt",
+        "H_basalt_dark",
+        "LAVA_flow"
+      ],
+      "animations": []
+    },
+    {
+      "file": "hell/env/wall_volcanic_1m_a.glb",
+      "tris": 252,
+      "bbox": [
+        1.0,
+        5.5,
+        0.592
+      ],
+      "materials": [
+        "H_basalt",
+        "H_basalt_dark",
+        "H_obsidian"
+      ],
+      "animations": []
+    },
+    {
+      "file": "hell/env/wall_volcanic_1m_b.glb",
+      "tris": 252,
+      "bbox": [
+        1.0,
+        5.5,
+        0.594
+      ],
+      "materials": [
+        "H_basalt",
+        "H_basalt_dark",
+        "H_obsidian"
+      ],
+      "animations": []
+    },
+    {
+      "file": "hell/env/wall_volcanic_1m_c.glb",
+      "tris": 252,
+      "bbox": [
+        1.0,
+        5.5,
+        0.591
+      ],
+      "materials": [
+        "H_basalt",
+        "H_basalt_dark",
+        "H_obsidian"
+      ],
+      "animations": []
+    },
+    {
+      "file": "hell/env/wall_banner_mount_s.glb",
+      "tris": 128,
+      "bbox": [
+        1.6,
+        0.17,
+        0.275
+      ],
+      "materials": [
+        "H_gold_trim",
+        "H_iron_rust"
+      ],
+      "animations": []
+    },
+    {
+      "file": "hell/env/wall_banner_mount_l.glb",
+      "tris": 128,
+      "bbox": [
+        5.4,
+        0.17,
+        0.275
+      ],
+      "materials": [
+        "H_gold_trim",
+        "H_iron_rust"
+      ],
+      "animations": []
+    },
+    {
+      "file": "hell/env/pillar_spike_s.glb",
+      "tris": 84,
+      "bbox": [
+        0.537,
+        1.2,
+        0.62
+      ],
+      "materials": [
+        "H_basalt_dark",
+        "H_obsidian"
+      ],
+      "animations": []
+    },
+    {
+      "file": "hell/env/pillar_spike_m.glb",
+      "tris": 84,
+      "bbox": [
+        0.71,
+        2.2,
+        0.82
+      ],
+      "materials": [
+        "H_basalt_dark",
+        "H_obsidian"
+      ],
+      "animations": []
+    },
+    {
+      "file": "hell/env/pillar_spike_l.glb",
+      "tris": 84,
+      "bbox": [
+        0.814,
+        3.4,
+        0.94
+      ],
+      "materials": [
+        "H_basalt_dark",
+        "H_obsidian"
+      ],
+      "animations": []
+    },
+    {
+      "file": "hell/env/chain_link.glb",
+      "tris": 36,
+      "bbox": [
+        0.109,
+        0.2,
+        0.024
+      ],
+      "materials": [
+        "H_iron_rust"
+      ],
+      "animations": []
+    },
+    {
+      "file": "hell/env/chain_1m.glb",
+      "tris": 288,
+      "bbox": [
+        0.109,
+        1.0,
+        0.109
+      ],
+      "materials": [
+        "H_iron_rust"
+      ],
+      "animations": []
+    },
+    {
+      "file": "hell/env/dais_2tier.glb",
+      "tris": 152,
+      "bbox": [
+        4.2,
+        0.6,
+        3.0
+      ],
+      "materials": [
+        "H_basalt",
+        "H_basalt_dark",
+        "H_gold_trim"
+      ],
+      "animations": []
+    },
+    {
+      "file": "hell/env/stairs_dais.glb",
+      "tris": 180,
+      "bbox": [
+        1.4,
+        0.6,
+        1.71
+      ],
+      "materials": [
+        "H_basalt",
+        "H_gold_trim"
+      ],
+      "animations": []
+    },
+    {
+      "file": "hell/env/hell_gate.glb",
+      "tris": 1180,
+      "bbox": [
+        2.42,
+        4.0,
+        0.642
+      ],
+      "materials": [
+        "EMBER_glow",
+        "H_basalt_dark",
+        "H_iron_rust",
+        "H_obsidian"
+      ],
+      "animations": []
+    }
+  ]
+}

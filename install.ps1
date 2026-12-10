@@ -52,10 +52,68 @@ function Test-Port($port) {
 # a copy running from a git clone is left alone.
 function Stop-AppServer {
   $pattern = [regex]::Escape((Join-Path $App 'server.js'))
-  Get-CimInstance Win32_Process -Filter "Name='node.exe'" | Where-Object { $_.CommandLine -match $pattern } | ForEach-Object {
-    Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue
-    Say "stopped the old server (pid $($_.ProcessId))"
+  $procs = @(Get-CimInstance Win32_Process -Filter "Name='node.exe'" | Where-Object { $_.CommandLine -match $pattern })
+  foreach ($p in $procs) {
+    Stop-Process -Id $p.ProcessId -Force -ErrorAction SilentlyContinue
+    Say "stopped the old server (pid $($p.ProcessId))"
   }
+  # Wait for the killed process to release handles on $App before Remove-Item runs.
+  if ($procs.Count) { Wait-Process -Id ($procs | ForEach-Object { $_.ProcessId }) -Timeout 5 -ErrorAction SilentlyContinue }
+}
+# GitHub codeload zip archives store the 40-char commit SHA as the ZIP EOCD comment at EOF.
+function Get-ZipCommit($zipPath) {
+  try {
+    $fs = [IO.File]::OpenRead($zipPath)
+    try {
+      if ($fs.Length -lt 62) { return $null }
+      $buf = New-Object byte[] 62
+      $null = $fs.Seek(-62, [IO.SeekOrigin]::End)
+      $null = $fs.Read($buf, 0, 62)
+      if ($buf[0] -eq 0x50 -and $buf[1] -eq 0x4B -and $buf[2] -eq 0x05 -and $buf[3] -eq 0x06 -and $buf[20] -eq 40 -and $buf[21] -eq 0) {
+        $sha = [Text.Encoding]::ASCII.GetString($buf, 22, 40)
+        if ($sha -match '^[0-9a-f]{40}$') { return $sha.ToLower() }
+      }
+    } finally { $fs.Dispose() }
+  } catch { }
+  return $null
+}
+function Get-RemoteCommit($repo, $branch) {
+  try {
+    $r = Invoke-RestMethod "https://api.github.com/repos/$repo/commits/$branch" -Headers @{ 'User-Agent' = 'agent-office'; 'Accept' = 'application/vnd.github+json' } -TimeoutSec 5 -UseBasicParsing
+    if ($r.sha -match '^[0-9a-f]{40}$') { return $r.sha.ToLower() }
+  } catch { }
+  return $null
+}
+function Get-GitCommit($dir) {
+  try {
+    $git = Join-Path $dir '.git'
+    if (Test-Path $git -PathType Leaf) {
+      $m = [regex]::Match((Get-Content $git -Raw), '(?m)^gitdir:\s*(.+)$')
+      if ($m.Success) { $git = [IO.Path]::GetFullPath((Join-Path $dir $m.Groups[1].Value.Trim())) }
+    }
+    $headFile = Join-Path $git 'HEAD'
+    if (-not (Test-Path $headFile)) { return $null }
+    $head = (Get-Content $headFile -Raw).Trim()
+    $sha = $head
+    if ($head -like 'ref:*') {
+      $ref = $head.Substring(4).Trim()
+      $common = $git
+      $cdFile = Join-Path $git 'commondir'
+      if (Test-Path $cdFile) { $common = [IO.Path]::GetFullPath((Join-Path $git (Get-Content $cdFile -Raw).Trim())) }
+      $refFile = Join-Path $git $ref
+      if (-not (Test-Path $refFile)) { $refFile = Join-Path $common $ref }
+      if (Test-Path $refFile) { $sha = (Get-Content $refFile -Raw).Trim() }
+      else {
+        $packed = Join-Path $common 'packed-refs'
+        if (Test-Path $packed) {
+          $line = Get-Content $packed | Where-Object { $_ -match "^([0-9a-f]{40})\s+$([regex]::Escape($ref))$" } | Select-Object -First 1
+          if ($line) { $sha = $line.Split(' ')[0] }
+        }
+      }
+    }
+    if ($sha -match '^[0-9a-f]{40}$') { return $sha.ToLower() }
+  } catch { }
+  return $null
 }
 function Set-UserPath([bool]$add) {
   $cur = [Environment]::GetEnvironmentVariable('Path', 'User')
@@ -88,6 +146,15 @@ Write-Host 'Agent Office installer' -ForegroundColor Magenta
 
 # 1. Node.js 18+
 Step 'Checking Node.js'
+# Non-interactive updates spawned by the server run with -NoProfile, so fall back to the saved node.path.
+if (-not (Get-Command node -ErrorAction SilentlyContinue)) {
+  $savedNode = Join-Path $AoHome 'node.path'
+  if (Test-Path $savedNode) {
+    $np = (Get-Content $savedNode -TotalCount 1 -ErrorAction SilentlyContinue)
+    if ($np) { $np = $np.Trim() }
+    if ($np -and (Test-Path $np)) { $env:Path = (Split-Path $np) + ';' + $env:Path }
+  }
+}
 $nodeOk = $false
 if (Get-Command node -ErrorAction SilentlyContinue) {
   $major = [int]((& node -v) -replace '^v(\d+).*', '$1')
@@ -117,12 +184,14 @@ $NodeExe = (& node -p 'process.execPath' | Select-Object -First 1)
 $tmp = Join-Path ([IO.Path]::GetTempPath()) ('agent-office-' + [guid]::NewGuid().ToString('N').Substring(0, 8))
 New-Item -ItemType Directory -Path $tmp | Out-Null
 try {
+  $version = $null
   if ($Source -and (Test-Path $Source -PathType Container)) {
     Step "Copying from $Source"
     $src = Join-Path $tmp 'src'
     # robocopy exit codes below 8 mean success
     robocopy $Source $src /E /XD .git .tmp node_modules __pycache__ _preview /XF diagnose.json /NFL /NDL /NJH /NJS /NP | Out-Null
     if ($LASTEXITCODE -ge 8) { throw "copy failed (robocopy $LASTEXITCODE)" }
+    $version = Get-GitCommit $Source
   } else {
     $zip = Join-Path $tmp 'app.zip'
     if ($Source) { Step "Using $Source"; Copy-Item $Source $zip }
@@ -132,10 +201,14 @@ try {
       $ProgressPreference = 'SilentlyContinue'
       Invoke-WebRequest "https://codeload.github.com/$Repo/zip/refs/heads/$Branch" -OutFile $zip -UseBasicParsing
     }
+    $version = Get-ZipCommit $zip
+    if (-not $version -and -not $Source) { $version = Get-RemoteCommit $Repo $Branch }
     Expand-Archive $zip (Join-Path $tmp 'x')
     $src = (Get-ChildItem (Join-Path $tmp 'x') -Directory | Select-Object -First 1).FullName
   }
   if (-not (Test-Path (Join-Path $src 'server.js'))) { throw 'the download does not contain server.js' }
+  # Write without BOM so server.js reads the bare commit SHA on GET /api/version.
+  if ($version) { [IO.File]::WriteAllText((Join-Path $src 'VERSION'), "$version`n") }
 
   # 3. Replace the old copy; runs\ and config.json live outside app\ and are kept
   Step "Installing to $App"
@@ -183,4 +256,4 @@ Write-Host ''
 Say 'Tips'
 Say ' - Open it any time with the Agent Office icon on your desktop (starts the server if needed).'
 Say ' - Claude Code and Codex show up by themselves. Any other agent tool:  ao run -- <command>'
-Say ' - Update: run the same install command again.'
+Say ' - Update: use the update button in the dashboard, or run the same install command again.'

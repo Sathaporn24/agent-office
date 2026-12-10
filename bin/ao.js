@@ -4,14 +4,15 @@
  *
  *   ao run [options] -- <command> [args...]   run a command; the office shows it RUNNING, then DONE or FAILED by exit code
  *   ao report <state> [options]               one status line, for a tool's hooks or your own scripts
- *                                             state: start | working | waiting | done | failed | limit | denied | stopped
+ *                                             state: start | working (running) | waiting | done | failed | limit | denied | stopped
  *   ao list                                   recent runs, as the office reads them
  *
  * Options  --tool <name>     who does the work (default: the command's name, e.g. opencode → OpenCode)
  *          --title "<text>"  what the task is (default: the command's arguments)
- *          --id <id>         run id; reuse it to update the same run (report defaults to $AO_RUN_ID, then the tool name)
+ *          --id <id>         run id; reuse it to update the same run (report defaults to $AO_RUN_ID, then one run per team/tool)
  *          --cwd <path>      project folder (default: the current folder)
- *          --lead            show as a lead (a session you drive) instead of a worker under its tool
+ *          --team "<name>"   show in a virtual team room (up to 60 characters); use distinct ids for multiple members
+ *          --lead            show as a lead (a session you drive)
  *          --model <name>  --effort <level>  --note "<what it is doing now>"  --error "<text>"  --resume <id>
  *          --tokens <input>,<output>   running total, if the tool tells you
  *
@@ -21,6 +22,7 @@ const fs = require('fs');
 const path = require('path');
 const os = require('os');
 const { spawn } = require('child_process');
+const { createHash } = require('crypto');
 
 const AO_HOME = process.env.AGENT_OFFICE_HOME || path.join(os.homedir(), '.agent-office');
 const RUNS = path.join(AO_HOME, 'runs');
@@ -83,7 +85,7 @@ function common(o, isNew) {
   const tokens = o.tokens ? o.tokens.split(',').map(Number) : null;
   return {
     tool: o.tool, title: o.title, cwd: o.cwd ? path.resolve(o.cwd) : isNew ? process.cwd() : undefined, model: o.model, effort: o.effort,
-    role: o.lead ? 'lead' : undefined, note: o.note, error: o.error, resume: o.resume,
+    team: o.team, role: o.lead ? 'lead' : undefined, note: o.note, error: o.error, resume: o.resume,
     tokens: tokens && tokens.every(n => Number.isFinite(n)) ? { input: tokens[0] || 0, output: tokens[1] || 0 } : undefined,
   };
 }
@@ -146,10 +148,11 @@ function run(o) {
 }
 
 function report(o) {
-  const state = o._[1];
+  const state = o._[1] === 'running' ? 'working' : o._[1];
   if (!STATES.includes(state)) fail(`state ต้องเป็น ${STATES.join(' | ')}`);
   const tool = o.tool || (o.id ? '' : 'tool');
-  const id = o.id || process.env.AO_RUN_ID || slug(tool);
+  const teamPrefix = o.team ? createHash('sha256').update(o.team).digest('hex').slice(0, 16) + '-' : '';
+  const id = o.id || process.env.AO_RUN_ID || teamPrefix + slug(tool);
   const first = !fs.existsSync(fileOf(id));
   if (first && !o.tool) fail('run ใหม่ต้องมี --tool <ชื่อเครื่องมือ>');
   const exit = o.exit != null ? Number(o.exit) : undefined;
@@ -169,6 +172,7 @@ function list() {
 }
 
 const o = parseArgs(process.argv.slice(2));
+if (o.team) o.team = Array.from(o.team.trim()).slice(0, 60).join('');
 const cmd = o._[0];
 if (o.help || !cmd || cmd === 'help') usage();
 else if (cmd === 'run') run(o);

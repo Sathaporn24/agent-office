@@ -1,0 +1,209 @@
+{
+  "batch": "hell/characters",
+  "items": [
+    {
+      "file": "hell/characters/acc_yama_crown.glb",
+      "tris": 352,
+      "bbox": [
+        0.706,
+        0.773,
+        0.555
+      ],
+      "materials": [
+        "H_gem",
+        "H_gold_trim"
+      ],
+      "animations": [],
+      "socket": "sock_head_top"
+    },
+    {
+      "file": "hell/characters/acc_yama_robe.glb",
+      "tris": 408,
+      "bbox": [
+        0.788,
+        0.897,
+        0.736
+      ],
+      "materials": [
+        "H_cloth_red",
+        "H_gold_trim"
+      ],
+      "animations": [],
+      "socket": "sock_back"
+    },
+    {
+      "file": "hell/characters/acc_yama_trident.glb",
+      "tris": 194,
+      "bbox": [
+        0.455,
+        1.787,
+        0.065
+      ],
+      "materials": [
+        "H_gold_trim",
+        "H_iron_rust"
+      ],
+      "animations": [],
+      "socket": "sock_hand.R"
+    },
+    {
+      "file": "hell/characters/acc_yama_trident_free.glb",
+      "tris": 194,
+      "bbox": [
+        0.434,
+        1.8,
+        0.065
+      ],
+      "materials": [
+        "H_gold_trim",
+        "H_iron_rust"
+      ],
+      "placement": "ground",
+      "animations": [],
+      "socket": null
+    },
+    {
+      "file": "hell/characters/acc_yama_face.glb",
+      "tris": 108,
+      "bbox": [
+        0.34,
+        0.358,
+        0.079
+      ],
+      "materials": [
+        "C_hair"
+      ],
+      "animations": [],
+      "socket": "sock_face"
+    },
+    {
+      "file": "hell/characters/acc_tie_loose.glb",
+      "tris": 112,
+      "bbox": [
+        0.085,
+        0.307,
+        0.037
+      ],
+      "materials": [
+        "C_accent"
+      ],
+      "animations": [],
+      "socket": "sock_back"
+    },
+    {
+      "file": "hell/characters/acc_badge_damned.glb",
+      "tris": 72,
+      "bbox": [
+        0.244,
+        0.358,
+        0.223
+      ],
+      "materials": [
+        "H_iron_rust",
+        "H_paper_old"
+      ],
+      "animations": [],
+      "socket": "sock_back"
+    },
+    {
+      "file": "hell/characters/acc_eyebags.glb",
+      "tris": 64,
+      "bbox": [
+        0.308,
+        0.039,
+        0.023
+      ],
+      "materials": [
+        "C_eyebag"
+      ],
+      "animations": [],
+      "socket": "sock_face"
+    },
+    {
+      "file": "hell/characters/acc_hair_messy_a.glb",
+      "tris": 156,
+      "bbox": [
+        0.48,
+        0.243,
+        0.484
+      ],
+      "materials": [
+        "C_hair"
+      ],
+      "animations": [],
+      "socket": "sock_head_top"
+    },
+    {
+      "file": "hell/characters/acc_hair_messy_b.glb",
+      "tris": 156,
+      "bbox": [
+        0.504,
+        0.206,
+        0.484
+      ],
+      "materials": [
+        "C_hair"
+      ],
+      "animations": [],
+      "socket": "sock_head_top"
+    },
+    {
+      "file": "hell/characters/acc_hair_messy_c.glb",
+      "tris": 156,
+      "bbox": [
+        0.479,
+        0.267,
+        0.484
+      ],
+      "materials": [
+        "C_hair"
+      ],
+      "animations": [],
+      "socket": "sock_head_top"
+    },
+    {
+      "file": "hell/characters/acc_shirt_torn.glb",
+      "tris": 164,
+      "bbox": [
+        0.525,
+        0.532,
+        0.09
+      ],
+      "materials": [
+        "C_top"
+      ],
+      "animations": [],
+      "socket": "sock_back"
+    },
+    {
+      "file": "hell/characters/acc_mug_coffee.glb",
+      "tris": 200,
+      "bbox": [
+        0.182,
+        0.141,
+        0.131
+      ],
+      "materials": [
+        "C_hair",
+        "H_iron_rust"
+      ],
+      "animations": [],
+      "socket": "sock_hand.L"
+    },
+    {
+      "file": "hell/characters/acc_papers.glb",
+      "tris": 176,
+      "bbox": [
+        0.265,
+        0.313,
+        0.039
+      ],
+      "materials": [
+        "H_iron_rust",
+        "H_paper_old"
+      ],
+      "animations": [],
+      "socket": "sock_hand.L"
+    }
+  ]
+}

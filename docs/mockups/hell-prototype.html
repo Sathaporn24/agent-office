@@ -1,0 +1,485 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Hell Mode · ต้นแบบยืนยันแนวภาพ</title>
+<style>
+@font-face{font-family:'Plex Thai';font-weight:600;src:url(../../assets/vendor/npm/@fontsource/ibm-plex-sans-thai@5/files/ibm-plex-sans-thai-thai-600-normal.woff2) format('woff2')}
+@font-face{font-family:'Plex Thai';font-weight:600;src:url(../../assets/vendor/npm/@fontsource/ibm-plex-sans-thai@5/files/ibm-plex-sans-thai-latin-600-normal.woff2) format('woff2');unicode-range:U+0000-00FF}
+html,body{margin:0;height:100%;background:#0c0809;color:#f4e9e4;font:14px 'Plex Thai',system-ui,sans-serif;overflow:hidden}
+#stage{position:fixed;inset:0}
+.bar{position:fixed;left:12px;top:12px;display:flex;gap:8px;align-items:center;z-index:5;flex-wrap:wrap}
+.bar b{font-size:15px;margin-right:6px}
+.bar button{background:#2a1a1b;color:#f4e9e4;border:1px solid #5a2d24;border-radius:8px;padding:6px 12px;font:inherit;cursor:pointer}
+.bar button[aria-pressed=true]{background:#7a1f12;border-color:#ff7a3a}
+.stats{position:fixed;right:12px;bottom:12px;font:12px ui-monospace,monospace;color:#c9a99d;background:#1a1011cc;padding:6px 10px;border-radius:8px}
+.note{position:fixed;left:12px;bottom:12px;max-width:520px;font-size:12px;color:#c9a99d;background:#1a1011cc;padding:8px 12px;border-radius:8px}
+.zone{font-size:12px;padding:3px 10px;border-radius:999px;background:#1b0f10e6;border:1px solid #8a3a22;color:#ffd8c2;white-space:nowrap;pointer-events:none}
+</style>
+</head>
+<body>
+<div id="stage"></div>
+<div class="bar">
+  <b>Hell Mode · ต้นแบบ</b>
+  <button id="fx" aria-pressed="true">เอฟเฟกต์แสง: เปิด</button>
+  <button id="dispatch">สาธิต: ยมบาลสั่งงาน</button>
+  <button id="cam">มุมกล้อง: iso</button>
+</div>
+<div class="note">ต้นแบบยืนยันแนวภาพ: ทรง สัดส่วน สี อารมณ์ · โมเดลในหน้านี้ปั้นด้วย Three.js geometry ชั่วคราว ตัวละครใช้ rig และ animation จริงจาก <code>characters/base.glb</code> · ไม่มีข้อมูล agent จริงในหน้านี้</div>
+<div class="stats" id="stats"></div>
+
+<script type="importmap">
+{"imports":{"three":"../../assets/vendor/npm/three@0.170.0/build/three.module.js","three/addons/":"../../assets/vendor/npm/three@0.170.0/examples/jsm/"}}
+</script>
+<script type="module">
+import * as THREE from 'three';
+import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
+import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
+import {CSS2DRenderer,CSS2DObject} from 'three/addons/renderers/CSS2DRenderer.js';
+import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
+import {EffectComposer} from 'three/addons/postprocessing/EffectComposer.js';
+import {RenderPass} from 'three/addons/postprocessing/RenderPass.js';
+import {UnrealBloomPass} from 'three/addons/postprocessing/UnrealBloomPass.js';
+import {OutputPass} from 'three/addons/postprocessing/OutputPass.js';
+
+const A='../../assets/';
+const host=document.getElementById('stage');
+await document.fonts.load('600 64px "Plex Thai"','อยู่กันแบบครอบครัว');
+
+/* ---------- palette & shared materials (flat-shaded low-poly) ---------- */
+const P={basalt:'#3a2e30',basaltDark:'#231c1f',basaltLight:'#4a3a3a',obsidian:'#141016',iron:'#3b302c',rust:'#6b3a2a',
+  gold:'#d4a437',copper:'#b4633a',cloth:'#7a1010',bone:'#d8ccb4',paper:'#d9cdb0'};
+const M=(color,o={})=>new THREE.MeshStandardMaterial({color,roughness:.88,metalness:0,flatShading:true,...o});
+const MAT={
+  basalt:M(P.basalt),basaltDark:M(P.basaltDark),basaltLight:M(P.basaltLight),
+  obsidian:M(P.obsidian,{roughness:.25,metalness:.2}),iron:M(P.iron,{roughness:.6,metalness:.55}),rust:M(P.rust,{roughness:.8,metalness:.3}),
+  gold:M(P.gold,{roughness:.35,metalness:.8,emissive:'#3a2400',emissiveIntensity:.4}),copper:M(P.copper,{roughness:.4,metalness:.75}),
+  cloth:M(P.cloth,{roughness:.95}),bone:M(P.bone),paper:M(P.paper),
+  ember:new THREE.MeshBasicMaterial({color:'#ff6a24'}),
+};
+const geoCache=new Map();
+const G=(key,make)=>{if(!geoCache.has(key))geoCache.set(key,make());return geoCache.get(key)};
+const mesh=(geo,mat,x=0,y=0,z=0,parent)=>{const m=new THREE.Mesh(geo,mat);m.position.set(x,y,z);m.castShadow=m.receiveShadow=true;(parent||world).add(m);return m};
+// Seeded random so the room looks the same on every reload (art review compares screenshots).
+let seed=7;const rnd=()=>{seed=(seed*16807)%2147483647;return(seed-1)/2147483646};
+const jitter=(geo,amt)=>{const p=geo.attributes.position,seen=new Map();
+  for(let i=0;i<p.count;i++){const k=[p.getX(i),p.getY(i),p.getZ(i)].map(v=>v.toFixed(3)).join();
+    if(!seen.has(k))seen.set(k,[(rnd()-.5)*amt,(rnd()-.5)*amt,(rnd()-.5)*amt]);const d=seen.get(k);
+    p.setXYZ(i,p.getX(i)+d[0],p.getY(i)+d[1],p.getZ(i)+d[2])}
+  geo.computeVertexNormals();return geo};
+
+/* ---------- renderer / camera ---------- */
+const renderer=new THREE.WebGLRenderer({antialias:true});renderer.info.autoReset=false;
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.outputColorSpace=THREE.SRGBColorSpace;
+renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.45;
+renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+host.appendChild(renderer.domElement);
+const labels=new CSS2DRenderer();labels.domElement.style.cssText='position:absolute;inset:0;pointer-events:none';host.appendChild(labels.domElement);
+const scene=new THREE.Scene();scene.background=new THREE.Color('#0c0809');
+const world=new THREE.Group();scene.add(world);
+const camera=new THREE.OrthographicCamera(-1,1,1,-1,.1,200);
+const target=new THREE.Vector3(6,1.2,4.6);
+let camDir=new THREE.Vector3(1,.95,1).normalize();
+const composer=new EffectComposer(renderer);composer.addPass(new RenderPass(scene,camera));
+const bloom=new UnrealBloomPass(new THREE.Vector2(1,1),.38,.45,.9);composer.addPass(bloom);composer.addPass(new OutputPass());
+
+// Lights: one cool-violet hemisphere so stone reads without effects, one warm key, a few torch point lights.
+const hemi=new THREE.HemisphereLight('#8a7896','#3a1608',1.6);scene.add(hemi);
+const key=new THREE.DirectionalLight('#ffb27a',1.5);key.position.set(14,18,12);key.target.position.copy(target);
+key.castShadow=true;key.shadow.mapSize.set(2048,2048);Object.assign(key.shadow.camera,{left:-12,right:12,top:12,bottom:-12,near:1,far:60});key.shadow.bias=-.0005;
+scene.add(key,key.target);
+const torchLights=[];
+
+/* ---------- canvas textures ---------- */
+function canvasTex(w,h,draw,srgb=true){const c=document.createElement('canvas');c.width=w;c.height=h;draw(c.getContext('2d'),w,h);
+  const t=new THREE.CanvasTexture(c);if(srgb)t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=8;return t}
+// Torn cloth banner with Thai text. Bottom edge cut into ragged points; alpha carries the tears.
+function bannerTex(lines,{w=1024,h=420,cloth='#6e0f0c',ink='#ffd9a8',size=110}={}){
+  return canvasTex(w,h,(g)=>{
+    g.fillStyle=cloth;g.beginPath();g.moveTo(0,0);g.lineTo(w,0);
+    let x=w;while(x>0){const nx=Math.max(0,x-40-rnd()*50);g.lineTo((x+nx)/2,h-rnd()*70);g.lineTo(nx,h-40-rnd()*40);x=nx}
+    g.closePath();g.fill();
+    g.globalCompositeOperation='source-atop';
+    for(let i=0;i<900;i++){g.fillStyle=`rgba(0,0,0,${rnd()*.18})`;g.fillRect(rnd()*w,rnd()*h,2+rnd()*10,1+rnd()*3)}
+    g.fillStyle='rgba(0,0,0,.35)';g.fillRect(0,0,w,14);
+    g.globalCompositeOperation='source-over';
+    g.textAlign='center';g.textBaseline='middle';
+    const step=size*1.15, y0=h*.44-(lines.length-1)*step/2;
+    lines.forEach((t,i)=>{g.font=`600 ${size}px "Plex Thai"`;g.lineWidth=size*.12;g.strokeStyle='#1a0504';g.strokeText(t,w/2,y0+i*step);
+      g.fillStyle=ink;g.shadowColor='#ff5a1f';g.shadowBlur=18;g.fillText(t,w/2,y0+i*step);g.shadowBlur=0});
+  });
+}
+function signTex(text,{w=512,h=128,bg='#1b0b0a',ink='#ffb37a',size=64}={}){
+  return canvasTex(w,h,g=>{g.fillStyle=bg;g.fillRect(0,0,w,h);g.strokeStyle='#8a3a22';g.lineWidth=8;g.strokeRect(6,6,w-12,h-12);
+    g.font=`600 ${size}px "Plex Thai"`;g.textAlign='center';g.textBaseline='middle';g.fillStyle=ink;g.shadowColor='#ff5a1f';g.shadowBlur=14;g.fillText(text,w/2,h/2+4)});
+}
+// Glow that shows through the gaps between floor slabs: hot near the lava edges, dark elsewhere.
+const underTex=canvasTex(256,256,(g,w,h)=>{g.fillStyle='#120606';g.fillRect(0,0,w,h);
+  const blob=(x,y,r,a)=>{const gr=g.createRadialGradient(x,y,0,x,y,r);gr.addColorStop(0,`rgba(255,90,31,${a})`);gr.addColorStop(1,'rgba(255,90,31,0)');g.fillStyle=gr;g.fillRect(0,0,w,h)};
+  for(let i=0;i<14;i++)blob(w*(.55+rnd()*.45),h*(.6+rnd()*.4),40+rnd()*60,.8);
+  for(let i=0;i<6;i++)blob(rnd()*w,rnd()*h,20+rnd()*30,.5);
+});
+const screenTex=canvasTex(256,160,(g,w,h)=>{g.fillStyle='#1a0505';g.fillRect(0,0,w,h);
+  for(let y=14;y<h-8;y+=11){let x=12+(y%3)*10;while(x<w-20){const l=8+rnd()*40;g.fillStyle=rnd()<.15?'#ffcf6a':rnd()<.5?'#ff6a3a':'#a8341c';g.fillRect(x,y,l,5);x+=l+6}}
+  g.fillStyle='#ff3b1f';g.font='bold 20px monospace';g.fillText('ERROR ×99',w-120,h-10)});
+
+/* ---------- lava shader (one material, shared time uniform) ---------- */
+const lavaU={uTime:{value:0},uGain:{value:1}};
+const lavaMat=new THREE.ShaderMaterial({uniforms:lavaU,
+  vertexShader:`varying vec2 vW;void main(){vec4 w=modelMatrix*vec4(position,1.);vW=w.xz;gl_Position=projectionMatrix*viewMatrix*w;}`,
+  fragmentShader:`uniform float uTime,uGain;varying vec2 vW;
+  float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+  float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+1.),f.x),f.y);}
+  float fbm(vec2 p){float v=0.,a=.5;for(int i=0;i<4;i++){v+=a*n(p);p*=2.1;a*=.5;}return v;}
+  void main(){vec2 p=vW*1.6;float t=uTime*.18;
+    float q=fbm(p+vec2(t,-t*.6));float r=fbm(p*1.7+q*2.2-vec2(t*.4,t));
+    float crust=smoothstep(.42,.62,r);
+    vec3 hot=mix(vec3(1.,.36,.08),vec3(1.,.78,.25),smoothstep(.2,.0,abs(r-.45)));
+    vec3 col=mix(hot,vec3(.22,.05,.03),crust);
+    gl_FragColor=vec4(col*uGain*.7,1.);
+    #include <colorspace_fragment>
+  }`});
+
+/* ---------- flame sprites ---------- */
+const flameTex=canvasTex(64,128,(g,w,h)=>{const gr=g.createRadialGradient(32,92,2,32,80,58);
+  gr.addColorStop(0,'rgba(255,240,180,1)');gr.addColorStop(.25,'rgba(255,170,60,.95)');gr.addColorStop(.6,'rgba(255,70,20,.55)');gr.addColorStop(1,'rgba(120,10,0,0)');
+  g.fillStyle=gr;g.beginPath();g.moveTo(32,4);g.bezierCurveTo(56,50,60,90,32,124);g.bezierCurveTo(4,90,8,50,32,4);g.fill()});
+const flames=[];
+function flame(x,y,z,s=1,withLight=false){
+  const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:flameTex,blending:THREE.AdditiveBlending,depthWrite:false,transparent:true}));
+  sp.position.set(x,y+.25*s,z);sp.scale.set(.35*s,.6*s,1);world.add(sp);flames.push({sp,s,ph:rnd()*10});
+  if(withLight){const L=new THREE.PointLight('#ff7a30',6,7,1.6);L.position.set(x,y+.4,z);world.add(L);torchLights.push(L)}
+}
+
+/* ---------- environment: floor, walls, lava moat ---------- */
+const W=12,D=9;
+function floor(){
+  // Under-glow plane, seen only through gaps between slabs.
+  const under=new THREE.Mesh(new THREE.PlaneGeometry(W,D),new THREE.MeshBasicMaterial({map:underTex}));
+  under.rotation.x=-Math.PI/2;under.position.set(W/2,-.06,D/2);world.add(under);
+  const slabGeo=G('slab',()=>new THREE.BoxGeometry(.94,.3,.94,1,1,1));
+  const inst=new THREE.InstancedMesh(slabGeo,M('#ffffff'),W*D);inst.receiveShadow=true;
+  const m4=new THREE.Matrix4(),q=new THREE.Quaternion(),c=new THREE.Color();let i=0;
+  for(let x=0;x<W;x++)for(let z=0;z<D;z++){
+    q.setFromEuler(new THREE.Euler((rnd()-.5)*.05,(rnd()-.5)*.08,(rnd()-.5)*.05));
+    m4.compose(new THREE.Vector3(x+.5,-.15+(rnd()-.5)*.04,z+.5),q,new THREE.Vector3(1,1,1));inst.setMatrixAt(i,m4);
+    c.set([P.basalt,P.basaltDark,P.basaltLight,'#2e2428'][Math.floor(rnd()*4)]);inst.setColorAt(i++,c);
+  }
+  world.add(inst);
+  // Cross-section skirt: thick rock slab under the floor, cut like an architectural model.
+  const skirt=mesh(new THREE.BoxGeometry(W,1.1,D),MAT.basaltDark,W/2,-.85,D/2);skirt.castShadow=false;
+  // Lava moat along the open front (+Z) and right (+X) edges, sunken between two rock lips.
+  const moatZ=new THREE.Mesh(new THREE.PlaneGeometry(W+1.2,1),lavaMat);moatZ.rotation.x=-Math.PI/2;moatZ.position.set(W/2+.6,-.35,D+.5);world.add(moatZ);
+  const moatX=new THREE.Mesh(new THREE.PlaneGeometry(1,D),lavaMat);moatX.rotation.x=-Math.PI/2;moatX.position.set(W+.5,-.35,D/2);world.add(moatX);
+  const lipGeo=G('lip',()=>jitter(new THREE.DodecahedronGeometry(.32,0),.12));
+  for(let x=0;x<W+1;x+=.45)mesh(lipGeo,rnd()<.5?MAT.basaltDark:MAT.basalt,x+.2,-.32,D+1.05+rnd()*.1).rotation.set(rnd()*3,rnd()*3,0);
+  for(let z=0;z<D+1;z+=.45)mesh(lipGeo,rnd()<.5?MAT.basaltDark:MAT.basalt,W+1.05+rnd()*.1,-.32,z+.2).rotation.set(rnd()*3,rnd()*3,0);
+  mesh(new THREE.BoxGeometry(W+1.6,1.2,1.1),MAT.basaltDark,W/2+.8,-1.0,D+.55).castShadow=false;
+  mesh(new THREE.BoxGeometry(1.1,1.2,D),MAT.basaltDark,W+.55,-1.0,D/2).castShadow=false;
+  // Lava fissure running across the floor into the moat.
+  const fis=new THREE.Mesh(new THREE.PlaneGeometry(.22,4.2),lavaMat);fis.rotation.set(-Math.PI/2,0,.5);fis.position.set(5.6,.005,7.4);world.add(fis);
+}
+function walls(){
+  // Stacked volcanic blocks, staggered rows, ragged crenellated top with spikes.
+  const blockGeo=G('block',()=>jitter(new THREE.BoxGeometry(1,.55,.7,1,1,1),.08));
+  const rows=10, list=[];
+  for(let r=0;r<rows;r++){const off=r%2?.5:0;
+    for(let x=-off;x<W;x+=1)list.push([Math.max(.5,Math.min(W-.5,x+.5)),r*.55+.27,.0,0]);
+    for(let z=-off;z<D;z+=1)list.push([0,r*.55+.27,Math.max(.5,Math.min(D-.5,z+.5)),Math.PI/2]);}
+  const inst=new THREE.InstancedMesh(blockGeo,M('#ffffff'),list.length);inst.castShadow=inst.receiveShadow=true;
+  const m4=new THREE.Matrix4(),q=new THREE.Quaternion(),c=new THREE.Color();
+  list.forEach(([x,y,z,r],i)=>{q.setFromEuler(new THREE.Euler(0,r+(rnd()-.5)*.04,0));m4.compose(new THREE.Vector3(x,y,z),q,new THREE.Vector3(.98,1,1));inst.setMatrixAt(i,m4);
+    c.set([P.basalt,P.basaltDark,'#2b2124','#43302f'][Math.floor(rnd()*4)]);inst.setColorAt(i,c)});
+  world.add(inst);
+  const spikeGeo=G('wspike',()=>new THREE.ConeGeometry(.22,.9,5));
+  for(let x=.6;x<W;x+=1.4)mesh(spikeGeo,MAT.obsidian,x,rows*.55+.4,0);
+  for(let z=.6;z<D;z+=1.4)mesh(spikeGeo,MAT.obsidian,0,rows*.55+.4,z);
+}
+function pillarSpike(x,z,h=2.6){
+  const g=new THREE.Group();g.position.set(x,0,z);world.add(g);
+  mesh(G('pbase',()=>jitter(new THREE.CylinderGeometry(.38,.48,.4,6),.05)),MAT.basaltDark,0,.2,0,g);
+  mesh(G('pshaft'+h,()=>jitter(new THREE.CylinderGeometry(.16,.3,h,5),.04)),MAT.obsidian,0,.4+h/2,0,g);
+  mesh(G('ptip',()=>new THREE.ConeGeometry(.17,.5,5)),MAT.obsidian,0,.4+h+.25,0,g);
+  return g;
+}
+function wallTorch(x,y,z,face){
+  const g=new THREE.Group();g.position.set(x,y,z);g.rotation.y=face;world.add(g);
+  mesh(G('tbr',()=>new THREE.BoxGeometry(.08,.08,.35)),MAT.iron,0,0,.18,g);
+  mesh(G('tcup',()=>new THREE.CylinderGeometry(.14,.06,.22,6)),MAT.iron,0,.1,.36,g);
+  const p=new THREE.Vector3(0,.18,.36);g.localToWorld(p);world.worldToLocal(p);flame(p.x,p.y,p.z,1,true);
+}
+function chainBetween(a,b,linkLen=.14){
+  const link=G('link',()=>new THREE.TorusGeometry(.055,.016,4,8));
+  const d=new THREE.Vector3().subVectors(b,a),n=Math.ceil(d.length()/linkLen);
+  const inst=new THREE.InstancedMesh(link,MAT.iron,n);const m4=new THREE.Matrix4(),q=new THREE.Quaternion();
+  const up=new THREE.Vector3(0,1,0),dir=d.clone().normalize();
+  for(let i=0;i<n;i++){const t=(i+.5)/n,p=a.clone().lerp(b,t);p.y-=Math.sin(Math.PI*t)*d.length()*.06;
+    q.setFromUnitVectors(up,dir).multiply(new THREE.Quaternion().setFromAxisAngle(up,i%2?Math.PI/2:0));
+    m4.compose(p,q,new THREE.Vector3(1,1.4,1));inst.setMatrixAt(i,m4)}
+  inst.castShadow=true;world.add(inst);
+}
+function banner(tex,x,y,z,w,h,face=0){
+  const g=new THREE.Group();g.position.set(x,y,z);g.rotation.y=face;world.add(g);
+  const m=new THREE.Mesh(new THREE.PlaneGeometry(w,h,6,1),new THREE.MeshStandardMaterial({map:tex,transparent:true,alphaTest:.4,roughness:1,side:THREE.DoubleSide,emissive:'#ffffff',emissiveMap:tex,emissiveIntensity:.18}));
+  m.position.y=-h/2;g.add(m);
+  mesh(G('brod'+w,()=>new THREE.CylinderGeometry(.04,.04,w+.4,6)),MAT.iron,0,0,0,g).rotation.z=Math.PI/2;
+  for(const s of[-1,1])mesh(G('bknob',()=>new THREE.ConeGeometry(.07,.2,5)),MAT.gold,s*(w/2+.25),0,0,g).rotation.z=-s*Math.PI/2;
+  return g;
+}
+function zoneLabel(text,x,y,z){const el=document.createElement('div');el.className='zone';el.textContent=text;const o=new CSS2DObject(el);o.position.set(x,y,z);world.add(o)}
+
+/* ---------- furniture ---------- */
+function monitor(parent,x,y,z,rot=0){
+  const g=new THREE.Group();g.position.set(x,y,z);g.rotation.y=rot;parent.add(g);
+  mesh(G('mfr',()=>new THREE.BoxGeometry(.62,.42,.08)),MAT.obsidian,0,.32,0,g);
+  const scr=new THREE.Mesh(G('mscr',()=>new THREE.PlaneGeometry(.54,.34)),new THREE.MeshBasicMaterial({map:screenTex}));scr.position.set(0,.32,.041);g.add(scr);
+  mesh(G('mneck',()=>new THREE.CylinderGeometry(.03,.09,.12,4)),MAT.iron,0,.06,-.02,g);
+  mesh(G('mhorn',()=>new THREE.ConeGeometry(.035,.14,4)),MAT.obsidian,-.29,.56,0,g).rotation.z=.4;
+  mesh(G('mhorn',()=>new THREE.ConeGeometry(.035,.14,4)),MAT.obsidian,.29,.56,0,g).rotation.z=-.4;
+  return g;
+}
+// Obsidian work desk: faceted slab on a tapered basalt pedestal. Local +Z is where the worker sits.
+function stoneDesk(x,z,rot){
+  const g=new THREE.Group();g.position.set(x,0,z);g.rotation.y=rot;world.add(g);
+  const shape=new THREE.Shape([[-.78,-.32],[-.62,-.42],[.62,-.42],[.8,-.3],[.74,.4],[-.72,.42]].map(([a,b])=>new THREE.Vector2(a,b)));
+  const top=mesh(G('dtop',()=>new THREE.ExtrudeGeometry(shape,{depth:.12,bevelEnabled:true,bevelSize:.03,bevelThickness:.03,bevelSegments:1})),MAT.obsidian,0,.74,0,g);
+  top.rotation.x=-Math.PI/2;
+  for(const s of[-1,1])mesh(G('dleg',()=>jitter(new THREE.CylinderGeometry(.14,.26,.72,4),.03)),MAT.basalt,s*.52,.36,0,g).rotation.y=Math.PI/4;
+  mesh(G('dsp',()=>new THREE.ConeGeometry(.05,.22,4)),MAT.obsidian,-.76,.96,-.3,g);
+  mesh(G('dsp',()=>new THREE.ConeGeometry(.05,.22,4)),MAT.obsidian,.78,.96,-.28,g);
+  // Monitor sits off to the worker's right so the camera still sees their face over the desk.
+  monitor(g,.36,.86,-.2,-.35).scale.setScalar(.8);
+  mesh(G('kb',()=>new THREE.BoxGeometry(.44,.03,.14)),MAT.bone,0,.88,.14,g);
+  for(let i=0;i<7;i++)mesh(G('pap',()=>new THREE.BoxGeometry(.3,.04,.22)),MAT.paper,-.52+(rnd()-.5)*.03,.89+i*.042,-.05+(rnd()-.5)*.03,g).rotation.y=(rnd()-.5)*.3;
+  mesh(G('mug',()=>new THREE.CylinderGeometry(.05,.045,.11,6)),MAT.bone,.66,.92,.14,g);
+  return g;
+}
+// Spiked iron chair, no cushion. Seat height 0.45 to match the rig's sit poses.
+function spikedChair(x,z,rot){
+  const g=new THREE.Group();g.position.set(x,0,z);g.rotation.y=rot;world.add(g);
+  mesh(G('cseat',()=>new THREE.BoxGeometry(.5,.07,.48)),MAT.iron,0,.44,0,g);
+  mesh(G('cback',()=>new THREE.BoxGeometry(.5,.95,.06)),MAT.iron,0,.9,.24,g);
+  for(const s of[-1,0,1])mesh(G('cspk',()=>new THREE.ConeGeometry(.045,.26,4)),MAT.rust,s*.2,1.5,.24,g);
+  for(const [a,b] of[[-1,-1],[1,-1],[-1,1],[1,1]])mesh(G('cleg',()=>new THREE.CylinderGeometry(.03,.03,.44,4)),MAT.iron,a*.21,.22,b*.2,g);
+  return g;
+}
+// Yama's throne on a two-step dais. Local +Z faces the room.
+function throne(x,z){
+  const g=new THREE.Group();g.position.set(x,0,z);world.add(g);
+  mesh(G('dais1',()=>jitter(new THREE.BoxGeometry(4.2,.3,3),.05)),MAT.basalt,0,.15,0,g);
+  mesh(G('dais2',()=>jitter(new THREE.BoxGeometry(3.4,.3,2.2),.05)),MAT.basaltDark,0,.45,-.3,g);
+  mesh(G('trim',()=>new THREE.BoxGeometry(3.42,.05,.04)),MAT.gold,0,.6,.81,g);
+  for(let i=0;i<3;i++)mesh(G('step',()=>new THREE.BoxGeometry(1.4,.1,.3)),MAT.basaltLight,0,.05+i*.1,1.65-i*.3,g).position.y=.05+i*.1;
+  const t=new THREE.Group();t.position.set(0,.6,-.7);g.add(t);
+  mesh(G('tseat',()=>jitter(new THREE.BoxGeometry(1.3,.55,.9),.04)),MAT.basalt,0,.27,0,t);
+  mesh(G('tback',()=>jitter(new THREE.BoxGeometry(1.4,1.9,.35),.05)),MAT.basaltDark,0,1.25,-.4,t);
+  mesh(G('ttop',()=>new THREE.ConeGeometry(.75,.9,4)),MAT.obsidian,0,2.65,-.4,t).rotation.y=Math.PI/4;
+  for(const s of[-1,1]){
+    mesh(G('tarm',()=>new THREE.BoxGeometry(.22,.4,.9)),MAT.basaltLight,s*.72,.65,0,t);
+    mesh(G('tsp',()=>new THREE.ConeGeometry(.1,.75,5)),MAT.obsidian,s*.62,2.4,-.4,t);
+    mesh(G('tgold',()=>new THREE.BoxGeometry(.06,1.9,.06)),MAT.gold,s*.7,1.25,-.22,t);
+  }
+  // Cartoon skull emblem: big rounded skull, two dark eye sockets, no gore.
+  const sk=new THREE.Group();sk.position.set(0,1.75,-.21);t.add(sk);
+  mesh(G('skull',()=>new THREE.IcosahedronGeometry(.2,1)),MAT.bone,0,0,0,sk).scale.set(1,.9,.6);
+  for(const s of[-1,1])mesh(G('eye',()=>new THREE.SphereGeometry(.05,6,4)),MAT.obsidian,s*.07,0,.1,sk);
+  return {g,seat:new THREE.Vector3(x,.6+.0,z-.7+.15)};
+}
+function yamaDesk(x,z){
+  const g=new THREE.Group();g.position.set(x,.6,z);world.add(g);
+  mesh(G('ydtop',()=>jitter(new THREE.BoxGeometry(2.1,.14,.8),.03)),MAT.obsidian,0,.74,0,g);
+  for(const s of[-1,1])mesh(G('ydleg',()=>jitter(new THREE.CylinderGeometry(.18,.32,.7,4),.03)),MAT.basalt,s*.75,.35,0,g).rotation.y=Math.PI/4;
+  mesh(G('ydtrim',()=>new THREE.BoxGeometry(2.12,.04,.04)),MAT.gold,0,.81,.4,g);
+  monitor(g,-.45,.81,-.1,Math.PI);monitor(g,.45,.81,-.1,Math.PI);
+  // Stamp and scroll for "judging" tasks.
+  mesh(G('stamp',()=>new THREE.CylinderGeometry(.06,.08,.14,6)),MAT.gold,.85,.88,.15,g);
+  mesh(G('scroll',()=>new THREE.CylinderGeometry(.05,.05,.5,6)),MAT.paper,-.82,.86,.18,g).rotation.z=Math.PI/2;
+  return g;
+}
+// Hanging iron cage on a gallows over a lava pool. Returns the cage group so it can bob and be lowered.
+function cage(x,z){
+  const pool=new THREE.Mesh(new THREE.CircleGeometry(1.15,10),lavaMat);pool.rotation.x=-Math.PI/2;pool.position.set(x,.01,z);world.add(pool);
+  const rimGeo=G('rim',()=>jitter(new THREE.DodecahedronGeometry(.26,0),.1));
+  for(let a=0;a<Math.PI*2;a+=.42)mesh(rimGeo,rnd()<.5?MAT.basalt:MAT.basaltDark,x+Math.cos(a)*1.25,.05,z+Math.sin(a)*1.25).rotation.set(rnd()*3,rnd()*3,0);
+  // Gallows: rock post + iron arm.
+  const px=x-.2,pz=z-1.75;
+  mesh(G('gpost',()=>jitter(new THREE.BoxGeometry(.45,5,.45),.05)),MAT.basaltDark,px,2.5,pz);
+  const armLen=Math.hypot(px-x,pz-z);const arm=mesh(new THREE.BoxGeometry(armLen+.3,.14,.14),MAT.iron,(px+x)/2,4.9,(pz+z)/2);arm.rotation.y=-Math.atan2(pz-z,px-x);
+  mesh(G('gtip',()=>new THREE.ConeGeometry(.2,.6,5)),MAT.obsidian,px,5.3,pz);
+  const cg=new THREE.Group();cg.position.set(x,.75,z);world.add(cg);
+  const R=.62,H=2.05;
+  mesh(G('cfloor',()=>new THREE.CylinderGeometry(R+.05,R-.05,.1,10)),MAT.iron,0,0,0,cg);
+  mesh(G('cring',()=>new THREE.TorusGeometry(R,.035,4,10)),MAT.iron,0,H,0,cg).rotation.x=Math.PI/2;
+  mesh(G('cring',()=>new THREE.TorusGeometry(R,.035,4,10)),MAT.iron,0,H*.5,0,cg).rotation.x=Math.PI/2;
+  mesh(G('croof',()=>new THREE.ConeGeometry(R+.08,.55,10)),MAT.rust,0,H+.27,0,cg);
+  mesh(G('chook',()=>new THREE.TorusGeometry(.09,.025,4,8)),MAT.iron,0,H+.62,0,cg);
+  const barGeo=G('cbar',()=>new THREE.CylinderGeometry(.022,.022,H,4));
+  for(let i=0;i<12;i++){const a=i/12*Math.PI*2;mesh(barGeo,MAT.iron,Math.cos(a)*R,H/2,Math.sin(a)*R,cg)}
+  for(let i=0;i<10;i++){const a=i/10*Math.PI*2;mesh(G('cbspk',()=>new THREE.ConeGeometry(.04,.18,4)),MAT.rust,Math.cos(a)*(R+.04),-.1,Math.sin(a)*(R+.04),cg).rotation.x=Math.PI}
+  const sign=new THREE.Mesh(new THREE.PlaneGeometry(.95,.26),new THREE.MeshBasicMaterial({map:signTex('RATE LIMIT'),side:THREE.DoubleSide}));
+  sign.position.set(.38,H*.78,.5);sign.rotation.y=Math.PI/4;cg.add(sign);
+  chainBetween(new THREE.Vector3(x,.75+H+.62,z),new THREE.Vector3(x,4.85,z));
+  return cg;
+}
+function cauldron(x,z){
+  const pts=[];for(let i=0;i<=8;i++){const t=i/8;pts.push(new THREE.Vector2(.25+Math.sin(t*Math.PI*.55)*1.05,t*1.0))}
+  const g=new THREE.Group();g.position.set(x,.25,z);world.add(g);
+  const bowl=mesh(new THREE.LatheGeometry(pts,12),MAT.copper,0,0,0,g);bowl.material=MAT.copper.clone();bowl.material.side=THREE.DoubleSide;
+  mesh(G('crim',()=>new THREE.TorusGeometry(1.06,.07,5,12)),MAT.copper,0,1.0,0,g).rotation.x=Math.PI/2;
+  const soup=new THREE.Mesh(new THREE.CircleGeometry(1.0,12),lavaMat);soup.rotation.x=-Math.PI/2;soup.position.y=.85;g.add(soup);
+  for(let a=0;a<Math.PI*2;a+=Math.PI*2/3)mesh(G('cleg3',()=>new THREE.CylinderGeometry(.08,.05,.45,5)),MAT.iron,Math.cos(a)*.6,-.05,Math.sin(a)*.6,g);
+  for(let i=0;i<4;i++)flame(x+(rnd()-.5)*.6,.0,z+(rnd()-.5)*.6,.9);
+  zoneLabel('กระทะทองแดง · ว่างงาน',x,2.1,z);
+}
+
+/* ---------- build the diorama ---------- */
+floor();walls();
+banner(bannerTex(['อยู่กันแบบครอบครัว'],{w:1400,h:300,size:150}),6.4,5.35,.42,5.4,1.2);
+banner(bannerTex(['ทำงานจนกว่า','จะเสร็จ!!!'],{w:700,h:560,size:120,cloth:'#5e0b09'}),.42,3.95,2.2,1.6,1.3,Math.PI/2);
+banner(bannerTex(['แก้รอบสุดท้าย','(ครั้งที่ 99)'],{w:700,h:520,size:96,cloth:'#4a0a08',ink:'#ffc58a'}),.42,3.6,6.6,1.5,1.1,Math.PI/2);
+const th=throne(6.4,1.75);
+yamaDesk(6.4,2.55);
+for(const [x,z] of[[3.9,3.3],[8.9,3.3]]){pillarSpike(x,z,.9);flame(x,1.85,z,1.3,true)}
+chainBetween(new THREE.Vector3(3.9,1.1,3.3),new THREE.Vector3(5.4,.75,3.45));
+chainBetween(new THREE.Vector3(8.9,1.1,3.3),new THREE.Vector3(7.4,.75,3.45));
+pillarSpike(.9,8.1,2.2);pillarSpike(6.2,8.4,1.4);
+wallTorch(2.6,2.6,.38,0);wallTorch(10.2,2.6,.38,0);wallTorch(.38,2.6,4.6,Math.PI/2);
+zoneLabel('บัลลังก์ยมบาล',6.4,4.9,1.4);
+
+const deskRot=-2.0;
+stoneDesk(3.4,6.1,deskRot);
+const seatOff=new THREE.Vector3(0,0,.62).applyAxisAngle(new THREE.Vector3(0,1,0),deskRot);
+spikedChair(3.4+seatOff.x,6.1+seatOff.z,deskRot);
+zoneLabel('แดนทำงานนิรันดร์',3.4,2.6,6.1);
+const cageG=cage(10.4,3.0);
+zoneLabel('กรงติด Limit',10.4,3.6,3.0);
+cauldron(9.4,7.6);
+
+/* ---------- characters: real rig + animations from characters/base.glb ---------- */
+const gltf=await new GLTFLoader().loadAsync(A+'characters/base.glb');
+const clips=new Map(gltf.animations.map(c=>[c.name,c]));
+const chars=[];
+function makeChar(colors,scale=1){
+  const root=SkeletonUtils.clone(gltf.scene), own={};
+  root.traverse(o=>{if(!o.isMesh)return;const nm=(o.material?.name||'').split('.',1)[0];
+    if(!own[nm]){own[nm]=new THREE.MeshStandardMaterial({color:colors[nm]||'#888',roughness:.8,flatShading:true});}
+    o.material=own[nm];o.castShadow=true;o.receiveShadow=true;o.frustumCulled=false});
+  root.scale.setScalar(scale);
+  const g=new THREE.Group();g.add(root);world.add(g);
+  const mixer=new THREE.AnimationMixer(root), acts={};
+  for(const [n,c] of clips)acts[n]=mixer.clipAction(c);
+  const ch={g,root,mixer,acts,cur:null,bones:{spine:root.getObjectByName('spine'),head:root.getObjectByName('head')},hunch:0,droop:0};
+  chars.push(ch);return ch;
+}
+function play(ch,name){if(ch.cur===name||!ch.acts[name])return;const n=ch.acts[name].reset().play();if(ch.cur)ch.acts[ch.cur].crossFadeTo(n,.25,false);ch.cur=name}
+const sock=(ch,name)=>ch.root.getObjectByName(THREE.PropertyBinding.sanitizeNodeName(name));
+// Attach geometry to a socket, sized in world metres regardless of the socket's own scale.
+function attach(ch,sockName,obj){const s=sock(ch,sockName);if(!s){console.warn('no socket',sockName);return}
+  s.updateWorldMatrix(true,false);const ws=new THREE.Vector3();s.getWorldScale(ws);obj.scale.divide(ws);s.add(obj)}
+
+// Yama: larger, crimson/black/gold, Thai pointed crown (chada), angry brows + beard, trident in the right hand.
+const yama=makeChar({C_top:'#7a1010',C_bottom:'#1a0d0d',C_skin:'#4f6b4a',C_hair:'#120c0c',C_accent:P.gold,C_shoe:'#1a0d0d',C_eye:'#ffcf6a'},1.22);
+{
+  const crown=new THREE.Group();
+  mesh(new THREE.CylinderGeometry(.2,.23,.1,8),MAT.gold,0,.04,0,crown);
+  for(let i=0;i<4;i++)mesh(new THREE.CylinderGeometry(.15-i*.035,.19-i*.035,.11,8),MAT.gold,0,.14+i*.1,0,crown);
+  mesh(new THREE.ConeGeometry(.05,.34,6),MAT.gold,0,.65,0,crown);
+  mesh(new THREE.OctahedronGeometry(.05),new THREE.MeshBasicMaterial({color:'#ff3b1f'}),0,.08,.21,crown);
+  for(const s of[-1,1])mesh(new THREE.ConeGeometry(.04,.2,4),MAT.gold,s*.24,.1,0,crown).rotation.z=-s*1.1;
+  attach(yama,'sock_head_top',crown);
+  const face=new THREE.Group();
+  for(const s of[-1,1]){const b=mesh(new THREE.BoxGeometry(.13,.035,.03),new THREE.MeshStandardMaterial({color:'#120c0c',flatShading:true}),s*.08,.07,.0,face);b.rotation.z=s*.35}
+  mesh(new THREE.ConeGeometry(.1,.2,5),new THREE.MeshStandardMaterial({color:'#120c0c',flatShading:true}),0,-.16,-.02,face).rotation.x=Math.PI;
+  for(const s of[-1,1]){const m=mesh(new THREE.BoxGeometry(.1,.03,.03),new THREE.MeshStandardMaterial({color:'#120c0c',flatShading:true}),s*.06,-.05,.01,face);m.rotation.z=-s*.3}
+  attach(yama,'sock_face',face);
+  const tri=new THREE.Group();
+  mesh(new THREE.CylinderGeometry(.022,.022,1.5,5),MAT.gold,0,0,0,tri);
+  mesh(new THREE.BoxGeometry(.3,.04,.04),MAT.gold,0,.75,0,tri);
+  for(const s of[-1,0,1])mesh(new THREE.ConeGeometry(.03,.26,4),MAT.gold,s*.13,.9+(s?0:.04),0,tri);
+  // Held upright beside the throne rather than in the hand socket, whose sit pose buries it in the armrest.
+  tri.scale.setScalar(1.25);tri.position.set(-.4,.95,.28);yama.g.add(tri);
+  yama.trident=tri;
+  const cape=new THREE.Group();
+  mesh(new THREE.BoxGeometry(.62,.08,.32),MAT.gold,0,.08,.04,cape);
+  const cl=mesh(new THREE.BoxGeometry(.56,.85,.04),MAT.cloth,0,-.35,-.12,cape);cl.rotation.x=.12;
+  attach(yama,'sock_back',cape);
+}
+// Damned worker: pale, grubby white shirt, loose red tie, eye bags, messy hair, hunched.
+const worker=makeChar({C_top:'#d9d4c5',C_bottom:'#2b2d33',C_skin:'#c9b8a6',C_hair:'#2a2420',C_accent:'#8e1b1b',C_shoe:'#1b1b1e',C_eye:'#1a1418'});
+function dressWorker(ch){
+  const face=new THREE.Group(), bag=new THREE.MeshStandardMaterial({color:'#5b4660',flatShading:true});
+  for(const s of[-1,1])mesh(new THREE.BoxGeometry(.075,.025,.02),bag,s*.075,-.035,.0,face);
+  attach(ch,'sock_face',face);
+  const hair=new THREE.Group(), hm=new THREE.MeshStandardMaterial({color:'#2a2420',flatShading:true});
+  for(let i=0;i<6;i++){const c=mesh(new THREE.ConeGeometry(.045,.16,4),hm,(rnd()-.5)*.26,.0,(rnd()-.5)*.22,hair);c.rotation.set((rnd()-.5)*1.2,0,(rnd()-.5)*1.2)}
+  attach(ch,'sock_head_top',hair);
+  // The tie hangs from the chest: spine bone, offset forward, knot pulled down and skewed.
+  const spine=ch.bones.spine;
+  if(spine){const tie=new THREE.Group(),tm=new THREE.MeshStandardMaterial({color:'#8e1b1b',flatShading:true});
+    mesh(new THREE.BoxGeometry(.06,.05,.03),tm,0,0,0,tie);const t2=mesh(new THREE.BoxGeometry(.07,.24,.02),tm,.02,-.14,0,tie);t2.rotation.z=.18;
+    const b=mesh(new THREE.BoxGeometry(.09,.12,.015),new THREE.MeshStandardMaterial({color:'#e8e2d0'}),-.12,-.12,0,tie);b.rotation.z=-.1;
+    tie.position.set(0,.2,.2);spine.updateWorldMatrix(true,false);const ws=new THREE.Vector3();spine.getWorldScale(ws);tie.scale.divide(ws);spine.add(tie)}
+}
+dressWorker(worker);
+worker.hunch=.08;worker.droop=.08;
+const prisoner=makeChar({C_top:'#c9c3b2',C_bottom:'#2b2d33',C_skin:'#bfae9c',C_hair:'#3a2a20',C_accent:'#5a1f1f',C_shoe:'#1b1b1e',C_eye:'#1a1418'});
+dressWorker(prisoner);prisoner.hunch=.12;prisoner.droop=.25;
+
+// Place: yama on the throne, worker at the desk chair, prisoner standing inside the cage.
+yama.g.position.copy(th.seat);yama.g.rotation.y=0;play(yama,'sit_idle');
+worker.g.position.set(3.4+seatOff.x*.9,0,6.1+seatOff.z*.9);worker.g.rotation.y=deskRot+Math.PI;play(worker,'sit_type');
+cageG.add(prisoner.g);prisoner.g.position.set(0,.05,0);prisoner.g.rotation.y=Math.PI/4;play(prisoner,'wait');
+
+/* ---------- controls / fit / loop ---------- */
+const controls=new OrbitControls(camera,renderer.domElement);controls.enableRotate=false;controls.screenSpacePanning=true;controls.zoomToCursor=true;controls.minZoom=.7;controls.maxZoom=4;
+controls.target.copy(target);
+const fitPts=[[0,-1.6,0],[W+1.1,-1.6,0],[0,-1.6,D+1.1],[W+1.1,-1.6,D+1.1],[0,6.4,0],[W,6.4,0],[0,6.4,D]];
+function fit(reset){
+  const w=host.clientWidth,h=host.clientHeight;renderer.setSize(w,h);composer.setSize(w,h);labels.setSize(w,h);
+  if(reset){camera.position.copy(controls.target).addScaledVector(camDir,60);camera.lookAt(controls.target);controls.update()}
+  camera.updateMatrixWorld();const v=new THREE.Vector3();let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;
+  for(const p of fitPts){v.set(...p).applyMatrix4(camera.matrixWorldInverse);x0=Math.min(x0,v.x);x1=Math.max(x1,v.x);y0=Math.min(y0,v.y);y1=Math.max(y1,v.y)}
+  const a=w/h,cx=(x0+x1)/2,cy=(y0+y1)/2,hh=Math.max(y1-y0,(x1-x0)/a)*1.06/2;
+  camera.left=cx-hh*a;camera.right=cx+hh*a;camera.top=cy+hh;camera.bottom=cy-hh;camera.updateProjectionMatrix();
+}
+fit(true);addEventListener('resize',()=>fit(false));
+
+let fx=true;
+const fxBtn=document.getElementById('fx');
+fxBtn.onclick=()=>{fx=!fx;fxBtn.setAttribute('aria-pressed',fx);fxBtn.textContent='เอฟเฟกต์แสง: '+(fx?'เปิด':'ปิด');
+  // "Effects off" = no bloom, no point lights, no shadows, flat ambient only. The room must still read as hell.
+  torchLights.forEach(l=>l.visible=fx);key.castShadow=fx;key.intensity=fx?1.5:.9;hemi.intensity=fx?1.6:2.1;renderer.toneMappingExposure=fx?1.45:1.3};
+let dispatchT=-1;
+document.getElementById('dispatch').onclick=()=>{dispatchT=0;play(yama,'talk')};
+let iso=true;document.getElementById('cam').onclick=e=>{iso=!iso;camDir=iso?new THREE.Vector3(1,.95,1).normalize():new THREE.Vector3(.55,.75,1).normalize();e.target.textContent='มุมกล้อง: '+(iso?'iso':'เอียงหน้า');fit(true)};
+
+const statsEl=document.getElementById('stats');const clock=new THREE.Clock();let frames=0,acc=0;
+function loop(){
+  requestAnimationFrame(loop);
+  const dt=Math.min(clock.getDelta(),.1),t=clock.elapsedTime;
+  lavaU.uTime.value=t;
+  for(const c of chars){
+    // Additive hunch on top of whatever clip is playing: tired posture without new animation clips.
+    // Clips that do not key a bone leave its rotation alone, so last frame's offset is removed first instead of stacking.
+    const {spine,head}=c.bones;
+    if(spine)spine.rotation.x-=c.hs||0;if(head)head.rotation.x-=c.hd||0;
+    c.mixer.update(dt);
+    c.hs=c.hunch;c.hd=c.droop?c.droop+Math.sin(t*1.3)*.03:0;
+    if(spine)spine.rotation.x+=c.hs;if(head)head.rotation.x+=c.hd}
+  for(const f of flames){const k=1+Math.sin(t*13+f.ph)*.08+Math.sin(t*7.3+f.ph*2)*.06;f.sp.scale.set(.35*f.s*k,.6*f.s*(2-k),1)}
+  torchLights.forEach((l,i)=>l.intensity=fx?5.5+Math.sin(t*11+i)*.8:0);
+  cageG.rotation.y=Math.sin(t*.6)*.08;cageG.position.y=.75+Math.sin(t*.9)*.03;
+  if(dispatchT>=0){dispatchT+=dt;const k=Math.min(1,dispatchT/.4)*(dispatchT<2.2?1:Math.max(0,1-(dispatchT-2.2)/.4));
+    yama.trident.rotation.x=k*.45;yama.trident.position.y=.95+k*.3;MAT.gold.emissiveIntensity=.4+k*1.6;
+    if(dispatchT>2.6){dispatchT=-1;play(yama,'sit_idle')}}
+  renderer.info.reset();
+  if(fx)composer.render();else renderer.render(scene,camera);
+  labels.render(scene,camera);
+  frames++;acc+=dt;if(acc>.5){statsEl.textContent=`${Math.round(frames/acc)} fps · ${renderer.info.render.calls} calls · ${(renderer.info.render.triangles/1000).toFixed(1)}k tris`;frames=0;acc=0}
+}
+loop();
+window.proto={scene,chars,yama,worker,prisoner,renderer,camera,controls};
+</script>
+</body>
+</html>

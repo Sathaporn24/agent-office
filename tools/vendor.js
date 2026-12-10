@@ -13,6 +13,7 @@ const path = require('path');
 
 const ROOT = path.join(__dirname, '..');
 const HTML = path.join(ROOT, 'dashboard.html');
+const SCRIPTS = path.join(ROOT, 'assets', 'js');
 const CDN = 'https://cdn.jsdelivr.net/npm/';
 const OUT = path.join(ROOT, 'assets', 'vendor', 'npm');
 const force = process.argv.includes('--force');
@@ -28,9 +29,23 @@ const resolveBare = spec => {
 
 const queue = new Set();
 for (const m of html.matchAll(/https:\/\/cdn\.jsdelivr\.net\/npm\/[^"'\s)]+/g)) if (!m[0].endsWith('/')) queue.add(m[0]);
-for (const m of html.matchAll(/(?:import|export)\s[^'"]*?from\s*['"]([^'"]+)['"]/g)) {
-  const url = resolveBare(m[1]);
-  if (url && url.startsWith(CDN)) queue.add(url);
+function* moduleSpecs(text) {
+  for (const m of text.matchAll(/(?:import|export)\s[^'"]*?from\s*['"]([^'"]+)['"]/g)) yield m[1];
+  for (const m of text.matchAll(/import\s*\(\s*['"]([^'"]+)['"]\s*\)/g)) yield m[1];
+  for (const m of text.matchAll(/^\s*import\s*['"]([^'"]+)['"]/gm)) yield m[1];
+}
+function* scriptSources(dir) {
+  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+    const file = path.join(dir, entry.name);
+    if (entry.isDirectory()) yield* scriptSources(file);
+    else if (entry.isFile() && entry.name.endsWith('.js')) yield fs.readFileSync(file, 'utf8');
+  }
+}
+for (const source of [html, ...scriptSources(SCRIPTS)]) {
+  for (const spec of moduleSpecs(source)) {
+    const url = resolveBare(spec);
+    if (url && url.startsWith(CDN)) queue.add(url);
+  }
 }
 
 const localOf = url => path.join(OUT, ...decodeURIComponent(url.slice(CDN.length).split('?')[0]).split('/'));
@@ -42,9 +57,7 @@ const depsOf = (url, text) => {
     if (abs && abs.startsWith(CDN)) out.push(abs);
   };
   if (/\.m?js$/i.test(url)) {
-    for (const m of text.matchAll(/(?:import|export)\s[^'"]*?from\s*['"]([^'"]+)['"]/g)) add(m[1]);
-    for (const m of text.matchAll(/import\s*\(\s*['"]([^'"]+)['"]\s*\)/g)) add(m[1]);
-    for (const m of text.matchAll(/^\s*import\s*['"]([^'"]+)['"]/gm)) add(m[1]);
+    for (const spec of moduleSpecs(text)) add(spec);
   }
   if (/\.css$/i.test(url)) for (const m of text.matchAll(/url\(\s*['"]?([^'")]+)['"]?\s*\)/g)) add(m[1]);
   return out;

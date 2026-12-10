@@ -1,0 +1,127 @@
+{
+  "batch": "hell/textures",
+  "items": [
+    {
+      "file": "hell/textures/H_basalt_albedo_1k.webp",
+      "maps": [
+        "hell/textures/H_basalt_albedo_1k.webp",
+        "hell/textures/H_basalt_normal_1k.webp",
+        "hell/textures/H_basalt_rough_1k.webp",
+        "hell/textures/H_basalt_albedo_512.webp",
+        "hell/textures/H_basalt_normal_512.webp",
+        "hell/textures/H_basalt_rough_512.webp"
+      ],
+      "bytes": 387252
+    },
+    {
+      "file": "hell/textures/H_basalt_dark_albedo_1k.webp",
+      "maps": [
+        "hell/textures/H_basalt_dark_albedo_1k.webp",
+        "hell/textures/H_basalt_dark_normal_1k.webp",
+        "hell/textures/H_basalt_dark_rough_1k.webp",
+        "hell/textures/H_basalt_dark_albedo_512.webp",
+        "hell/textures/H_basalt_dark_normal_512.webp",
+        "hell/textures/H_basalt_dark_rough_512.webp"
+      ],
+      "bytes": 360172
+    },
+    {
+      "file": "hell/textures/H_obsidian_albedo_1k.webp",
+      "maps": [
+        "hell/textures/H_obsidian_albedo_1k.webp",
+        "hell/textures/H_obsidian_normal_1k.webp",
+        "hell/textures/H_obsidian_rough_1k.webp",
+        "hell/textures/H_obsidian_albedo_512.webp",
+        "hell/textures/H_obsidian_normal_512.webp",
+        "hell/textures/H_obsidian_rough_512.webp"
+      ],
+      "bytes": 69612
+    },
+    {
+      "file": "hell/textures/H_cracked_stone_albedo_1k.webp",
+      "maps": [
+        "hell/textures/H_cracked_stone_albedo_1k.webp",
+        "hell/textures/H_cracked_stone_normal_1k.webp",
+        "hell/textures/H_cracked_stone_rough_1k.webp",
+        "hell/textures/H_cracked_stone_emissive_1k.webp",
+        "hell/textures/H_cracked_stone_albedo_512.webp",
+        "hell/textures/H_cracked_stone_normal_512.webp",
+        "hell/textures/H_cracked_stone_rough_512.webp",
+        "hell/textures/H_cracked_stone_emissive_512.webp"
+      ],
+      "bytes": 520336
+    },
+    {
+      "file": "hell/textures/H_iron_rust_albedo_1k.webp",
+      "maps": [
+        "hell/textures/H_iron_rust_albedo_1k.webp",
+        "hell/textures/H_iron_rust_normal_1k.webp",
+        "hell/textures/H_iron_rust_rough_1k.webp",
+        "hell/textures/H_iron_rust_albedo_512.webp",
+        "hell/textures/H_iron_rust_normal_512.webp",
+        "hell/textures/H_iron_rust_rough_512.webp"
+      ],
+      "bytes": 183250
+    },
+    {
+      "file": "hell/textures/H_copper_albedo_1k.webp",
+      "maps": [
+        "hell/textures/H_copper_albedo_1k.webp",
+        "hell/textures/H_copper_normal_1k.webp",
+        "hell/textures/H_copper_rough_1k.webp",
+        "hell/textures/H_copper_albedo_512.webp",
+        "hell/textures/H_copper_normal_512.webp",
+        "hell/textures/H_copper_rough_512.webp"
+      ],
+      "bytes": 283628
+    },
+    {
+      "file": "hell/textures/H_gold_trim_albedo_1k.webp",
+      "maps": [
+        "hell/textures/H_gold_trim_albedo_1k.webp",
+        "hell/textures/H_gold_trim_normal_1k.webp",
+        "hell/textures/H_gold_trim_rough_1k.webp",
+        "hell/textures/H_gold_trim_albedo_512.webp",
+        "hell/textures/H_gold_trim_normal_512.webp",
+        "hell/textures/H_gold_trim_rough_512.webp"
+      ],
+      "bytes": 16202
+    },
+    {
+      "file": "hell/textures/H_bone_albedo_1k.webp",
+      "maps": [
+        "hell/textures/H_bone_albedo_1k.webp",
+        "hell/textures/H_bone_normal_1k.webp",
+        "hell/textures/H_bone_rough_1k.webp",
+        "hell/textures/H_bone_albedo_512.webp",
+        "hell/textures/H_bone_normal_512.webp",
+        "hell/textures/H_bone_rough_512.webp"
+      ],
+      "bytes": 170780
+    },
+    {
+      "file": "hell/textures/H_paper_old_albedo_1k.webp",
+      "maps": [
+        "hell/textures/H_paper_old_albedo_1k.webp",
+        "hell/textures/H_paper_old_normal_1k.webp",
+        "hell/textures/H_paper_old_rough_1k.webp",
+        "hell/textures/H_paper_old_albedo_512.webp",
+        "hell/textures/H_paper_old_normal_512.webp",
+        "hell/textures/H_paper_old_rough_512.webp"
+      ],
+      "bytes": 291770
+    },
+    {
+      "file": "hell/textures/H_cloth_red_albedo_1k.webp",
+      "maps": [
+        "hell/textures/H_cloth_red_albedo_1k.webp",
+        "hell/textures/H_cloth_red_normal_1k.webp",
+        "hell/textures/H_cloth_red_rough_1k.webp",
+        "hell/textures/H_cloth_red_albedo_512.webp",
+        "hell/textures/H_cloth_red_normal_512.webp",
+        "hell/textures/H_cloth_red_rough_512.webp"
+      ],
+      "bytes": 187106
+    }
+  ]
+}
